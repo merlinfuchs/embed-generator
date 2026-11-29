@@ -1,4 +1,3 @@
-import { ENTITY_SELECT_NAMES } from "../discord/entitySelect";
 import {
   type EntitySelectNode,
   type NodeId,
@@ -29,9 +28,8 @@ export default function EditorComponentEntitySelect({ id }: Props) {
   return (
     <div className="space-y-4">
       <div className="text-sm text-mist-300">
-        {ENTITY_SELECT_NAMES[data.selectType]}: members pick from your server,
-        so there are no options to set up. Actions can use{" "}
-        <code>{"{{.Selected}}"}</code> to mention what was picked.
+        Members pick from your server, so there are no options to set up. Use{" "}
+        <code>{"{{.Selected}}"}</code> in an action to mention what they picked.
       </div>
       <EditorSelectMenuSettings id={id} />
       <div className="flex gap-3">

@@ -7,6 +7,7 @@ import {
   useDocumentStoreApi,
   useDocument,
 } from "../state/document";
+import { ENTITY_SELECT_NAMES } from "../discord/entitySelect";
 import { useEditorCapabilities } from "../state/editorCapabilities";
 import { nodeScope } from "../state/validationError";
 import { AutoAnimate } from "../util/autoAnimate";
@@ -28,10 +29,14 @@ export default function EditorComponentActionRow({
   const { insert, removeChildren } = useDocumentStoreApi().getState();
   const { interactive } = useEditorCapabilities();
   // A row holds either buttons or a single select menu, never both.
-  const isButtonRow = useDocument((state) => {
-    const type = state.nodes[childIds[0]]?.type;
-    return type === undefined || type === "button";
+  const subtitle = useDocument((state) => {
+    const first = state.nodes[childIds[0]];
+    if (first?.type === "selectMenu") return "Select Menu";
+    if (first?.type === "entitySelect")
+      return ENTITY_SELECT_NAMES[first.selectType];
+    return "Buttons";
   });
+  const isButtonRow = subtitle === "Buttons";
 
   return (
     <EditorComponentCollapsable
@@ -40,7 +45,7 @@ export default function EditorComponentActionRow({
       title={title}
       size="large"
       {...actions}
-      subtitle={isButtonRow ? "Buttons" : "Select Menu"}
+      subtitle={subtitle}
     >
       <AutoAnimate>
         {childIds.map((childId) => (
