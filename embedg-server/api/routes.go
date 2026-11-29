@@ -7,9 +7,11 @@ import (
 	"net/http"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/filesystem"
+	"github.com/gofiber/fiber/v2/middleware/limiter"
 	embedgapp "github.com/merlinfuchs/embed-generator/embedg-app"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/assistant"
@@ -28,6 +30,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/shared_messages"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/users"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/session"
+	"github.com/merlinfuchs/embed-generator/embedg-server/api/wire"
 	embedgsite "github.com/merlinfuchs/embed-generator/embedg-site"
 )
 
@@ -69,7 +72,22 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 		AppPublicURL: config.AppPublicURL,
 	}, env.SharedMessageStore)
 	sharedMessagesGroup := app.Group("/api/shared-messages")
-	sharedMessagesGroup.Post("/", handlers.WithRequestBodyValidated(sharedMessageHandler.HandleCreateSharedMessage))
+	// Creating a shared message needs no session, so it's rate limited per IP and size capped to
+	// keep anyone from filling the database with large or many messages.
+	sharedMessagesGroup.Post("/",
+		limiter.New(limiter.Config{
+			Max:        20,
+			Expiration: time.Minute,
+			KeyGenerator: func(c *fiber.Ctx) string {
+				return c.IP()
+			},
+			LimitReached: func(c *fiber.Ctx) error {
+				return handlers.TooManyRequests("rate_limited", "You're creating shared messages too quickly. Please wait a moment and try again.")
+			},
+		}),
+		maxContentLength(wire.MaxSharedMessageDataBytes),
+		handlers.WithRequestBodyValidated(sharedMessageHandler.HandleCreateSharedMessage),
+	)
 	sharedMessagesGroup.Get("/:messageID", sharedMessageHandler.HandleGetSharedMessage)
 
 	assistantHandler := assistant.New(
@@ -285,6 +303,18 @@ func sitePages(dist fs.FS) fiber.Handler {
 			return c.Redirect(page, fiber.StatusMovedPermanently)
 		}
 		c.Path(page + ".html")
+		return c.Next()
+	}
+}
+
+// maxContentLength rejects a request whose declared body is larger than max before it's read, so
+// an oversized upload isn't buffered first. A request without a Content-Length still goes through
+// and is capped when its body is validated.
+func maxContentLength(max int) fiber.Handler {
+	return func(c *fiber.Ctx) error {
+		if c.Request().Header.ContentLength() > max {
+			return handlers.RequestEntityTooLarge("payload_too_large", "The shared message is too large.")
+		}
 		return c.Next()
 	}
 }
