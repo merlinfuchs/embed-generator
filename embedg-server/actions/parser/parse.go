@@ -131,7 +131,7 @@ func (m *ActionParser) ParseMessageComponent(data actions.ComponentWithActions, 
 		}, nil
 	case discord.ComponentTypeUserSelectMenu, discord.ComponentTypeRoleSelectMenu,
 		discord.ComponentTypeMentionableSelectMenu, discord.ComponentTypeChannelSelectMenu:
-		return parseEntitySelect(data), nil
+		return parseEntitySelect(data)
 	case discord.ComponentTypeSection:
 		se := discord.SectionComponent{
 			Components: make([]discord.SectionSubComponent, 0, len(data.Components)),
@@ -233,7 +233,16 @@ func (m *ActionParser) ParseMessageComponent(data actions.ComponentWithActions, 
 }
 
 // parseEntitySelect builds a user, role, mentionable or channel select.
-func parseEntitySelect(data actions.ComponentWithActions) discord.Component {
+func parseEntitySelect(data actions.ComponentWithActions) (discord.Component, error) {
+	// An action set ID that starts like a reset marker would be read back as another one.
+	if strings.HasPrefix(data.ActionSetID, "reset:") || strings.HasPrefix(data.ActionSetID, "reset@") {
+		return nil, fmt.Errorf("action set ID %q can't start with reset", data.ActionSetID)
+	}
+	// The custom ID has to stay within Discord's 100 characters once a reset adds the longest nonce.
+	if len(actions.EntitySelectCustomID(data.ActionSetID, true, strings.Repeat("z", 13))) > 100 {
+		return nil, fmt.Errorf("action set ID %q is too long", data.ActionSetID)
+	}
+
 	customID := actions.EntitySelectCustomID(data.ActionSetID, data.ResetSelection, "")
 
 	switch data.Type {
@@ -244,7 +253,7 @@ func parseEntitySelect(data actions.ComponentWithActions) discord.Component {
 			MinValues:   data.MinValues,
 			MaxValues:   data.MaxValues,
 			Disabled:    data.Disabled,
-		}
+		}, nil
 	case discord.ComponentTypeMentionableSelectMenu:
 		return discord.MentionableSelectMenuComponent{
 			CustomID:    customID,
@@ -252,7 +261,7 @@ func parseEntitySelect(data actions.ComponentWithActions) discord.Component {
 			MinValues:   data.MinValues,
 			MaxValues:   data.MaxValues,
 			Disabled:    data.Disabled,
-		}
+		}, nil
 	case discord.ComponentTypeChannelSelectMenu:
 		return discord.ChannelSelectMenuComponent{
 			CustomID:    customID,
@@ -260,7 +269,7 @@ func parseEntitySelect(data actions.ComponentWithActions) discord.Component {
 			MinValues:   data.MinValues,
 			MaxValues:   data.MaxValues,
 			Disabled:    data.Disabled,
-		}
+		}, nil
 	default:
 		return discord.UserSelectMenuComponent{
 			CustomID:    customID,
@@ -268,7 +277,7 @@ func parseEntitySelect(data actions.ComponentWithActions) discord.Component {
 			MinValues:   data.MinValues,
 			MaxValues:   data.MaxValues,
 			Disabled:    data.Disabled,
-		}
+		}, nil
 	}
 }
 
