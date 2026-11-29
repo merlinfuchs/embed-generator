@@ -113,7 +113,7 @@ export default function EditorComponentAddDropdown({
     if (c.v2Only && !componentsV2Enabled) return false;
     if (c.rootOnly && context !== "root") return false;
     if (allowedTypes && !allowedTypes.includes(c.type)) return false;
-    if ("interactiveOnly" in c && !interactive) return false;
+    if (c.interactiveOnly && !interactive) return false;
 
     return true;
   });

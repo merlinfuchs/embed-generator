@@ -6,9 +6,9 @@ import {
   useDocumentStoreApi,
 } from "../state/document";
 import { nodeField } from "../state/validationError";
-import CheckBox from "./CheckBox";
 import EditorActionSet from "./EditorActionSet";
 import EditorInput from "./EditorInput";
+import EditorSelectMenuSettings from "./EditorSelectMenuSettings";
 
 interface Props {
   id: NodeId;
@@ -33,40 +33,7 @@ export default function EditorComponentEntitySelect({ id }: Props) {
         so there are no options to set up. Actions can use{" "}
         <code>{"{{.Selected}}"}</code> to mention what was picked.
       </div>
-      <div className="flex flex-wrap gap-3">
-        <EditorInput
-          label="Placeholder"
-          maxLength={150}
-          value={data.placeholder || ""}
-          onChange={(v) =>
-            update<EntitySelectNode>(id, { placeholder: v || undefined })
-          }
-          className="flex-auto basis-56"
-          validationPath={nodeField<EntitySelectNode>(id, "placeholder")}
-        />
-        <div className="flex-none">
-          <div className="uppercase text-mist-300 text-sm font-medium mb-1.5">
-            Disabled
-          </div>
-          <CheckBox
-            label="Disabled"
-            checked={data.disabled ?? false}
-            onChange={(v) => update<EntitySelectNode>(id, { disabled: v })}
-          />
-        </div>
-        <div className="flex-none">
-          <div className="uppercase text-mist-300 text-sm font-medium mb-1.5 whitespace-nowrap">
-            Clear after use
-          </div>
-          <CheckBox
-            label="Show the placeholder again after each pick"
-            checked={data.reset_selection ?? false}
-            onChange={(v) =>
-              update<EntitySelectNode>(id, { reset_selection: v || undefined })
-            }
-          />
-        </div>
-      </div>
+      <EditorSelectMenuSettings id={id} />
       <div className="flex gap-3">
         <EditorInput
           label="Min Choices"

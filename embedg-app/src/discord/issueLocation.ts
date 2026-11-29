@@ -1,4 +1,5 @@
 import { actionName } from "./actionNames";
+import { ENTITY_SELECT_NAMES } from "./entitySelect";
 import type { MessageAction } from "./schema";
 
 type Path = (string | number)[];
@@ -11,10 +12,7 @@ const COMPONENT_NAMES: Record<number, string> = {
   1: "Action Row",
   2: "Button",
   3: "Select Menu",
-  5: "User Select",
-  6: "Role Select",
-  7: "User & Role Select",
-  8: "Channel Select",
+  ...ENTITY_SELECT_NAMES,
   9: "Section",
   10: "Text Display",
   11: "Thumbnail",

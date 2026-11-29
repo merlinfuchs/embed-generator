@@ -6,17 +6,12 @@ import (
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/snowflake/v2"
+	"github.com/merlinfuchs/embed-generator/embedg-server/actions/template"
 )
 
-// entitySelection is what was picked in a user, role, mentionable or channel select, as mentions
-// and IDs separated by spaces.
-type entitySelection struct {
-	mentions string
-	ids      string
-}
-
-// pickedSelection is nil when nothing was picked.
-func pickedSelection(data discord.ComponentInteractionData) *entitySelection {
+// pickedSelection is what was picked in a user, role, mentionable or channel select, nil when
+// nothing was.
+func pickedSelection(data discord.ComponentInteractionData) *template.SelectProvider {
 	var mentions, ids []string
 	add := func(values []snowflake.ID, mention func(snowflake.ID) string) {
 		for _, id := range values {
@@ -45,10 +40,7 @@ func pickedSelection(data discord.ComponentInteractionData) *entitySelection {
 	if len(ids) == 0 {
 		return nil
 	}
-	return &entitySelection{
-		mentions: strings.Join(mentions, " "),
-		ids:      strings.Join(ids, " "),
-	}
+	return template.NewSelectProvider(strings.Join(mentions, " "), strings.Join(ids, " "))
 }
 
 // renameSelect is a copy of the components where the user, role, mentionable or channel select with
@@ -75,27 +67,18 @@ func renameSelect(components []discord.LayoutComponent, customID string, newCust
 func renameSelectInRow(row discord.ActionRowComponent, customID string, newCustomID string) discord.ActionRowComponent {
 	row.Components = slices.Clone(row.Components)
 	for i, component := range row.Components {
+		if component.GetCustomID() != customID {
+			continue
+		}
 		switch c := component.(type) {
 		case discord.UserSelectMenuComponent:
-			if c.CustomID == customID {
-				c.CustomID = newCustomID
-				row.Components[i] = c
-			}
+			row.Components[i] = c.WithCustomID(newCustomID)
 		case discord.RoleSelectMenuComponent:
-			if c.CustomID == customID {
-				c.CustomID = newCustomID
-				row.Components[i] = c
-			}
+			row.Components[i] = c.WithCustomID(newCustomID)
 		case discord.MentionableSelectMenuComponent:
-			if c.CustomID == customID {
-				c.CustomID = newCustomID
-				row.Components[i] = c
-			}
+			row.Components[i] = c.WithCustomID(newCustomID)
 		case discord.ChannelSelectMenuComponent:
-			if c.CustomID == customID {
-				c.CustomID = newCustomID
-				row.Components[i] = c
-			}
+			row.Components[i] = c.WithCustomID(newCustomID)
 		}
 	}
 	return row

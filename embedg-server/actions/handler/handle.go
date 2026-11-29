@@ -126,7 +126,7 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 	// formIDs is the IDs of what was picked in the select fields of a submitted form.
 	var formIDs map[string]string
 	// selected is what was picked in a user, role, mentionable or channel select.
-	var selected *entitySelection
+	var selected *template.SelectProvider
 	// submittedForm and answers are the form and what was entered when one was submitted.
 	var submittedForm *model.Form
 	var answers []formAnswer
@@ -184,9 +184,10 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 		derivedPerms = col.DerivedPermissions
 
 		// Opening a form is the response to the interaction, so nothing can respond before it.
-		// An edit keeps the custom ID of a user, role or channel select, which then keeps showing
-		// the picks, so those reset before an edit too.
-		if resetSelection && (selected != nil || !startsWithEdit(actionSet)) && !actionSet.ShowsForm() {
+		// An edit resets a string select by itself, but keeps the custom ID of a user, role or
+		// channel select, which then keeps showing the picks.
+		editResets := selected == nil && startsWithEdit(actionSet)
+		if resetSelection && !editResets && !actionSet.ShowsForm() {
 			// Discord shows the picked option until the message changes. Sending its components back
 			// unchanged shows the placeholder again, and lets the same option be picked twice in a
 			// row. The actions' responses go out as followups.
@@ -278,7 +279,7 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 		template.NewKVProvider(templateSource, *interaction.GuildID(), m.kvEntryStore, features.MaxKVKeys),
 	}
 	if selected != nil {
-		providers = append(providers, template.NewSelectProvider(selected.mentions, selected.ids))
+		providers = append(providers, selected)
 	}
 	if formValues != nil {
 		providers = append(providers, template.NewFormProvider(formValues, formIDs))

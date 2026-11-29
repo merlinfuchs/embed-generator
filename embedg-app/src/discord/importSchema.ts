@@ -14,6 +14,7 @@ import { z } from "zod";
 import { getUniqueId } from "../util";
 import {
   COMPONENTS_V2_FLAG,
+  entitySelectTypeSchema,
   POLL_DEFAULT_DURATION,
   RESPONSE_MESSAGE_OMIT,
 } from "./schema";
@@ -328,7 +329,7 @@ export type MessageComponentSelectMenu = z.infer<
 
 export const componentEntitySelectSchema = z.object({
   id: uniqueIdSchema,
-  type: z.literal(5).or(z.literal(6)).or(z.literal(7)).or(z.literal(8)),
+  type: entitySelectTypeSchema,
   placeholder: z.preprocess((d) => d ?? undefined, z.optional(z.string())),
   disabled: z.preprocess((d) => d ?? undefined, z.optional(z.boolean())),
   reset_selection: z.preprocess((d) => d ?? undefined, z.optional(z.boolean())),

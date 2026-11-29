@@ -387,7 +387,7 @@ function emptyChildren(type: NodeType) {
 /** The nodes that run an action set. */
 type ActionSetNode = ButtonNode | SelectOptionNode | EntitySelectNode;
 
-function usesActionSet(node: { type: NodeType }): boolean {
+function usesActionSet(node: Node): node is ActionSetNode {
   return (
     node.type === "button" ||
     node.type === "selectOption" ||
@@ -466,7 +466,7 @@ export const createDocumentStore = (
 
                 if (usesActionSet(created)) {
                   const actionSetId = getUniqueId().toString();
-                  (created as ActionSetNode).action_set_id = actionSetId;
+                  created.action_set_id = actionSetId;
                   state.actions[actionSetId] = { actions: [] };
                 }
 
@@ -632,7 +632,7 @@ function removeSubtree(state: DocumentData, id: NodeId) {
   for (const removedId of descendants(state.nodes, id)) {
     const removed = state.nodes[removedId];
     if (removed && usesActionSet(removed)) {
-      delete state.actions[(removed as ActionSetNode).action_set_id];
+      delete state.actions[removed.action_set_id];
     }
     delete state.nodes[removedId];
   }
@@ -654,9 +654,9 @@ function copySubtree(
   } as Node;
 
   if (usesActionSet(copy)) {
-    const source = (node as ActionSetNode).action_set_id;
+    const source = copy.action_set_id;
     const actionSetId = getUniqueId().toString();
-    (copy as ActionSetNode).action_set_id = actionSetId;
+    copy.action_set_id = actionSetId;
     state.actions[actionSetId] = {
       actions: state.actions[source]
         ? state.actions[source].actions.map((action) => ({ ...action }))
