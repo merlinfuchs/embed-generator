@@ -18,6 +18,7 @@ Situations that bring people here, most common first. Ranked from search queries
 Main alternatives:
 - Discohook, also free and open source. It has welcome and goodbye messages, reaction roles, and flows with conditions. Checked 2026-10-30 for the Discohook comparison post.
 - Discord's own message box, which can't build embeds or buttons.
+- Discord's built-in scheduled messages. A beta for a small, random group of users since 2026-11-09. Works in DMs and channels and sends one plain message from your account. Discord hasn't published limits or a recurring option. Checked 2026-11-29 in Discord's patch notes and Beta Programs FAQ for the scheduled messages post.
 - Writing embed JSON by hand or with a general bot.
 Why pick this one: Buttons and select menus that hand out roles, recurring scheduled messages, custom slash commands, and an AI assistant, all set up on one website, with nothing configured through commands in Discord. Free and open source under the MIT license.
 

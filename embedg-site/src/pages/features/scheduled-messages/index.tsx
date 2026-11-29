@@ -142,11 +142,19 @@ const features = [
 const faq: Faq[] = [
   {
     q: "Can you schedule messages on Discord?",
-    a: "Yes, with a bot. Embed Generator's bot is in 280,000+ servers and posts a saved message to a channel at the time you set. It can send once, on up to 100 dates, or on repeat as often as every minute.",
+    a: "Yes. Embed Generator's bot is in 280,000+ servers and posts a saved message to a channel at the time you set. It can send once, on up to 100 dates, or on repeat as often as every minute.",
+  },
+  {
+    q: "Does Discord have scheduled messages built in?",
+    a: "Only for some users. Since November 2026 Discord is testing scheduled messages with a small, random group, and you can't request access. Its version sends one plain message from your account at the time you pick, without embeds or buttons.",
+    link: {
+      label: "Discord's scheduled messages vs a bot",
+      href: "/blog/discord-scheduled-messages",
+    },
   },
   {
     q: "Can I schedule a message in a DM?",
-    a: "No. The bot posts to channels in servers you've added it to. It can't send from your own account or into DMs.",
+    a: "Not with Embed Generator. The bot posts to channels in servers you've added it to. It can't send from your own account or into DMs. If you're in Discord's scheduled messages beta, that one works in DMs.",
   },
   {
     q: "Does it work on mobile?",
