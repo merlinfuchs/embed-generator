@@ -20,8 +20,8 @@ export const changelog: ChangeDay[] = [
     date: "2026-11-29",
     changes: [
       {
-        title: "User, role and channel selects",
-        text: "Messages can have select menus where members pick users, roles or channels from your server. Their actions run on every pick and can mention what was picked with {{.Selected}}.",
+        title: "User, role, and channel selects",
+        text: "Messages can have select menus where members pick users, roles, or channels from your server. The actions run on every pick and can mention what was picked with {{.Selected}}.",
         href: "/docs/guides/interactive-components#user-role-and-channel-selects",
       },
     ],
