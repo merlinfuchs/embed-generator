@@ -617,6 +617,7 @@ export type ScheduledMessageTestResponseWire = APIResponse<{
 
 //////////
 // source: shared_message.go
+
 /**
  * MaxSharedMessageDataBytes caps the size of a shared message's data. A shared message holds a
  * whole editor document (content, embeds, components and actions), which stays well under this even
