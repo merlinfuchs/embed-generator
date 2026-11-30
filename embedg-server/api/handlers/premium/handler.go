@@ -66,7 +66,7 @@ func (h *PremiumHandler) HandleGetFeatures(c *fiber.Ctx) error {
 	var features model.PlanFeatures
 
 	if guildID.Valid {
-		if err := h.am.CheckGuildAccessForRequest(c, guildID.ID); err != nil {
+		if err := h.am.CheckGuildAccessForRequest(c, guildID.ID, model.CapabilityAny); err != nil {
 			return err
 		}
 		plan, features, err = h.planStore.GetPlanForGuild(c.UserContext(), guildID.ID)
@@ -133,7 +133,7 @@ func (h *PremiumHandler) HandleListEntitlements(c *fiber.Ctx) error {
 	var entitlements []model.Entitlement
 
 	if guildID.Valid {
-		if err := h.am.CheckGuildAccessForRequest(c, guildID.ID); err != nil {
+		if err := h.am.CheckGuildAccessForRequest(c, guildID.ID, model.CapabilityAny); err != nil {
 			return err
 		}
 		entitlements, err = h.entitlementStore.GetActiveEntitlementsForGuild(c.UserContext(), guildID.ID)

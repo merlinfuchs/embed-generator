@@ -54,8 +54,9 @@ func NewEmbedGenerator(config EmbedGeneratorConfig) (*EmbedGenerator, error) {
 				// message sent in every guild, which at this scale is tens of MB a second that
 				// stalls the shard read loops until they miss heartbeats and reconnect. The only
 				// thing it bought was deleting action sets for deleted messages, which can be a
-				// sweep instead.
-				gateway.WithIntents(gateway.IntentGuilds),
+				// sweep instead. GuildWebhooks is one event per webhook change, which the webhook
+				// tracker records who created each webhook from.
+				gateway.WithIntents(gateway.IntentGuilds, gateway.IntentGuildWebhooks),
 			),
 		}
 
