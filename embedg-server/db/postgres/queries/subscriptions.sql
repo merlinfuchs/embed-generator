@@ -34,8 +34,8 @@ SELECT * FROM subscriptions WHERE id = $1;
 SELECT * FROM subscriptions WHERE user_id = $1 ORDER BY created_at DESC;
 
 -- name: GetOpenSubscriptionForGuild :one
--- A subscription of the server that hasn't been canceled, whoever bought it.
-SELECT * FROM subscriptions WHERE guild_id = $1 AND status <> 'canceled' ORDER BY created_at DESC LIMIT 1;
+-- A subscription of the server that still bills, whoever bought it. Paused and canceled ones don't.
+SELECT * FROM subscriptions WHERE guild_id = $1 AND status IN ('active', 'trialing', 'past_due') ORDER BY created_at DESC LIMIT 1;
 
 -- name: GetLatestCustomerID :one
 -- The Paddle customer of the user's latest subscription or purchase.

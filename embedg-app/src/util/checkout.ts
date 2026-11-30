@@ -38,6 +38,9 @@ export function usePaddle() {
         environment:
           config.environment === "sandbox" ? "sandbox" : "production",
         token: config.client_token,
+        // Retain, which runs the cancellation flow, only loads with a customer. The subscription
+        // passed to it says which one.
+        pwCustomer: {},
         eventCallback: (event) => {
           for (const listener of listeners) listener(event);
         },
@@ -102,7 +105,7 @@ const POLL_ATTEMPTS = 15;
  * on its own, until the webhook has stored it. The component that shows the waiting state goes
  * away once the plan arrives, which stops the polling.
  */
-export function useWaitForWebhook() {
+export function useWaitForWebhook(notifyWhenLate = true) {
   const queryClient = useQueryClient();
   const createToast = useToasts((s) => s.create);
   const [waiting, setWaiting] = useState(false);
@@ -120,6 +123,7 @@ export function useWaitForWebhook() {
       if (attempts >= POLL_ATTEMPTS) {
         clearInterval(interval);
         setWaiting(false);
+        if (!notifyWhenLate) return;
         createToast({
           title: "Paddle is still processing it",
           message:
@@ -131,12 +135,15 @@ export function useWaitForWebhook() {
     }, POLL_INTERVAL);
 
     return () => clearInterval(interval);
-  }, [waiting, queryClient, createToast]);
+  }, [waiting, queryClient, createToast, notifyWhenLate]);
 
   return { waiting, wait: () => setWaiting(true) };
 }
 
-/** Opens the Paddle checkout for a price, and waits for the purchase once it's paid. */
+/**
+ * Opens the Paddle checkout for a price, and waits for the purchase once it's paid. Transactions
+ * opened with open, like changing a card, don't wait, as they don't change the plan.
+ */
 export function useCheckout() {
   const paddle = usePaddle();
   const createToast = useToasts((s) => s.create);
@@ -165,9 +172,9 @@ export function useCheckout() {
   }, []);
 
   /** Opens a transaction the server created, like the one for changing a card. */
-  function open(id: string) {
+  function open(id: string, waitForPurchase = false) {
     if (!paddle) return;
-    transactionId.current = id;
+    transactionId.current = waitForPurchase ? id : null;
     paddle.Checkout.open({
       transactionId: id,
       settings: { displayMode: "overlay", theme: "dark" },
@@ -182,7 +189,7 @@ export function useCheckout() {
       {
         onSuccess: (res) => {
           if (res.success) {
-            open(res.data.transaction_id);
+            open(res.data.transaction_id, true);
           } else {
             createToast({
               title: "Couldn't open the checkout",
@@ -204,8 +211,12 @@ export function useCheckout() {
   };
 }
 
+// Statuses of a subscription that still bills, the same the server counts when it refuses a
+// second one.
+const OPEN_STATUSES = ["active", "trialing", "past_due"];
+
 /**
- * The subscription the user bought on the website for the server and that hasn't ended, or null.
+ * The subscription the user bought on the website for the server and that still bills, or null.
  * Someone else's subscription for the same server isn't in the list.
  */
 export function useGuildSubscription(guildId: string | null) {
@@ -214,8 +225,9 @@ export function useGuildSubscription(guildId: string | null) {
   if (!guildId || !data?.success) return null;
 
   return (
-    data.data.find((s) => s.guild_id === guildId && s.status !== "canceled") ??
-    null
+    data.data.find(
+      (s) => s.guild_id === guildId && OPEN_STATUSES.includes(s.status),
+    ) ?? null
   );
 }
 

@@ -16,4 +16,5 @@ ON CONFLICT (id) DO NOTHING
 RETURNING *;
 
 -- name: SetPurchaseRefunded :one
-UPDATE purchases SET refunded_at = $2, updated_at = $3 WHERE id = $1 AND refunded_at IS NULL RETURNING *;
+-- Keeps the first refund time when Paddle sends the refund again. No row means the purchase isn't stored.
+UPDATE purchases SET refunded_at = COALESCE(refunded_at, $2), updated_at = $3 WHERE id = $1 RETURNING *;

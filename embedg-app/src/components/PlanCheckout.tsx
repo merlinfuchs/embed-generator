@@ -88,7 +88,8 @@ function WebsiteCheckout({
       <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm text-mist-400">
         <div>Cancel any time.</div>
         <div className="flex flex-wrap gap-x-4 gap-y-1">
-          {lifetime && (
+          {/* A lifetime plan would leave the subscription renewing, so it's offered once that's canceled. */}
+          {lifetime && !subscription && (
             <button
               className="underline hover:text-mist-100 disabled:no-underline"
               disabled={pending || waiting}

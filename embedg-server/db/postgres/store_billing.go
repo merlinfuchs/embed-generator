@@ -146,9 +146,8 @@ func (c *Client) RefundPurchase(ctx context.Context, id string, refundedAt time.
 		UpdatedAt:  now,
 	})
 	if err != nil {
-		// Already refunded, or never stored. Neither leaves anything to do.
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
+			return store.ErrNotFound
 		}
 		return err
 	}

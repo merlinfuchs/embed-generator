@@ -25,7 +25,8 @@ function formatDate(date: string | null) {
 /** Shows when a subscription bought on the website renews or ends, and lets the buyer change it. */
 export default function SubscriptionManage({ subscription }: Props) {
   const { paddle, open } = useCheckout();
-  const { wait } = useWaitForWebhook();
+  // The page shows the cancel once it's stored, there's nothing to tell the user if it's late.
+  const { wait } = useWaitForWebhook(false);
   const createToast = useToasts((s) => s.create);
   const cancel = useSubscriptionActionMutation("cancel");
   const resume = useSubscriptionActionMutation("resume");

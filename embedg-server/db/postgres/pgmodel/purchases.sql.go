@@ -67,7 +67,7 @@ func (q *Queries) InsertPurchase(ctx context.Context, arg InsertPurchaseParams) 
 }
 
 const setPurchaseRefunded = `-- name: SetPurchaseRefunded :one
-UPDATE purchases SET refunded_at = $2, updated_at = $3 WHERE id = $1 AND refunded_at IS NULL RETURNING id, type, user_id, guild_id, customer_id, price_id, refunded_at, created_at, updated_at
+UPDATE purchases SET refunded_at = COALESCE(refunded_at, $2), updated_at = $3 WHERE id = $1 RETURNING id, type, user_id, guild_id, customer_id, price_id, refunded_at, created_at, updated_at
 `
 
 type SetPurchaseRefundedParams struct {
@@ -76,6 +76,7 @@ type SetPurchaseRefundedParams struct {
 	UpdatedAt  pgtype.Timestamp
 }
 
+// Keeps the first refund time when Paddle sends the refund again. No row means the purchase isn't stored.
 func (q *Queries) SetPurchaseRefunded(ctx context.Context, arg SetPurchaseRefundedParams) (Purchase, error) {
 	row := q.db.QueryRow(ctx, setPurchaseRefunded, arg.ID, arg.RefundedAt, arg.UpdatedAt)
 	var i Purchase

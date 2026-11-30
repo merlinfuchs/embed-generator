@@ -16,6 +16,8 @@ import (
 type fakePaddle struct {
 	transactions map[string][]paddle.Transaction
 	created      []paddle.CreateTransactionRequest
+	byID         []paddle.Transaction
+	canceled     []string
 	updated      []paddle.UpdateSubscriptionRequest
 	// subscription is what the subscription calls return, a minute newer on each call like Paddle's
 	// updated_at.
@@ -30,6 +32,15 @@ func (f *fakePaddle) next() paddle.Subscription {
 	return sub
 }
 
+func (f *fakePaddle) GetTransaction(_ context.Context, id string) (*paddle.Transaction, error) {
+	for _, txn := range f.byID {
+		if txn.ID == id {
+			return &txn, nil
+		}
+	}
+	return nil, &paddle.APIError{Status: 404}
+}
+
 func (f *fakePaddle) UpdateSubscription(_ context.Context, _ string, req paddle.UpdateSubscriptionRequest) (*paddle.Subscription, error) {
 	f.updated = append(f.updated, req)
 	sub := f.next()
@@ -41,8 +52,10 @@ func (f *fakePaddle) PreviewSubscriptionUpdate(context.Context, string, paddle.U
 	return &paddle.SubscriptionPreview{}, nil
 }
 
-func (f *fakePaddle) CancelSubscription(context.Context, string) (*paddle.Subscription, error) {
+func (f *fakePaddle) CancelSubscription(_ context.Context, id string) (*paddle.Subscription, error) {
+	f.canceled = append(f.canceled, id)
 	sub := f.next()
+	sub.ID = id
 	sub.ScheduledChange = &paddle.ScheduledChange{Action: paddle.ScheduledChangeCancel, EffectiveAt: periodE}
 	return &sub, nil
 }
@@ -132,7 +145,7 @@ func (s *fakeStore) GetSubscriptionsForUser(_ context.Context, userID common.ID)
 
 func (s *fakeStore) GetOpenSubscriptionForGuild(_ context.Context, guildID common.ID) (*model.Subscription, error) {
 	for _, sub := range s.subs {
-		if sub.GuildID == guildID && sub.Status != paddle.SubscriptionStatusCanceled {
+		if sub.GuildID == guildID && (sub.Status == paddle.SubscriptionStatusActive || sub.Status == paddle.SubscriptionStatusTrialing || sub.Status == paddle.SubscriptionStatusPastDue) {
 			return &sub, nil
 		}
 	}
@@ -182,6 +195,9 @@ func (s *fakeStore) InsertPurchase(_ context.Context, p model.Purchase, e model.
 }
 
 func (s *fakeStore) RefundPurchase(_ context.Context, id string, _ time.Time) error {
+	if _, ok := s.purchases[id]; !ok {
+		return store.ErrNotFound
+	}
 	s.refunded = append(s.refunded, id)
 	return nil
 }
@@ -448,6 +464,7 @@ func TestAdjustments(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			m, s := newTestManager(nil)
+			s.purchases["txn_9"] = model.Purchase{ID: "txn_9"}
 			tt.adj.TransactionID = "txn_9"
 			if err := m.HandleEvent(context.Background(), event(t, "adjustment.created", t0, tt.adj)); err != nil {
 				t.Fatal(err)
@@ -544,11 +561,72 @@ func TestCreateCheckout(t *testing.T) {
 		})
 	}
 
-	t.Run("lifetime next to a subscription", func(t *testing.T) {
+	t.Run("lifetime waits for the subscription to be canceled", func(t *testing.T) {
 		m, s, _, _ := newCheckoutTest()
 		s.subs["sub_1"] = model.Subscription{ID: "sub_1", UserID: user, GuildID: guild.ID, Status: paddle.SubscriptionStatusActive}
-		if _, err := m.CreateCheckout(ctx, user, guild, "pri_lifetime"); err != nil {
-			t.Errorf("err = %v, a lifetime plan doesn't bill twice", err)
+		if _, err := m.CreateCheckout(ctx, user, guild, "pri_lifetime"); !errors.Is(err, ErrSubscriptionExists) {
+			t.Errorf("err = %v, the subscription would keep renewing", err)
 		}
 	})
+
+	t.Run("a paused subscription doesn't block buying again", func(t *testing.T) {
+		m, s, _, _ := newCheckoutTest()
+		s.subs["sub_1"] = model.Subscription{ID: "sub_1", UserID: user, GuildID: guild.ID, Status: paddle.SubscriptionStatusPaused}
+		if _, err := m.CreateCheckout(ctx, user, guild, "pri_premium"); err != nil {
+			t.Errorf("err = %v", err)
+		}
+	})
+}
+
+func TestSecondSubscriptionForServerIsCanceled(t *testing.T) {
+	m, s := newTestManager(serverTxns(paddle.TransactionOriginAPI))
+	f := m.paddle.(*fakePaddle)
+	f.subscription = activeSub("pri_premium")
+	s.subs["sub_0"] = model.Subscription{ID: "sub_0", UserID: common.DefinitelyID(userID), GuildID: common.DefinitelyID(guildID), Status: paddle.SubscriptionStatusActive, EventOccurredAt: t0}
+
+	if err := m.HandleEvent(context.Background(), event(t, "subscription.created", t0.Add(time.Minute), activeSub("pri_premium"))); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.canceled) != 1 || f.canceled[0] != "sub_1" {
+		t.Fatalf("canceled = %v, want the second subscription", f.canceled)
+	}
+	if got := s.entitlements["sub_1"].EndsAt.Time; !got.Equal(periodE) {
+		t.Errorf("second subscription ends at %v, want the end of its period %v", got, periodE)
+	}
+}
+
+func TestRefundBeforePurchase(t *testing.T) {
+	m, s := newTestManager(nil)
+	f := m.paddle.(*fakePaddle)
+	f.byID = []paddle.Transaction{completedTxn("pri_lifetime", paddle.TransactionOriginAPI, guildID)}
+
+	adj := paddle.Adjustment{Action: "refund", Type: ptr("full"), Status: "approved", TransactionID: "txn_9"}
+	if err := m.HandleEvent(context.Background(), event(t, "adjustment.updated", t0, adj)); err != nil {
+		t.Fatal(err)
+	}
+	if len(s.refunded) != 1 {
+		t.Fatalf("refunded = %v, want the purchase stored and refunded", s.refunded)
+	}
+
+	// The late transaction.completed finds the purchase stored and leaves it refunded.
+	if err := m.HandleEvent(context.Background(), event(t, "transaction.completed", t0, f.byID[0])); err != nil {
+		t.Fatal(err)
+	}
+	if len(s.refunded) != 1 {
+		t.Errorf("refunded = %v", s.refunded)
+	}
+}
+
+func TestRefundOfUnknownTransaction(t *testing.T) {
+	m, s := newTestManager(nil)
+	f := m.paddle.(*fakePaddle)
+	f.byID = []paddle.Transaction{completedTxn("pri_lifetime", "web", guildID)}
+
+	adj := paddle.Adjustment{Action: "refund", Type: ptr("full"), Status: "approved", TransactionID: "txn_9"}
+	if err := m.HandleEvent(context.Background(), event(t, "adjustment.updated", t0, adj)); err != nil {
+		t.Errorf("err = %v, a refund of someone else's checkout has nothing to do", err)
+	}
+	if len(s.refunded) != 0 || len(s.purchases) != 0 {
+		t.Error("stored a purchase the server didn't create")
+	}
 }

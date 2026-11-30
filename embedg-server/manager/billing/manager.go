@@ -19,6 +19,7 @@ const reconcileInterval = 6 * time.Hour
 
 type Paddle interface {
 	CreateTransaction(ctx context.Context, req paddle.CreateTransactionRequest) (*paddle.Transaction, error)
+	GetTransaction(ctx context.Context, id string) (*paddle.Transaction, error)
 	UpdateSubscription(ctx context.Context, id string, req paddle.UpdateSubscriptionRequest) (*paddle.Subscription, error)
 	PreviewSubscriptionUpdate(ctx context.Context, id string, req paddle.UpdateSubscriptionRequest) (*paddle.SubscriptionPreview, error)
 	CancelSubscription(ctx context.Context, id string) (*paddle.Subscription, error)
@@ -98,7 +99,8 @@ var (
 	// ErrAlreadyOwned is a plan of the user that their features already include.
 	ErrAlreadyOwned = errors.New("user already has this plan")
 	// ErrSubscriptionExists is a server with a subscription from the website, bought by anyone.
-	// Moving it to another plan changes that one instead of billing the server twice.
+	// Moving it to another plan changes that one instead of billing the server twice. A lifetime
+	// plan waits for it to be canceled, as nothing would stop the subscription from renewing.
 	ErrSubscriptionExists = errors.New("server already has a subscription")
 )
 
@@ -172,14 +174,12 @@ func (m *BillingManager) checkCanBuy(ctx context.Context, userID common.ID, guil
 		return &PlanActiveError{Plan: current}
 	}
 
-	if plan.Renews() {
-		_, err := m.store.GetOpenSubscriptionForGuild(ctx, guildID.ID)
-		if err == nil {
-			return ErrSubscriptionExists
-		}
-		if !errors.Is(err, store.ErrNotFound) {
-			return err
-		}
+	_, err = m.store.GetOpenSubscriptionForGuild(ctx, guildID.ID)
+	if err == nil {
+		return ErrSubscriptionExists
+	}
+	if !errors.Is(err, store.ErrNotFound) {
+		return err
 	}
 	return nil
 }

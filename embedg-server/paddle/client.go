@@ -143,6 +143,14 @@ func paginate[T any](ctx context.Context, c *Client, path string, query url.Valu
 	}
 }
 
+func (c *Client) GetTransaction(ctx context.Context, id string) (*Transaction, error) {
+	res, err := get[Transaction](ctx, c, "/transactions/"+url.PathEscape(id), nil)
+	if err != nil {
+		return nil, err
+	}
+	return &res.Data, nil
+}
+
 // ListTransactionsForSubscription returns every transaction of the subscription.
 func (c *Client) ListTransactionsForSubscription(ctx context.Context, subscriptionID string) ([]Transaction, error) {
 	var all []Transaction

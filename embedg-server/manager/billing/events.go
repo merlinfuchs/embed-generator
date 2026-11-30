@@ -85,6 +85,28 @@ func (m *BillingManager) syncSubscription(ctx context.Context, ps paddle.Subscri
 			return nil
 		}
 		userID, guildID = owner.UserID, owner.GuildID.ID
+
+		// Two checkouts opened for the same server before either was paid both turn into
+		// subscriptions. The later one stops at the end of its first period instead of billing the
+		// server twice.
+		if ps.Status != paddle.SubscriptionStatusCanceled && ps.ScheduledChange == nil {
+			other, err := m.store.GetOpenSubscriptionForGuild(ctx, guildID)
+			switch {
+			case err == nil && other.ID != ps.ID:
+				slog.Warn(
+					"Second Paddle subscription for a server, canceling it at the end of its period",
+					slog.String("subscription_id", ps.ID),
+					slog.String("other_subscription_id", other.ID),
+				)
+				canceled, err := m.paddle.CancelSubscription(ctx, ps.ID)
+				if err != nil {
+					return fmt.Errorf("failed to cancel second subscription: %w", err)
+				}
+				ps, occurredAt = *canceled, canceled.UpdatedAt
+			case err != nil && !errors.Is(err, store.ErrNotFound):
+				return fmt.Errorf("failed to get open subscription of server: %w", err)
+			}
+		}
 	default:
 		return fmt.Errorf("failed to get subscription: %w", err)
 	}
@@ -280,7 +302,27 @@ func (m *BillingManager) handleAdjustment(ctx context.Context, adj paddle.Adjust
 		return nil
 	}
 
-	if err := m.store.RefundPurchase(ctx, adj.TransactionID, adj.CreatedAt); err != nil {
+	err := m.store.RefundPurchase(ctx, adj.TransactionID, adj.CreatedAt)
+	if errors.Is(err, store.ErrNotFound) {
+		// The refund came before the purchase, like when storing the purchase failed and Paddle
+		// retries it later. Storing it now keeps the retry from bringing back a refunded plan.
+		// Purchases that aren't the server's stay unknown and leave nothing to refund.
+		txn, getErr := m.paddle.GetTransaction(ctx, adj.TransactionID)
+		if getErr != nil {
+			return fmt.Errorf("failed to get refunded transaction: %w", getErr)
+		}
+		if txn.SubscriptionID != nil {
+			return nil
+		}
+		if syncErr := m.syncPurchase(ctx, *txn); syncErr != nil {
+			return syncErr
+		}
+		err = m.store.RefundPurchase(ctx, adj.TransactionID, adj.CreatedAt)
+		if errors.Is(err, store.ErrNotFound) {
+			return nil
+		}
+	}
+	if err != nil {
 		return fmt.Errorf("failed to refund purchase: %w", err)
 	}
 	return nil

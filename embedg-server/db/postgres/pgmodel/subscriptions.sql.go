@@ -31,10 +31,10 @@ func (q *Queries) GetLatestCustomerID(ctx context.Context, userID string) (strin
 }
 
 const getOpenSubscriptionForGuild = `-- name: GetOpenSubscriptionForGuild :one
-SELECT id, type, user_id, guild_id, customer_id, price_id, status, current_period_ends_at, canceled_at, event_occurred_at, created_at, updated_at FROM subscriptions WHERE guild_id = $1 AND status <> 'canceled' ORDER BY created_at DESC LIMIT 1
+SELECT id, type, user_id, guild_id, customer_id, price_id, status, current_period_ends_at, canceled_at, event_occurred_at, created_at, updated_at FROM subscriptions WHERE guild_id = $1 AND status IN ('active', 'trialing', 'past_due') ORDER BY created_at DESC LIMIT 1
 `
 
-// A subscription of the server that hasn't been canceled, whoever bought it.
+// A subscription of the server that still bills, whoever bought it. Paused and canceled ones don't.
 func (q *Queries) GetOpenSubscriptionForGuild(ctx context.Context, guildID string) (Subscription, error) {
 	row := q.db.QueryRow(ctx, getOpenSubscriptionForGuild, guildID)
 	var i Subscription

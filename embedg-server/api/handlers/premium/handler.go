@@ -290,7 +290,7 @@ func checkoutError(err error) error {
 	case errors.As(err, &active):
 		return handlers.BadRequest("plan_already_active", fmt.Sprintf("This server already has %s.", active.Plan))
 	case errors.Is(err, billing.ErrSubscriptionExists):
-		return handlers.BadRequest("subscription_exists", "This server already has a subscription on the website. Whoever bought it can change its plan on the Premium page.")
+		return handlers.BadRequest("subscription_exists", "This server already has a subscription on the website. Whoever bought it can switch its plan on the Premium page, or cancel it before buying a lifetime plan.")
 	}
 	return err
 }
