@@ -77,10 +77,29 @@ func (c *Client) GetSubscriptionsForUser(ctx context.Context, userID common.ID) 
 	return subs, nil
 }
 
-func (c *Client) InsertPurchase(ctx context.Context, purchase model.Purchase, entitlement model.Entitlement) (bool, error) {
+func (c *Client) GetOpenSubscriptionForGuild(ctx context.Context, guildID common.ID) (*model.Subscription, error) {
+	row, err := c.Q.GetOpenSubscriptionForGuild(ctx, guildID.String())
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, store.ErrNotFound
+		}
+		return nil, err
+	}
+	return rowToSubscription(row), nil
+}
+
+func (c *Client) GetLatestCustomerID(ctx context.Context, userID common.ID) (string, error) {
+	customerID, err := c.Q.GetLatestCustomerID(ctx, userID.String())
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return customerID, err
+}
+
+func (c *Client) InsertPurchase(ctx context.Context, purchase model.Purchase, entitlement model.Entitlement) error {
 	tx, err := c.DB.Begin(ctx)
 	if err != nil {
-		return false, err
+		return err
 	}
 	defer tx.Rollback(ctx)
 	q := c.Q.WithTx(tx)
@@ -97,41 +116,18 @@ func (c *Client) InsertPurchase(ctx context.Context, purchase model.Purchase, en
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return false, nil
+			return nil
 		}
-		return false, err
+		return err
 	}
 
 	entitlement.PurchaseID = null.StringFrom(purchase.ID)
 	entitlement.SubscriptionID = null.String{}
 	if err := upsertBillingEntitlement(ctx, q, entitlement); err != nil {
-		return false, err
+		return err
 	}
 
-	return true, tx.Commit(ctx)
-}
-
-func (c *Client) GetPurchase(ctx context.Context, id string) (*model.Purchase, error) {
-	row, err := c.Q.GetPurchase(ctx, id)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, store.ErrNotFound
-		}
-		return nil, err
-	}
-	return rowToPurchase(row), nil
-}
-
-func (c *Client) GetPurchasesForUser(ctx context.Context, userID common.ID) ([]model.Purchase, error) {
-	rows, err := c.Q.GetPurchasesForUser(ctx, userID.String())
-	if err != nil {
-		return nil, err
-	}
-	purchases := make([]model.Purchase, len(rows))
-	for i, row := range rows {
-		purchases[i] = *rowToPurchase(row)
-	}
-	return purchases, nil
+	return tx.Commit(ctx)
 }
 
 func (c *Client) RefundPurchase(ctx context.Context, id string, refundedAt time.Time) error {
@@ -201,31 +197,4 @@ func rowToSubscription(row pgmodel.Subscription) *model.Subscription {
 		CreatedAt:           row.CreatedAt.Time,
 		UpdatedAt:           row.UpdatedAt.Time,
 	}
-}
-
-func rowToPurchase(row pgmodel.Purchase) *model.Purchase {
-	var guildID common.NullID
-	if row.GuildID.Valid {
-		guildID = common.NullID{ID: common.DefinitelyID(row.GuildID.String), Valid: true}
-	}
-
-	return &model.Purchase{
-		ID:         row.ID,
-		Type:       row.Type,
-		UserID:     common.DefinitelyID(row.UserID),
-		GuildID:    guildID,
-		CustomerID: row.CustomerID,
-		PriceID:    row.PriceID,
-		RefundedAt: null.NewTime(row.RefundedAt.Time, row.RefundedAt.Valid),
-		CreatedAt:  row.CreatedAt.Time,
-		UpdatedAt:  row.UpdatedAt.Time,
-	}
-}
-
-func nullIDText(id common.NullID) pgtype.Text {
-	return pgtype.Text{String: id.ID.String(), Valid: id.Valid}
-}
-
-func nullTimestamp(t null.Time) pgtype.Timestamp {
-	return pgtype.Timestamp{Time: t.Time, Valid: t.Valid}
 }

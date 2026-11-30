@@ -386,9 +386,9 @@ const upsellButtonClass =
 
 function AttributionUpsell({ children }: { children: ReactNode }) {
   const priceId = useAttributionPriceId();
-  const { available, buy, pending, waiting } = useCheckout();
+  const onWebsite = priceId !== "";
+  const { buy, pending, waiting } = useCheckout();
   const price = usePaddlePrices([priceId])[priceId];
-  const onWebsite = available && priceId !== "";
 
   return (
     <div className="rounded-lg border border-white/10 bg-ink-900/60 p-4 flex flex-col sm:flex-row sm:items-center gap-3">

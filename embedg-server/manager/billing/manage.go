@@ -40,8 +40,9 @@ func (m *BillingManager) ownedSubscription(ctx context.Context, userID common.ID
 	return sub, nil
 }
 
-// apply stores the subscription Paddle returned from a change right away, so the app shows it
-// without waiting for the webhook.
+// apply stores a subscription as Paddle returned it, from a change or the reconcile. updated_at
+// stands in for the event time. The webhook for the same state comes a moment later, so this never
+// undoes it.
 func (m *BillingManager) apply(ctx context.Context, ps *paddle.Subscription) error {
 	return m.syncSubscription(ctx, *ps, ps.UpdatedAt)
 }
@@ -61,7 +62,7 @@ func (m *BillingManager) planChange(ctx context.Context, userID common.ID, id st
 		return nil, ErrSamePlan
 	}
 	plan := m.plans.GetPlanByPaddlePriceID(priceID)
-	if plan == nil || plan.Consumable || plan.Name == "" {
+	if plan == nil || !plan.Renews() {
 		return nil, ErrNotAPlan
 	}
 

@@ -11,61 +11,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const getPurchase = `-- name: GetPurchase :one
-SELECT id, type, user_id, guild_id, customer_id, price_id, refunded_at, created_at, updated_at FROM purchases WHERE id = $1
-`
-
-func (q *Queries) GetPurchase(ctx context.Context, id string) (Purchase, error) {
-	row := q.db.QueryRow(ctx, getPurchase, id)
-	var i Purchase
-	err := row.Scan(
-		&i.ID,
-		&i.Type,
-		&i.UserID,
-		&i.GuildID,
-		&i.CustomerID,
-		&i.PriceID,
-		&i.RefundedAt,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
-}
-
-const getPurchasesForUser = `-- name: GetPurchasesForUser :many
-SELECT id, type, user_id, guild_id, customer_id, price_id, refunded_at, created_at, updated_at FROM purchases WHERE user_id = $1 ORDER BY created_at DESC
-`
-
-func (q *Queries) GetPurchasesForUser(ctx context.Context, userID string) ([]Purchase, error) {
-	rows, err := q.db.Query(ctx, getPurchasesForUser, userID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []Purchase
-	for rows.Next() {
-		var i Purchase
-		if err := rows.Scan(
-			&i.ID,
-			&i.Type,
-			&i.UserID,
-			&i.GuildID,
-			&i.CustomerID,
-			&i.PriceID,
-			&i.RefundedAt,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const insertPurchase = `-- name: InsertPurchase :one
 INSERT INTO purchases (
   id,

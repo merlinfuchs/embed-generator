@@ -11,6 +11,7 @@ import {
   useCheckoutConfigQuery,
   usePremiumSubscriptionsQuery,
 } from "../api/queries";
+import { usePlans } from "./plans";
 import { useToasts } from "./toasts";
 
 // Paddle.js only takes one event callback, set when it's initialized, so it's shared by every
@@ -18,12 +19,16 @@ import { useToasts } from "./toasts";
 let paddlePromise: Promise<Paddle | undefined> | null = null;
 const listeners = new Set<(event: PaddleEventData) => void>();
 
+/** What Paddle.js runs with, or null when plans are only sold in Discord's store. */
+export function useCheckoutConfig() {
+  const { data } = useCheckoutConfigQuery();
+  return data?.success && data.data.enabled ? data.data : null;
+}
+
 /** Paddle.js, or null while it loads or when plans are only sold in Discord's store. */
 export function usePaddle() {
-  const { data } = useCheckoutConfigQuery();
+  const config = useCheckoutConfig();
   const [paddle, setPaddle] = useState<Paddle | null>(null);
-
-  const config = data?.success && data.data.enabled ? data.data : null;
 
   useEffect(() => {
     if (!config) return;
@@ -53,11 +58,12 @@ export function usePaddle() {
 
 /**
  * The price of each Paddle price in the visitor's currency, with the tax Paddle expects for their
- * country, like "€5.45". Paddle works out the country from their IP address.
+ * country, like "€5.45". Paddle works out the country from their IP address. Components that ask
+ * for the same prices share one request.
  */
 export function usePaddlePrices(priceIds: string[]) {
   const paddle = usePaddle();
-  const ids = priceIds.filter((id) => id !== "");
+  const ids = [...new Set(priceIds.filter((id) => id !== ""))].sort();
 
   const { data } = useQuery({
     queryKey: ["paddle", "prices", ids],
@@ -79,19 +85,66 @@ export function usePaddlePrices(priceIds: string[]) {
   return data ?? {};
 }
 
-// How long to wait for the webhook to give the plan after a payment.
-const PLAN_POLL_INTERVAL = 2000;
-const PLAN_POLL_ATTEMPTS = 15;
+/** The prices of every plan, monthly and lifetime, in one request for the whole page. */
+export function usePlanPrices() {
+  const plans = usePlans() ?? [];
+  return usePaddlePrices(
+    plans.flatMap((p) => [p.paddle_price_id, p.paddle_lifetime_price_id]),
+  );
+}
 
-/** Opens the Paddle checkout for a price, and waits for the plan once it's paid. */
+// How long to wait for the webhook to store a purchase or a change.
+const POLL_INTERVAL = 2000;
+const POLL_ATTEMPTS = 15;
+
+/**
+ * Refetches the plan and subscriptions for a while after a payment or a change that Paddle makes
+ * on its own, until the webhook has stored it. The component that shows the waiting state goes
+ * away once the plan arrives, which stops the polling.
+ */
+export function useWaitForWebhook() {
+  const queryClient = useQueryClient();
+  const createToast = useToasts((s) => s.create);
+  const [waiting, setWaiting] = useState(false);
+
+  useEffect(() => {
+    if (!waiting) return;
+
+    let attempts = 0;
+    const interval = setInterval(() => {
+      attempts++;
+      queryClient.invalidateQueries({ queryKey: ["premium", "features"] });
+      queryClient.invalidateQueries({ queryKey: ["premium", "entitlements"] });
+      queryClient.invalidateQueries({ queryKey: ["premium", "subscriptions"] });
+
+      if (attempts >= POLL_ATTEMPTS) {
+        clearInterval(interval);
+        setWaiting(false);
+        createToast({
+          title: "Paddle is still processing it",
+          message:
+            "It can take a few minutes to show up. Reload the page to check again.",
+          type: "info",
+          timeout: 15000,
+        });
+      }
+    }, POLL_INTERVAL);
+
+    return () => clearInterval(interval);
+  }, [waiting, queryClient, createToast]);
+
+  return { waiting, wait: () => setWaiting(true) };
+}
+
+/** Opens the Paddle checkout for a price, and waits for the purchase once it's paid. */
 export function useCheckout() {
   const paddle = usePaddle();
-  const queryClient = useQueryClient();
   const createToast = useToasts((s) => s.create);
   const mutation = useCreateCheckoutMutation();
   const transactionId = useRef<string | null>(null);
-  const [waiting, setWaiting] = useState(false);
+  const { waiting, wait } = useWaitForWebhook();
 
+  // wait only sets state, so the listener registered once can keep the first one.
   useEffect(() => {
     const listener = (event: PaddleEventData) => {
       if (
@@ -102,7 +155,7 @@ export function useCheckout() {
         return;
       }
       transactionId.current = null;
-      setWaiting(true);
+      wait();
     };
 
     listeners.add(listener);
@@ -110,33 +163,6 @@ export function useCheckout() {
       listeners.delete(listener);
     };
   }, []);
-
-  useEffect(() => {
-    if (!waiting) return;
-
-    let attempts = 0;
-    const interval = setInterval(() => {
-      attempts++;
-      queryClient.invalidateQueries({ queryKey: ["premium", "features"] });
-      queryClient.invalidateQueries({ queryKey: ["premium", "entitlements"] });
-
-      // The card that shows this goes away once the plan arrives, so still being here means the
-      // webhook is late.
-      if (attempts >= PLAN_POLL_ATTEMPTS) {
-        clearInterval(interval);
-        setWaiting(false);
-        createToast({
-          title: "Your payment went through",
-          message:
-            "It can take a few minutes to show up. Reload the page to check again.",
-          type: "info",
-          timeout: 15000,
-        });
-      }
-    }, PLAN_POLL_INTERVAL);
-
-    return () => clearInterval(interval);
-  }, [waiting, queryClient, createToast]);
 
   /** Opens a transaction the server created, like the one for changing a card. */
   function open(id: string) {
@@ -155,23 +181,21 @@ export function useCheckout() {
       { price_id: priceId, guild_id: guildId },
       {
         onSuccess: (res) => {
-          if (!res.success) {
+          if (res.success) {
+            open(res.data.transaction_id);
+          } else {
             createToast({
               title: "Couldn't open the checkout",
               message: res.error.message,
               type: "error",
             });
-            return;
           }
-
-          open(res.data.transaction_id);
         },
       },
     );
   }
 
   return {
-    available: !!paddle,
     paddle,
     buy,
     open,
@@ -185,7 +209,8 @@ export function useCheckout() {
  * Someone else's subscription for the same server isn't in the list.
  */
 export function useGuildSubscription(guildId: string | null) {
-  const { data } = usePremiumSubscriptionsQuery();
+  const enabled = !!useCheckoutConfig();
+  const { data } = usePremiumSubscriptionsQuery(enabled);
   if (!guildId || !data?.success) return null;
 
   return (
@@ -206,8 +231,5 @@ export function formatMinorAmount(amount: string, currency: string) {
 
 /** The Paddle price of the embed link attribution removal, or empty when it's only sold in Discord. */
 export function useAttributionPriceId() {
-  const { data } = useCheckoutConfigQuery();
-  return data?.success && data.data.enabled
-    ? data.data.embed_link_attribution_price_id
-    : "";
+  return useCheckoutConfig()?.embed_link_attribution_price_id ?? "";
 }

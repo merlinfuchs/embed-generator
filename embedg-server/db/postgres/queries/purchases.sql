@@ -15,11 +15,5 @@ INSERT INTO purchases (
 ON CONFLICT (id) DO NOTHING
 RETURNING *;
 
--- name: GetPurchase :one
-SELECT * FROM purchases WHERE id = $1;
-
--- name: GetPurchasesForUser :many
-SELECT * FROM purchases WHERE user_id = $1 ORDER BY created_at DESC;
-
 -- name: SetPurchaseRefunded :one
 UPDATE purchases SET refunded_at = $2, updated_at = $3 WHERE id = $1 AND refunded_at IS NULL RETURNING *;

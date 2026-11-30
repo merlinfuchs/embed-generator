@@ -65,6 +65,11 @@ func (m *BillingManager) syncSubscription(ctx context.Context, ps paddle.Subscri
 	existing, err := m.store.GetSubscription(ctx, ps.ID)
 	switch {
 	case err == nil:
+		// The stored state is already this new, which is what every reconcile sees for a
+		// subscription the webhooks kept up with.
+		if !occurredAt.After(existing.EventOccurredAt) {
+			return nil
+		}
 		userID, guildID = existing.UserID, existing.GuildID
 	case errors.Is(err, store.ErrNotFound):
 		owner, err := m.subscriptionOwner(ctx, ps.ID)
@@ -116,12 +121,9 @@ func (m *BillingManager) syncSubscription(ctx context.Context, ps paddle.Subscri
 		EndsAt:    null.TimeFrom(subscriptionEndsAt(ps, occurredAt)),
 	}
 
-	applied, err := m.store.UpsertSubscription(ctx, sub, entitlement)
-	if err != nil {
+	// The store drops it too if a newer event was stored since the read above.
+	if _, err := m.store.UpsertSubscription(ctx, sub, entitlement); err != nil {
 		return fmt.Errorf("failed to store subscription: %w", err)
-	}
-	if !applied {
-		slog.Debug("Dropped an older Paddle subscription event", slog.String("subscription_id", ps.ID))
 	}
 	return nil
 }
@@ -249,7 +251,7 @@ func (m *BillingManager) syncPurchase(ctx context.Context, txn paddle.Transactio
 
 	// Lifetime plans belong to the server picked at checkout and count as activated there right
 	// away. Other purchases, like the removal of the embed link attribution, stay with the user.
-	if plan.Consumable {
+	if plan.ForGuild() {
 		if !o.GuildID.Valid {
 			slog.Warn("Paddle lifetime purchase has no server", slog.String("transaction_id", txn.ID))
 			return nil
@@ -259,7 +261,7 @@ func (m *BillingManager) syncPurchase(ctx context.Context, txn paddle.Transactio
 		entitlement.ConsumedGuildID = o.GuildID
 	}
 
-	if _, err := m.store.InsertPurchase(ctx, purchase, entitlement); err != nil {
+	if err := m.store.InsertPurchase(ctx, purchase, entitlement); err != nil {
 		return fmt.Errorf("failed to store purchase: %w", err)
 	}
 	return nil

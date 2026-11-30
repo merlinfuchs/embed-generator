@@ -29,11 +29,9 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/shared_messages"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/users"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/session"
+	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 	embedgsite "github.com/merlinfuchs/embed-generator/embedg-site"
 )
-
-// The plan that only removes the attribution line from embed links, see embedg.example.toml.
-const embedLinkAttributionPlanID = "embed_link_attribution"
 
 func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 	healthHandler := health.New(env.ShardManager)
@@ -109,29 +107,26 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 	app.Post("/api/restore-message/channel", sessionMiddleware.SessionRequired(), handlers.WithRequestBodyValidated(sendMessageHandler.HandleRestoreMessageFromChannel))
 	app.Post("/api/restore-message/webhook", handlers.WithRequestBodyValidated(sendMessageHandler.HandleRestoreMessageFromWebhook))
 
-	var attributionPriceID string
-	if plan := env.PremiumManager.GetPlanByID(embedLinkAttributionPlanID); plan != nil {
-		attributionPriceID = plan.PaddlePriceID
-	}
 	premiumHandler := premium_handler.New(env.EntitlementStore, env.Rest, env.AccessManager, env.PremiumManager, env.AppContext, env.BillingManager, premium_handler.CheckoutConfig{
-		PaddleEnvironment:           config.PaddleEnvironment,
-		PaddleClientToken:           config.PaddleClientToken,
-		EmbedLinkAttributionPriceID: attributionPriceID,
+		PaddleEnvironment: config.PaddleEnvironment,
+		PaddleClientToken: config.PaddleClientToken,
 	})
 	app.Get("/api/premium/features", sessionMiddleware.SessionRequired(), premiumHandler.HandleGetFeatures)
 	app.Get("/api/premium/plans", premiumHandler.HandleListPlans)
 	app.Get("/api/premium/entitlements", sessionMiddleware.SessionRequired(), premiumHandler.HandleListEntitlements)
 	app.Post("/api/premium/entitlements/:entitlementID/consume", sessionMiddleware.SessionRequired(), handlers.WithRequestBodyValidated(premiumHandler.HandleConsumeEntitlement))
 	app.Get("/api/premium/checkout", premiumHandler.HandleGetCheckoutConfig)
-	app.Post("/api/premium/checkout", sessionMiddleware.SessionRequired(), handlers.WithRequestBodyValidated(premiumHandler.HandleCreateCheckout))
 	app.Get("/api/premium/subscriptions", sessionMiddleware.SessionRequired(), premiumHandler.HandleListSubscriptions)
-	app.Post("/api/premium/subscriptions/:subscriptionID/change-plan/preview", sessionMiddleware.SessionRequired(), handlers.WithRequestBodyValidated(premiumHandler.HandlePreviewPlanChange))
-	app.Post("/api/premium/subscriptions/:subscriptionID/change-plan", sessionMiddleware.SessionRequired(), handlers.WithRequestBodyValidated(premiumHandler.HandleChangePlan))
-	app.Post("/api/premium/subscriptions/:subscriptionID/cancel", sessionMiddleware.SessionRequired(), premiumHandler.HandleCancelSubscription)
-	app.Post("/api/premium/subscriptions/:subscriptionID/resume", sessionMiddleware.SessionRequired(), premiumHandler.HandleResumeSubscription)
-	app.Post("/api/premium/subscriptions/:subscriptionID/payment-method", sessionMiddleware.SessionRequired(), premiumHandler.HandleUpdatePaymentMethod)
 
+	// Buying and changing plans on the website only exists while Paddle is on.
 	if env.BillingManager != nil {
+		app.Post("/api/premium/checkout", sessionMiddleware.SessionRequired(), handlers.WithRequestBodyValidated(premiumHandler.HandleCreateCheckout))
+		app.Post("/api/premium/subscriptions/:subscriptionID/change-plan/preview", sessionMiddleware.SessionRequired(), handlers.WithRequestBodyValidated(premiumHandler.HandlePreviewPlanChange))
+		app.Post("/api/premium/subscriptions/:subscriptionID/change-plan", sessionMiddleware.SessionRequired(), handlers.WithRequestBodyValidated(premiumHandler.HandleChangePlan))
+		app.Post("/api/premium/subscriptions/:subscriptionID/cancel", sessionMiddleware.SessionRequired(), premiumHandler.HandleCancelSubscription)
+		app.Post("/api/premium/subscriptions/:subscriptionID/resume", sessionMiddleware.SessionRequired(), premiumHandler.HandleResumeSubscription)
+		app.Post("/api/premium/subscriptions/:subscriptionID/payment-method", sessionMiddleware.SessionRequired(), premiumHandler.HandleUpdatePaymentMethod)
+
 		paddleHandler := paddle_handler.New(config.PaddleWebhookSecret, env.BillingManager)
 		app.Post("/api/paddle/webhook", paddleHandler.HandleWebhook)
 	}
@@ -222,7 +217,7 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 		return c.Redirect(fmt.Sprintf("https://discord.com/application-directory/%s/premium", env.AppContext.ApplicationID()), 302)
 	})
 	app.Get("/premium/embed-links", func(c *fiber.Ctx) error {
-		plan := env.PremiumManager.GetPlanByID(embedLinkAttributionPlanID)
+		plan := env.PremiumManager.GetPlanByID(model.EmbedLinkAttributionPlanID)
 		if plan == nil || plan.SKUID == "" {
 			return c.Redirect("/premium", 302)
 		}

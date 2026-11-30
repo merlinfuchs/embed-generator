@@ -719,32 +719,19 @@ export function usePremiumEntitlementConsumeMutation() {
   });
 }
 
-export function useCreateCheckoutMutation() {
-  return useMutation({
-    mutationFn: (req: CreateCheckoutRequestWire) => {
-      return fetch(`/api/premium/checkout`, {
-        method: "POST",
-        body: JSON.stringify(req),
-        headers: {
-          "Content-Type": "application/json",
-        },
-      }).then((res) =>
-        handleApiResponse<CreateCheckoutResponseWire>(res.json()),
-      );
-    },
-  });
-}
-
-function postSubscription<R extends APIResponse<unknown>>(
-  id: string,
-  action: string,
-  req?: object,
-) {
-  return fetch(`/api/premium/subscriptions/${id}/${action}`, {
+function postJSON<R extends APIResponse<unknown>>(url: string, req?: object) {
+  return fetch(url, {
     method: "POST",
     body: req ? JSON.stringify(req) : undefined,
     headers: req ? { "Content-Type": "application/json" } : undefined,
   }).then((res) => handleApiResponse<R>(res.json()));
+}
+
+export function useCreateCheckoutMutation() {
+  return useMutation({
+    mutationFn: (req: CreateCheckoutRequestWire) =>
+      postJSON<CreateCheckoutResponseWire>("/api/premium/checkout", req),
+  });
 }
 
 export function useSubscriptionPlanPreviewMutation() {
@@ -756,15 +743,17 @@ export function useSubscriptionPlanPreviewMutation() {
       subscriptionId: string;
       req: SubscriptionChangePlanRequestWire;
     }) =>
-      postSubscription<SubscriptionChangePlanPreviewResponseWire>(
-        subscriptionId,
-        "change-plan/preview",
+      postJSON<SubscriptionChangePlanPreviewResponseWire>(
+        `/api/premium/subscriptions/${subscriptionId}/change-plan/preview`,
         req,
       ),
   });
 }
 
-export function useSubscriptionChangePlanMutation() {
+/** Changes a subscription bought on the website, then refetches it and the plan it gives. */
+export function useSubscriptionActionMutation(
+  action: "change-plan" | "cancel" | "resume",
+) {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -773,45 +762,15 @@ export function useSubscriptionChangePlanMutation() {
       req,
     }: {
       subscriptionId: string;
-      req: SubscriptionChangePlanRequestWire;
+      req?: SubscriptionChangePlanRequestWire;
     }) =>
-      postSubscription<SubscriptionActionResponseWire>(
-        subscriptionId,
-        "change-plan",
+      postJSON<SubscriptionActionResponseWire>(
+        `/api/premium/subscriptions/${subscriptionId}/${action}`,
         req,
       ),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["premium"] });
-    },
-  });
-}
-
-export function useSubscriptionCancelMutation() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (subscriptionId: string) =>
-      postSubscription<SubscriptionActionResponseWire>(
-        subscriptionId,
-        "cancel",
-      ),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["premium"] });
-    },
-  });
-}
-
-export function useSubscriptionResumeMutation() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (subscriptionId: string) =>
-      postSubscription<SubscriptionActionResponseWire>(
-        subscriptionId,
-        "resume",
-      ),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["premium"] });
+      queryClient.invalidateQueries({ queryKey: ["premium", "subscriptions"] });
+      queryClient.invalidateQueries({ queryKey: ["premium", "features"] });
     },
   });
 }
@@ -819,9 +778,8 @@ export function useSubscriptionResumeMutation() {
 export function useSubscriptionPaymentMethodMutation() {
   return useMutation({
     mutationFn: (subscriptionId: string) =>
-      postSubscription<CreateCheckoutResponseWire>(
-        subscriptionId,
-        "payment-method",
+      postJSON<CreateCheckoutResponseWire>(
+        `/api/premium/subscriptions/${subscriptionId}/payment-method`,
       ),
   });
 }

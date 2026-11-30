@@ -126,30 +126,10 @@ func do[T any](ctx context.Context, c *Client, method string, path string, query
 	return &res, nil
 }
 
-// ListTransactionsForSubscription returns every transaction of the subscription.
-func (c *Client) ListTransactionsForSubscription(ctx context.Context, subscriptionID string) ([]Transaction, error) {
-	var all []Transaction
-	query := url.Values{"subscription_id": {subscriptionID}, "per_page": {"30"}}
-
+// paginate calls fn with each page of the list, following Paddle's after cursor.
+func paginate[T any](ctx context.Context, c *Client, path string, query url.Values, id func(T) string, fn func([]T) error) error {
 	for {
-		res, err := get[[]Transaction](ctx, c, "/transactions", query)
-		if err != nil {
-			return nil, err
-		}
-		all = append(all, res.Data...)
-		if !res.Meta.Pagination.HasMore || len(res.Data) == 0 {
-			return all, nil
-		}
-		query.Set("after", res.Data[len(res.Data)-1].ID)
-	}
-}
-
-// ListSubscriptions calls fn with each page of subscriptions, in every status.
-func (c *Client) ListSubscriptions(ctx context.Context, fn func([]Subscription) error) error {
-	query := url.Values{"per_page": {"200"}}
-
-	for {
-		res, err := get[[]Subscription](ctx, c, "/subscriptions", query)
+		res, err := get[[]T](ctx, c, path, query)
 		if err != nil {
 			return err
 		}
@@ -159,8 +139,26 @@ func (c *Client) ListSubscriptions(ctx context.Context, fn func([]Subscription) 
 		if !res.Meta.Pagination.HasMore || len(res.Data) == 0 {
 			return nil
 		}
-		query.Set("after", res.Data[len(res.Data)-1].ID)
+		query.Set("after", id(res.Data[len(res.Data)-1]))
 	}
+}
+
+// ListTransactionsForSubscription returns every transaction of the subscription.
+func (c *Client) ListTransactionsForSubscription(ctx context.Context, subscriptionID string) ([]Transaction, error) {
+	var all []Transaction
+	err := paginate(ctx, c, "/transactions", url.Values{"subscription_id": {subscriptionID}, "per_page": {"30"}},
+		func(t Transaction) string { return t.ID },
+		func(page []Transaction) error {
+			all = append(all, page...)
+			return nil
+		})
+	return all, err
+}
+
+// ListSubscriptions calls fn with each page of subscriptions, in every status.
+func (c *Client) ListSubscriptions(ctx context.Context, fn func([]Subscription) error) error {
+	return paginate(ctx, c, "/subscriptions", url.Values{"per_page": {"200"}},
+		func(s Subscription) string { return s.ID }, fn)
 }
 
 type TransactionItem struct {

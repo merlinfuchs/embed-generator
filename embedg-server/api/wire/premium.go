@@ -112,8 +112,7 @@ type PremiumSubscriptionWire struct {
 	ID      string    `json:"id"`
 	GuildID common.ID `json:"guild_id"`
 	// Plan is the name of the plan, like Premium.
-	Plan    string `json:"plan"`
-	PriceID string `json:"price_id"`
+	Plan string `json:"plan"`
 	// Status is active, past_due, paused or canceled.
 	Status              string    `json:"status"`
 	CurrentPeriodEndsAt null.Time `json:"current_period_ends_at"`

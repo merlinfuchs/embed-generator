@@ -13,13 +13,25 @@ type Plan struct {
 	Name string `toml:"name"`
 }
 
+// EmbedLinkAttributionPlanID is the plan that only removes the attribution line from embed links,
+// see embedg.example.toml.
+const EmbedLinkAttributionPlanID = "embed_link_attribution"
+
 // Grants reports whether the entitlement is for this plan. Entitlements bought through Paddle
-// hold the Paddle price in SkuID, Discord's hold the SKU.
+// hold the Paddle price in SkuID, Discord's hold the SKU. The two never look alike.
 func (p Plan) Grants(e Entitlement) bool {
-	if e.SubscriptionID.Valid || e.PurchaseID.Valid {
-		return p.PaddlePriceID != "" && e.SkuID == p.PaddlePriceID
-	}
-	return p.SKUID != "" && e.SkuID == p.SKUID
+	return e.SkuID != "" && (e.SkuID == p.SKUID || e.SkuID == p.PaddlePriceID)
+}
+
+// ForGuild reports whether the plan belongs to a server. Plans without a name, like the removal of
+// the embed link attribution, belong to the user who bought them.
+func (p Plan) ForGuild() bool {
+	return p.Name != ""
+}
+
+// Renews reports whether the plan is a subscription of a server rather than a lifetime plan.
+func (p Plan) Renews() bool {
+	return p.ForGuild() && !p.Consumable
 }
 
 type PlanFeatures struct {

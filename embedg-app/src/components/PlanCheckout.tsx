@@ -2,8 +2,9 @@ import { useState } from "react";
 import { useSendSettingsStore } from "../state/sendSettings";
 import {
   useCheckout,
+  useCheckoutConfig,
   useGuildSubscription,
-  usePaddlePrices,
+  usePlanPrices,
 } from "../util/checkout";
 import { usePlan } from "../util/plans";
 import ChangePlanModal from "./ChangePlanModal";
@@ -21,29 +22,53 @@ const buttonClass =
 
 /**
  * Buys the plan for the selected server on the website, with Discord's store as the other option.
- * Without checkout on the website it links to Discord's store only.
+ * Without checkout on the website it links to Discord's store only, and Paddle isn't loaded.
  */
 export default function PlanCheckout({ plan: planName, label }: Props) {
   const plan = usePlan(planName);
   const guildId = useSendSettingsStore((s) => s.guildId);
-  const { available, buy, pending, waiting } = useCheckout();
-  const [lifetimeModal, setLifetimeModal] = useState(false);
-  const [changeModal, setChangeModal] = useState(false);
-  // A server that already has a subscription from the website moves it to the plan instead of
-  // starting a second one.
-  const subscription = useGuildSubscription(guildId);
-
+  const config = useCheckoutConfig();
   const monthly = plan?.paddle_price_id ?? "";
-  const lifetime = plan?.paddle_lifetime_price_id ?? "";
-  const prices = usePaddlePrices([monthly, lifetime]);
 
-  if (!available || !monthly || !guildId) {
+  if (!config || !monthly || !guildId) {
     return (
       <a className={buttonClass} href="/premium" target="_blank" rel="noopener">
         <div>{label}</div>
       </a>
     );
   }
+
+  return (
+    <WebsiteCheckout
+      planName={planName}
+      label={label}
+      guildId={guildId}
+      monthly={monthly}
+      lifetime={plan?.paddle_lifetime_price_id ?? ""}
+    />
+  );
+}
+
+function WebsiteCheckout({
+  planName,
+  label,
+  guildId,
+  monthly,
+  lifetime,
+}: {
+  planName: string;
+  label: string;
+  guildId: string;
+  monthly: string;
+  lifetime: string;
+}) {
+  const { buy, pending, waiting } = useCheckout();
+  const prices = usePlanPrices();
+  const [lifetimeModal, setLifetimeModal] = useState(false);
+  const [changeModal, setChangeModal] = useState(false);
+  // A server that already has a subscription from the website moves it to the plan instead of
+  // starting a second one.
+  const subscription = useGuildSubscription(guildId);
 
   return (
     <div className="w-full space-y-3">

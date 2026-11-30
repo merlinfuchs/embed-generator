@@ -537,7 +537,6 @@ export interface PremiumSubscriptionWire {
    * Plan is the name of the plan, like Premium.
    */
   plan: string;
-  price_id: string;
   /**
    * Status is active, past_due, paused or canceled.
    */

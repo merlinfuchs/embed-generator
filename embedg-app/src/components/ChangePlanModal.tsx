@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import {
-  useSubscriptionChangePlanMutation,
+  useSubscriptionActionMutation,
   useSubscriptionPlanPreviewMutation,
 } from "../api/mutations";
 import type { PremiumSubscriptionWire } from "../api/wire";
@@ -24,7 +24,7 @@ export default function ChangePlanModal({
   onClose,
 }: Props) {
   const preview = useSubscriptionPlanPreviewMutation();
-  const change = useSubscriptionChangePlanMutation();
+  const change = useSubscriptionActionMutation("change-plan");
   const createToast = useToasts((s) => s.create);
 
   // The preview runs once for the modal, mutate isn't stable enough to depend on.

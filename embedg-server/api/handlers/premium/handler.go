@@ -1,6 +1,7 @@
 package premium
 
 import (
+	"context"
 	"errors"
 	"fmt"
 
@@ -21,9 +22,8 @@ import (
 
 // CheckoutConfig is what the app needs to sell plans through Paddle.
 type CheckoutConfig struct {
-	PaddleEnvironment           string
-	PaddleClientToken           string
-	EmbedLinkAttributionPriceID string
+	PaddleEnvironment string
+	PaddleClientToken string
 }
 
 type PremiumHandler struct {
@@ -196,11 +196,6 @@ func (h *PremiumHandler) HandleConsumeEntitlement(c *fiber.Ctx, req wire.Consume
 		return err
 	}
 
-	// Lifetime plans bought on the website get their server at checkout.
-	if entitlement.SubscriptionID.Valid || entitlement.PurchaseID.Valid {
-		return handlers.BadRequest("entitlement_not_consumable", "This purchase can't be activated on a server")
-	}
-
 	// Only lifetime plans are activated on a server. The others, like the one-time removal of the
 	// embed link attribution, already apply to the user who bought them.
 	if plan := h.planStore.GetPlanForEntitlement(*entitlement); plan == nil || !plan.Consumable {
@@ -235,6 +230,14 @@ func (h *PremiumHandler) HandleConsumeEntitlement(c *fiber.Ctx, req wire.Consume
 	})
 }
 
+// attributionPriceID is the Paddle price of the embed link attribution removal, or empty.
+func (h *PremiumHandler) attributionPriceID() string {
+	if plan := h.planStore.GetPlanByID(model.EmbedLinkAttributionPlanID); plan != nil {
+		return plan.PaddlePriceID
+	}
+	return ""
+}
+
 func (h *PremiumHandler) HandleGetCheckoutConfig(c *fiber.Ctx) error {
 	res := wire.CheckoutConfigWire{}
 	if h.billing != nil {
@@ -242,7 +245,7 @@ func (h *PremiumHandler) HandleGetCheckoutConfig(c *fiber.Ctx) error {
 			Enabled:                     true,
 			Environment:                 h.checkoutConfig.PaddleEnvironment,
 			ClientToken:                 h.checkoutConfig.PaddleClientToken,
-			EmbedLinkAttributionPriceID: h.checkoutConfig.EmbedLinkAttributionPriceID,
+			EmbedLinkAttributionPriceID: h.attributionPriceID(),
 		}
 	}
 
@@ -254,65 +257,19 @@ func (h *PremiumHandler) HandleGetCheckoutConfig(c *fiber.Ctx) error {
 
 // HandleCreateCheckout creates the Paddle transaction for buying a plan on the website. The server
 // decides who gets the plan, so the checkout can't be pointed at another user or a server the user
-// can't manage.
+// can't manage. Only registered while Paddle is on, like the handlers below that use h.billing.
 func (h *PremiumHandler) HandleCreateCheckout(c *fiber.Ctx, req wire.CreateCheckoutRequestWire) error {
 	session := c.Locals("session").(*session.Session)
 
-	if h.billing == nil {
-		return handlers.NotFound("checkout_unavailable", "Plans can't be bought on the website right now.")
-	}
-
-	plan := h.planStore.GetPlanByPaddlePriceID(req.PriceID)
-	if plan == nil {
-		return handlers.BadRequest("unknown_price", "This plan can't be bought on the website.")
-	}
-
-	guildID := req.GuildID
-	if plan.Name == "" {
-		// Plans without a name, like the removal of the embed link attribution, belong to the user.
-		guildID = common.NullID{}
-
-		_, features, err := h.planStore.GetPlanForUser(c.UserContext(), session.UserID)
-		if err != nil {
+	if req.GuildID.Valid {
+		if err := h.am.CheckGuildAccessForRequest(c, req.GuildID.ID); err != nil {
 			return err
-		}
-		if !features.EmbedLinkAttribution() {
-			return handlers.BadRequest("already_owned", "Your Embed Links already leave out the attribution line.")
-		}
-	} else {
-		if !guildID.Valid {
-			return handlers.BadRequest("guild_required", "Pick the server to buy the plan for.")
-		}
-		if err := h.am.CheckGuildAccessForRequest(c, guildID.ID); err != nil {
-			return err
-		}
-
-		current, _, err := h.planStore.GetPlanForGuild(c.UserContext(), guildID.ID)
-		if err != nil {
-			return err
-		}
-		if current != "" && h.planRank(current) >= h.planRank(plan.Name) {
-			return handlers.BadRequest("plan_already_active", fmt.Sprintf("This server already has %s.", current))
-		}
-
-		// A second subscription would bill the server twice. Moving to another plan changes the one
-		// it has instead.
-		if !plan.Consumable {
-			entitlements, err := h.entitlementStore.GetActiveEntitlementsForGuild(c.UserContext(), guildID.ID)
-			if err != nil {
-				return err
-			}
-			for _, e := range entitlements {
-				if e.SubscriptionID.Valid {
-					return handlers.BadRequest("subscription_exists", "This server already has a subscription on the website. Change its plan instead.")
-				}
-			}
 		}
 	}
 
-	txnID, err := h.billing.CreateCheckout(c.UserContext(), session.UserID, guildID, req.PriceID)
+	txnID, err := h.billing.CreateCheckout(c.UserContext(), session.UserID, req.GuildID, req.PriceID)
 	if err != nil {
-		return err
+		return checkoutError(err)
 	}
 
 	return c.JSON(wire.CreateCheckoutResponseWire{
@@ -321,14 +278,21 @@ func (h *PremiumHandler) HandleCreateCheckout(c *fiber.Ctx, req wire.CreateCheck
 	})
 }
 
-// planRank is where the plan is among the paid plans, from the cheapest up, or -1.
-func (h *PremiumHandler) planRank(name string) int {
-	for i, plan := range h.planStore.GetPaidPlans() {
-		if plan.Name == name {
-			return i
-		}
+func checkoutError(err error) error {
+	var active *billing.PlanActiveError
+	switch {
+	case errors.Is(err, billing.ErrUnknownPrice):
+		return handlers.BadRequest("unknown_price", "This plan can't be bought on the website.")
+	case errors.Is(err, billing.ErrGuildRequired):
+		return handlers.BadRequest("guild_required", "Pick the server to buy the plan for.")
+	case errors.Is(err, billing.ErrAlreadyOwned):
+		return handlers.BadRequest("already_owned", "Your Embed Links already leave out the attribution line.")
+	case errors.As(err, &active):
+		return handlers.BadRequest("plan_already_active", fmt.Sprintf("This server already has %s.", active.Plan))
+	case errors.Is(err, billing.ErrSubscriptionExists):
+		return handlers.BadRequest("subscription_exists", "This server already has a subscription on the website. Whoever bought it can change its plan on the Premium page.")
 	}
-	return -1
+	return err
 }
 
 func (h *PremiumHandler) HandleListSubscriptions(c *fiber.Ctx) error {
@@ -349,7 +313,6 @@ func (h *PremiumHandler) HandleListSubscriptions(c *fiber.Ctx) error {
 				ID:                  sub.ID,
 				GuildID:             sub.GuildID,
 				Plan:                planName,
-				PriceID:             sub.PriceID,
 				Status:              sub.Status,
 				CurrentPeriodEndsAt: sub.CurrentPeriodEndsAt,
 				CanceledAt:          sub.CanceledAt,
@@ -365,9 +328,6 @@ func (h *PremiumHandler) HandleListSubscriptions(c *fiber.Ctx) error {
 
 func (h *PremiumHandler) HandlePreviewPlanChange(c *fiber.Ctx, req wire.SubscriptionChangePlanRequestWire) error {
 	session := c.Locals("session").(*session.Session)
-	if h.billing == nil {
-		return subscriptionError(billing.ErrSubscriptionNotFound)
-	}
 
 	preview, err := h.billing.PreviewPlanChange(c.UserContext(), session.UserID, c.Params("subscriptionID"), req.PriceID)
 	if err != nil {
@@ -385,36 +345,23 @@ func (h *PremiumHandler) HandlePreviewPlanChange(c *fiber.Ctx, req wire.Subscrip
 }
 
 func (h *PremiumHandler) HandleChangePlan(c *fiber.Ctx, req wire.SubscriptionChangePlanRequestWire) error {
-	session := c.Locals("session").(*session.Session)
-	if h.billing == nil {
-		return subscriptionError(billing.ErrSubscriptionNotFound)
-	}
-
-	if err := h.billing.ChangePlan(c.UserContext(), session.UserID, c.Params("subscriptionID"), req.PriceID); err != nil {
-		return subscriptionError(err)
-	}
-	return c.JSON(wire.SubscriptionActionResponseWire{Success: true})
+	return h.subscriptionAction(c, func(ctx context.Context, userID common.ID, id string) error {
+		return h.billing.ChangePlan(ctx, userID, id, req.PriceID)
+	})
 }
 
 func (h *PremiumHandler) HandleCancelSubscription(c *fiber.Ctx) error {
-	session := c.Locals("session").(*session.Session)
-	if h.billing == nil {
-		return subscriptionError(billing.ErrSubscriptionNotFound)
-	}
-
-	if err := h.billing.CancelSubscription(c.UserContext(), session.UserID, c.Params("subscriptionID")); err != nil {
-		return subscriptionError(err)
-	}
-	return c.JSON(wire.SubscriptionActionResponseWire{Success: true})
+	return h.subscriptionAction(c, h.billing.CancelSubscription)
 }
 
 func (h *PremiumHandler) HandleResumeSubscription(c *fiber.Ctx) error {
-	session := c.Locals("session").(*session.Session)
-	if h.billing == nil {
-		return subscriptionError(billing.ErrSubscriptionNotFound)
-	}
+	return h.subscriptionAction(c, h.billing.ResumeSubscription)
+}
 
-	if err := h.billing.ResumeSubscription(c.UserContext(), session.UserID, c.Params("subscriptionID")); err != nil {
+func (h *PremiumHandler) subscriptionAction(c *fiber.Ctx, action func(ctx context.Context, userID common.ID, id string) error) error {
+	session := c.Locals("session").(*session.Session)
+
+	if err := action(c.UserContext(), session.UserID, c.Params("subscriptionID")); err != nil {
 		return subscriptionError(err)
 	}
 	return c.JSON(wire.SubscriptionActionResponseWire{Success: true})
@@ -422,9 +369,6 @@ func (h *PremiumHandler) HandleResumeSubscription(c *fiber.Ctx) error {
 
 func (h *PremiumHandler) HandleUpdatePaymentMethod(c *fiber.Ctx) error {
 	session := c.Locals("session").(*session.Session)
-	if h.billing == nil {
-		return subscriptionError(billing.ErrSubscriptionNotFound)
-	}
 
 	txnID, err := h.billing.PaymentMethodTransaction(c.UserContext(), session.UserID, c.Params("subscriptionID"))
 	if err != nil {
