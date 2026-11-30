@@ -261,8 +261,9 @@ func (h *PremiumHandler) HandleGetCheckoutConfig(c *fiber.Ctx) error {
 func (h *PremiumHandler) HandleCreateCheckout(c *fiber.Ctx, req wire.CreateCheckoutRequestWire) error {
 	session := c.Locals("session").(*session.Session)
 
+	// Paying for a server's plan only adds to it, so any access to the server is enough.
 	if req.GuildID.Valid {
-		if err := h.am.CheckGuildAccessForRequest(c, req.GuildID.ID); err != nil {
+		if err := h.am.CheckGuildAccessForRequest(c, req.GuildID.ID, model.CapabilityAny); err != nil {
 			return err
 		}
 	}
