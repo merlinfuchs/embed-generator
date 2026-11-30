@@ -123,8 +123,9 @@ I don't think this is used anywhere, but I'm keeping it here just in case.
 
 .discord-select-menu {
   background-color: rgb(30, 31, 34);
-  width: 90%;
-  max-width: 400px;
+  /* Discord's select menus are this wide whatever their placeholder. */
+  width: 400px;
+  max-width: 100%;
   padding: 8px;
   display: flex;
   justify-content: space-between;
