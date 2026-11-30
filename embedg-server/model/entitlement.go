@@ -18,4 +18,8 @@ type Entitlement struct {
 	EndsAt          null.Time
 	Consumed        bool
 	ConsumedGuildID common.NullID
+	// SubscriptionID and PurchaseID link entitlements of plans bought outside Discord to their
+	// billing state. Both are empty for Discord's own.
+	SubscriptionID null.String
+	PurchaseID     null.String
 }

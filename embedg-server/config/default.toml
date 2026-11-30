@@ -56,3 +56,6 @@ shortener_domains = [
     "tinyurl.com",
     "v.gd",
 ]
+
+[paddle]
+environment = "sandbox"

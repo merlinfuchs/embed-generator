@@ -12,7 +12,7 @@ import (
 )
 
 const getActiveEntitlementsForGuild = `-- name: GetActiveEntitlementsForGuild :many
-SELECT id, user_id, guild_id, updated_at, deleted, sku_id, starts_at, ends_at, consumed, consumed_guild_id FROM entitlements 
+SELECT id, user_id, guild_id, updated_at, deleted, sku_id, starts_at, ends_at, consumed, consumed_guild_id, subscription_id, purchase_id FROM entitlements 
 WHERE deleted = false 
   AND (starts_at IS NULL OR starts_at < NOW()) 
   AND (ends_at IS NULL OR ends_at > NOW()) 
@@ -39,6 +39,8 @@ func (q *Queries) GetActiveEntitlementsForGuild(ctx context.Context, guildID pgt
 			&i.EndsAt,
 			&i.Consumed,
 			&i.ConsumedGuildID,
+			&i.SubscriptionID,
+			&i.PurchaseID,
 		); err != nil {
 			return nil, err
 		}
@@ -51,7 +53,7 @@ func (q *Queries) GetActiveEntitlementsForGuild(ctx context.Context, guildID pgt
 }
 
 const getActiveEntitlementsForUser = `-- name: GetActiveEntitlementsForUser :many
-SELECT id, user_id, guild_id, updated_at, deleted, sku_id, starts_at, ends_at, consumed, consumed_guild_id FROM entitlements 
+SELECT id, user_id, guild_id, updated_at, deleted, sku_id, starts_at, ends_at, consumed, consumed_guild_id, subscription_id, purchase_id FROM entitlements 
 WHERE deleted = false 
   AND (starts_at IS NULL OR starts_at < NOW()) 
   AND (ends_at IS NULL OR ends_at > NOW()) 
@@ -78,6 +80,8 @@ func (q *Queries) GetActiveEntitlementsForUser(ctx context.Context, userID pgtyp
 			&i.EndsAt,
 			&i.Consumed,
 			&i.ConsumedGuildID,
+			&i.SubscriptionID,
+			&i.PurchaseID,
 		); err != nil {
 			return nil, err
 		}
@@ -114,7 +118,7 @@ func (q *Queries) GetEntitledUserIDs(ctx context.Context) ([]pgtype.Text, error)
 }
 
 const getEntitlement = `-- name: GetEntitlement :one
-SELECT id, user_id, guild_id, updated_at, deleted, sku_id, starts_at, ends_at, consumed, consumed_guild_id FROM entitlements WHERE id = $1 AND user_id = $2
+SELECT id, user_id, guild_id, updated_at, deleted, sku_id, starts_at, ends_at, consumed, consumed_guild_id, subscription_id, purchase_id FROM entitlements WHERE id = $1 AND user_id = $2
 `
 
 type GetEntitlementParams struct {
@@ -136,12 +140,14 @@ func (q *Queries) GetEntitlement(ctx context.Context, arg GetEntitlementParams) 
 		&i.EndsAt,
 		&i.Consumed,
 		&i.ConsumedGuildID,
+		&i.SubscriptionID,
+		&i.PurchaseID,
 	)
 	return i, err
 }
 
 const getEntitlements = `-- name: GetEntitlements :many
-SELECT id, user_id, guild_id, updated_at, deleted, sku_id, starts_at, ends_at, consumed, consumed_guild_id FROM entitlements
+SELECT id, user_id, guild_id, updated_at, deleted, sku_id, starts_at, ends_at, consumed, consumed_guild_id, subscription_id, purchase_id FROM entitlements
 `
 
 func (q *Queries) GetEntitlements(ctx context.Context) ([]Entitlement, error) {
@@ -164,6 +170,8 @@ func (q *Queries) GetEntitlements(ctx context.Context) ([]Entitlement, error) {
 			&i.EndsAt,
 			&i.Consumed,
 			&i.ConsumedGuildID,
+			&i.SubscriptionID,
+			&i.PurchaseID,
 		); err != nil {
 			return nil, err
 		}
@@ -175,8 +183,22 @@ func (q *Queries) GetEntitlements(ctx context.Context) ([]Entitlement, error) {
 	return items, nil
 }
 
+const setPurchaseEntitlementDeleted = `-- name: SetPurchaseEntitlementDeleted :exec
+UPDATE entitlements SET deleted = true, updated_at = $2 WHERE purchase_id = $1
+`
+
+type SetPurchaseEntitlementDeletedParams struct {
+	PurchaseID pgtype.Text
+	UpdatedAt  pgtype.Timestamp
+}
+
+func (q *Queries) SetPurchaseEntitlementDeleted(ctx context.Context, arg SetPurchaseEntitlementDeletedParams) error {
+	_, err := q.db.Exec(ctx, setPurchaseEntitlementDeleted, arg.PurchaseID, arg.UpdatedAt)
+	return err
+}
+
 const updateEntitlementConsumedGuildID = `-- name: UpdateEntitlementConsumedGuildID :one
-UPDATE entitlements SET consumed = true, consumed_guild_id = $2 WHERE id = $1 AND consumed_guild_id IS NULL RETURNING id, user_id, guild_id, updated_at, deleted, sku_id, starts_at, ends_at, consumed, consumed_guild_id
+UPDATE entitlements SET consumed = true, consumed_guild_id = $2 WHERE id = $1 AND consumed_guild_id IS NULL RETURNING id, user_id, guild_id, updated_at, deleted, sku_id, starts_at, ends_at, consumed, consumed_guild_id, subscription_id, purchase_id
 `
 
 type UpdateEntitlementConsumedGuildIDParams struct {
@@ -198,6 +220,89 @@ func (q *Queries) UpdateEntitlementConsumedGuildID(ctx context.Context, arg Upda
 		&i.EndsAt,
 		&i.Consumed,
 		&i.ConsumedGuildID,
+		&i.SubscriptionID,
+		&i.PurchaseID,
+	)
+	return i, err
+}
+
+const upsertBillingEntitlement = `-- name: UpsertBillingEntitlement :one
+INSERT INTO entitlements (
+  id,
+  user_id,
+  guild_id,
+  updated_at,
+  deleted,
+  sku_id,
+  starts_at,
+  ends_at,
+  consumed,
+  consumed_guild_id,
+  subscription_id,
+  purchase_id
+) VALUES (
+  $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12
+)
+ON CONFLICT (id)
+DO UPDATE SET
+  user_id = EXCLUDED.user_id,
+  guild_id = EXCLUDED.guild_id,
+  updated_at = EXCLUDED.updated_at,
+  deleted = EXCLUDED.deleted,
+  sku_id = EXCLUDED.sku_id,
+  starts_at = EXCLUDED.starts_at,
+  ends_at = EXCLUDED.ends_at,
+  consumed = EXCLUDED.consumed,
+  consumed_guild_id = EXCLUDED.consumed_guild_id
+RETURNING id, user_id, guild_id, updated_at, deleted, sku_id, starts_at, ends_at, consumed, consumed_guild_id, subscription_id, purchase_id
+`
+
+type UpsertBillingEntitlementParams struct {
+	ID              string
+	UserID          pgtype.Text
+	GuildID         pgtype.Text
+	UpdatedAt       pgtype.Timestamp
+	Deleted         bool
+	SkuID           string
+	StartsAt        pgtype.Timestamp
+	EndsAt          pgtype.Timestamp
+	Consumed        bool
+	ConsumedGuildID pgtype.Text
+	SubscriptionID  pgtype.Text
+	PurchaseID      pgtype.Text
+}
+
+// The entitlement of a subscription or purchase made outside Discord. Unlike Discord's, its plan
+// and server can change, so every column is updated.
+func (q *Queries) UpsertBillingEntitlement(ctx context.Context, arg UpsertBillingEntitlementParams) (Entitlement, error) {
+	row := q.db.QueryRow(ctx, upsertBillingEntitlement,
+		arg.ID,
+		arg.UserID,
+		arg.GuildID,
+		arg.UpdatedAt,
+		arg.Deleted,
+		arg.SkuID,
+		arg.StartsAt,
+		arg.EndsAt,
+		arg.Consumed,
+		arg.ConsumedGuildID,
+		arg.SubscriptionID,
+		arg.PurchaseID,
+	)
+	var i Entitlement
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.GuildID,
+		&i.UpdatedAt,
+		&i.Deleted,
+		&i.SkuID,
+		&i.StartsAt,
+		&i.EndsAt,
+		&i.Consumed,
+		&i.ConsumedGuildID,
+		&i.SubscriptionID,
+		&i.PurchaseID,
 	)
 	return i, err
 }
@@ -231,7 +336,7 @@ DO UPDATE SET
   ends_at = $8, 
   updated_at = $4, 
   consumed = $9
-RETURNING id, user_id, guild_id, updated_at, deleted, sku_id, starts_at, ends_at, consumed, consumed_guild_id
+RETURNING id, user_id, guild_id, updated_at, deleted, sku_id, starts_at, ends_at, consumed, consumed_guild_id, subscription_id, purchase_id
 `
 
 type UpsertEntitlementParams struct {
@@ -270,6 +375,8 @@ func (q *Queries) UpsertEntitlement(ctx context.Context, arg UpsertEntitlementPa
 		&i.EndsAt,
 		&i.Consumed,
 		&i.ConsumedGuildID,
+		&i.SubscriptionID,
+		&i.PurchaseID,
 	)
 	return i, err
 }

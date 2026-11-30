@@ -32,6 +32,15 @@ domain_list_url = "https://phish.sinking.yachts/v2/all"
 [forms]
 # proxy_url = "http://egress-proxy:4750"
 
+# Sells the plans on the website through Paddle, next to Discord's store. Leave api_key empty to
+# sell them only in Discord. Use "sandbox" with keys from sandbox-vendors.paddle.com for testing.
+# webhook_secret is the secret key of the notification destination that points at /api/paddle/webhook.
+[paddle]
+environment = "sandbox"
+# api_key = ""
+# client_token = ""
+# webhook_secret = ""
+
 [database.postgres]
 host = "localhost"
 port = 5432
@@ -94,10 +103,12 @@ max_template_ops = 1000
 max_kv_keys = 10
 
 # An additional premium plan that will apply when the user or guild has the SKU
+# paddle_price_id is the Paddle price it's sold at on the website. Keep it at the same base price as the SKU
 [[premium.plans]]
 id = "premium_server"
 name = "Premium"
 sku_id = "123"
+# paddle_price_id = "pri_..."
 
 [premium.plans.features]
 max_saved_messages = 100

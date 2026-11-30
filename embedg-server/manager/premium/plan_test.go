@@ -5,6 +5,7 @@ import (
 
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
+	"gopkg.in/guregu/null.v4"
 )
 
 func newPlanTestManager() *PremiumManager {
@@ -93,6 +94,46 @@ func TestEmbedLinkAttribution(t *testing.T) {
 			if features.EmbedLinkAttribution() != tt.wantAttribution || plan != tt.wantPlan || features.MaxSavedMessages != tt.wantSaved {
 				t.Errorf("got attribution %v, plan %q and %d saved, want %v, %q and %d",
 					features.EmbedLinkAttribution(), plan, features.MaxSavedMessages, tt.wantAttribution, tt.wantPlan, tt.wantSaved)
+			}
+		})
+	}
+}
+
+func TestPlanForPaddleEntitlements(t *testing.T) {
+	m := NewPremiumManager(Config{Plans: []model.Plan{
+		{ID: "default", Default: true, Features: model.PlanFeatures{MaxSavedMessages: 25}},
+		{ID: "premium_server", Name: "Premium", SKUID: "premium", PaddlePriceID: "pri_premium", Features: model.PlanFeatures{MaxSavedMessages: 100}},
+		{ID: "ultimate_server", Name: "Ultimate", SKUID: "ultimate", PaddlePriceID: "pri_ultimate", Features: model.PlanFeatures{MaxSavedMessages: 500}},
+	}}, common.Shards{}, nil, nil, nil)
+
+	discord := func(sku string) model.Entitlement { return model.Entitlement{SkuID: sku} }
+	subscription := func(price string) model.Entitlement {
+		return model.Entitlement{SkuID: price, SubscriptionID: null.StringFrom("sub_1")}
+	}
+	purchase := func(price string) model.Entitlement {
+		return model.Entitlement{SkuID: price, PurchaseID: null.StringFrom("txn_1")}
+	}
+
+	tests := []struct {
+		name         string
+		entitlements []model.Entitlement
+		wantPlan     string
+		wantSaved    int
+	}{
+		{"paddle subscription", []model.Entitlement{subscription("pri_premium")}, "Premium", 100},
+		{"paddle purchase", []model.Entitlement{purchase("pri_ultimate")}, "Ultimate", 500},
+		{"same plan from both stores", []model.Entitlement{discord("premium"), subscription("pri_premium")}, "Premium", 100},
+		{"highest plan across stores", []model.Entitlement{discord("premium"), subscription("pri_ultimate")}, "Ultimate", 500},
+		// A Discord SKU on a Paddle row, or the other way around, matches nothing.
+		{"discord sku on a paddle row", []model.Entitlement{subscription("premium")}, "", 25},
+		{"paddle price on a discord row", []model.Entitlement{discord("pri_premium")}, "", 25},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			plan, features := m.planForEntitlements(tt.entitlements)
+			if plan != tt.wantPlan || features.MaxSavedMessages != tt.wantSaved {
+				t.Errorf("got %q with %d saved, want %q with %d", plan, features.MaxSavedMessages, tt.wantPlan, tt.wantSaved)
 			}
 		})
 	}

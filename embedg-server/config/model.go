@@ -21,6 +21,7 @@ type RootConfig struct {
 	Assistant AssistantConfig `toml:"assistant"`
 	Phishing  PhishingConfig  `toml:"phishing"`
 	Forms     FormsConfig     `toml:"forms"`
+	Paddle    PaddleConfig    `toml:"paddle"`
 }
 
 func (cfg *RootConfig) Validate() error {
@@ -30,6 +31,10 @@ func (cfg *RootConfig) Validate() error {
 	}
 
 	if err := cfg.Premium.validatePlans(); err != nil {
+		return err
+	}
+
+	if err := cfg.Paddle.validate(); err != nil {
 		return err
 	}
 
@@ -143,7 +148,40 @@ func (c PremiumConfig) validatePlans() error {
 			if a.Name != "" && a.Name == b.Name && a.Features != b.Features {
 				return fmt.Errorf("premium plans %s and %s are both named %q but have different features", b.ID, a.ID, a.Name)
 			}
+			if a.PaddlePriceID != "" && a.PaddlePriceID == b.PaddlePriceID {
+				return fmt.Errorf("premium plans %s and %s have the same paddle_price_id", b.ID, a.ID)
+			}
 		}
+	}
+	return nil
+}
+
+// PaddleConfig sets up selling plans on the website through Paddle. An empty api_key turns it off,
+// and plans are then only sold in Discord's store.
+type PaddleConfig struct {
+	// Environment is "sandbox" for testing with Paddle's test cards, or "production".
+	Environment string `toml:"environment"`
+	APIKey      string `toml:"api_key"`
+	// ClientToken is the client-side token Paddle.js runs with in the app. It's public.
+	ClientToken string `toml:"client_token"`
+	// WebhookSecret is the secret key of the notification destination, used to verify that
+	// webhooks come from Paddle.
+	WebhookSecret string `toml:"webhook_secret"`
+}
+
+func (c PaddleConfig) Enabled() bool {
+	return c.APIKey != ""
+}
+
+func (c PaddleConfig) validate() error {
+	if !c.Enabled() {
+		return nil
+	}
+	if c.Environment != "sandbox" && c.Environment != "production" {
+		return fmt.Errorf("paddle.environment must be sandbox or production, got %q", c.Environment)
+	}
+	if c.ClientToken == "" || c.WebhookSecret == "" {
+		return fmt.Errorf("paddle.client_token and paddle.webhook_secret are required with paddle.api_key")
 	}
 	return nil
 }

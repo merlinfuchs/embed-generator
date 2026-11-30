@@ -72,12 +72,36 @@ func TestValidatePlans(t *testing.T) {
 		{"unnamed plans may differ", []model.Plan{{ID: "a", Features: premium}, {ID: "b", Features: ultimate}}, false},
 		{"same name, different features", []model.Plan{{ID: "a", Name: "Premium", Features: premium}, {ID: "b", Name: "Premium", Features: ultimate}}, true},
 		{"unnamed consumable", []model.Plan{{ID: "a", Consumable: true, Features: premium}}, true},
+		{"different paddle prices", []model.Plan{{ID: "a", PaddlePriceID: "pri_a"}, {ID: "b", PaddlePriceID: "pri_b"}}, false},
+		{"same paddle price", []model.Plan{{ID: "a", PaddlePriceID: "pri_a"}, {ID: "b", PaddlePriceID: "pri_a"}}, true},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if err := (PremiumConfig{Plans: tt.plans}).validatePlans(); (err != nil) != tt.wantErr {
 				t.Errorf("validatePlans() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestValidatePaddle(t *testing.T) {
+	tests := []struct {
+		name    string
+		config  PaddleConfig
+		wantErr bool
+	}{
+		{"off without an api key", PaddleConfig{}, false},
+		{"complete", PaddleConfig{Environment: "sandbox", APIKey: "key", ClientToken: "token", WebhookSecret: "secret"}, false},
+		{"unknown environment", PaddleConfig{Environment: "live", APIKey: "key", ClientToken: "token", WebhookSecret: "secret"}, true},
+		{"no webhook secret", PaddleConfig{Environment: "production", APIKey: "key", ClientToken: "token"}, true},
+		{"no client token", PaddleConfig{Environment: "production", APIKey: "key", WebhookSecret: "secret"}, true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if err := tt.config.validate(); (err != nil) != tt.wantErr {
+				t.Errorf("validate() error = %v, wantErr %v", err, tt.wantErr)
 			}
 		})
 	}

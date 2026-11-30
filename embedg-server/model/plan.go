@@ -1,13 +1,25 @@
 package model
 
 type Plan struct {
-	ID         string       `toml:"id"`
-	SKUID      string       `toml:"sku_id"`
-	Default    bool         `toml:"default"`
-	Features   PlanFeatures `toml:"features"`
-	Consumable bool         `toml:"consumable"`
+	ID    string `toml:"id"`
+	SKUID string `toml:"sku_id"`
+	// PaddlePriceID is the price the plan is sold at through Paddle. Empty leaves it out of the
+	// checkout on the website.
+	PaddlePriceID string       `toml:"paddle_price_id"`
+	Default       bool         `toml:"default"`
+	Features      PlanFeatures `toml:"features"`
+	Consumable    bool         `toml:"consumable"`
 	// Name is what the app calls the plan. Plans without one aren't offered in the app.
 	Name string `toml:"name"`
+}
+
+// Grants reports whether the entitlement is for this plan. Entitlements bought through Paddle
+// hold the Paddle price in SkuID, Discord's hold the SKU.
+func (p Plan) Grants(e Entitlement) bool {
+	if e.SubscriptionID.Valid || e.PurchaseID.Valid {
+		return p.PaddlePriceID != "" && e.SkuID == p.PaddlePriceID
+	}
+	return p.SKUID != "" && e.SkuID == p.SKUID
 }
 
 type PlanFeatures struct {
