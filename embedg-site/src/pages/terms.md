@@ -34,7 +34,7 @@ Premium, Ultimate and their lifetime versions can be bought on our website or in
 
 ### Purchases on our website
 
-Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all our orders on our website. Paddle provides all customer service inquiries and handles returns. Paddle's [Buyer Terms](https://www.paddle.com/legal/checkout-buyer-terms) apply to these purchases.
+Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record for all our orders on our website. For questions about a payment, a refund or your subscription, email us at contact@message.style. Paddle's [Buyer Terms](https://www.paddle.com/legal/checkout-buyer-terms) apply to these purchases.
 
 Subscriptions renew automatically until you cancel them. You can cancel at any time on our website, and the paid features stay available until the end of the paid period. Refunds follow our [Refund Policy](/refund).
 

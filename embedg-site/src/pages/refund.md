@@ -14,7 +14,7 @@ You can buy Premium, Ultimate and their lifetime versions on our website or in D
 
 Purchases on our website are processed by Paddle.com, our online reseller and the Merchant of Record for these orders.
 
-You can get a full refund within 14 days of a payment. This applies to the first payment of a subscription, to each renewal, and to lifetime purchases. To request a refund, go to [paddle.net](https://paddle.net), look up your order with the email address you used at checkout, and request the refund there. You can also email us at contact@message.style and we'll pass the request on to Paddle.
+You can get a full refund within 14 days of a payment. This applies to the first payment of a subscription, to each renewal, and to lifetime purchases. To request a refund, email us at contact@message.style with the email address you used at checkout. Paddle sends the money back to the payment method you used.
 
 After a refund, the plan is removed from the server it was bought for.
 
