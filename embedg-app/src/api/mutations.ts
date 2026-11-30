@@ -43,6 +43,8 @@ import type {
   ScheduledMessageUpdateResponseWire,
   SharedMessageCreateRequestWire,
   SharedMessageGetResponseWire,
+  UpdateAccessPolicyRequestWire,
+  UpdateAccessPolicyResponseWire,
   UploadImageResponseWire,
 } from "./wire";
 import { handleApiResponse } from "./queries";
@@ -341,6 +343,35 @@ export function useSharedMessageCreateMutation() {
       );
     },
     onSuccess: trackOnSuccess("message_shared"),
+  });
+}
+
+export function useAccessPolicyUpdateMutation() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      guildId,
+      req,
+    }: {
+      guildId: string;
+      req: UpdateAccessPolicyRequestWire;
+    }) => {
+      return fetch(`/api/guilds/${guildId}/access`, {
+        method: "PUT",
+        body: JSON.stringify(req),
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }).then((res) =>
+        handleApiResponse<UpdateAccessPolicyResponseWire>(res.json()),
+      );
+    },
+    onSuccess: (res, vars) => {
+      if (res.success) {
+        client.setQueryData(["guild", vars.guildId, "access"], res);
+      }
+      trackOnSuccess("access_policy_updated")(res, vars);
+    },
   });
 }
 

@@ -54,7 +54,7 @@ func (h *ImagesHandler) HandleUploadImage(c *fiber.Ctx) error {
 			return handlers.BadRequest("invalid_guild_id", "Invalid guild ID")
 		}
 
-		if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+		if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilitySendMessages); err != nil {
 			return err
 		}
 	}
