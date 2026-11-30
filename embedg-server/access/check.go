@@ -71,7 +71,7 @@ func (c *ChannelAccess) Denied(need model.Capabilities) error {
 	case c.UserTimedOut:
 		return handlers.Forbidden("missing_access", "You're timed out in this server.")
 	case c.PolicyCustomized:
-		return handlers.Forbidden("missing_access", "You don't have access to this channel. You need to be able to view it and send messages in it.")
+		return handlers.Forbidden("missing_access", "You don't have access to this channel. You need to be able to view it and send messages in it. If you can, a server admin can give you access in Server Settings.")
 	default:
 		return handlers.Forbidden("missing_access", "You need "+requiredPermissionsName+" in this channel.")
 	}

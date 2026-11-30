@@ -114,7 +114,7 @@ func TestChannelAccessDenied(t *testing.T) {
 		{
 			"user without access to a customized server",
 			ChannelAccess{ChannelFound: true, UserInGuild: true, PolicyCustomized: true, BotPermissions: send},
-			"You don't have access to this channel. You need to be able to view it and send messages in it.",
+			"You don't have access to this channel. You need to be able to view it and send messages in it. If you can, a server admin can give you access in Server Settings.",
 		},
 	}
 

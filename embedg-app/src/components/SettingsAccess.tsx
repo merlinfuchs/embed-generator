@@ -149,6 +149,7 @@ export default function SettingsAccess() {
 
   function grantLabel(grant: Grant) {
     if (grant.type === "role") {
+      const loaded = !!roles?.success;
       const role = roles?.success
         ? roles.data.find((r) => r.id === grant.target_id)
         : undefined;
@@ -161,7 +162,7 @@ export default function SettingsAccess() {
             }}
           />
           <div className="text-mist-300 truncate">
-            {role ? role.name : "Deleted role"}
+            {role ? role.name : loaded ? "Deleted role" : ""}
           </div>
         </div>
       );
@@ -201,9 +202,10 @@ export default function SettingsAccess() {
       <div className="mb-10">
         <div className="font-medium text-mist-300 mb-1">By permission</div>
         <div className="text-mist-400 font-light text-sm mb-5">
-          Members with this permission get access. They can send in the channels
-          where they have it. Pick Administrator to only give access to
-          administrators and the roles and members below.
+          Members with this permission get access. With Manage Webhooks they can
+          send in the channels where they have it. With the others they can send
+          where they can view and send messages. Pick Administrator to only give
+          access to administrators and the roles and members below.
         </div>
         <SegmentedControl
           options={PERMISSIONS}

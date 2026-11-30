@@ -53,10 +53,10 @@ func grantPermissions(grants []model.AccessGrant) discord.Permissions {
 // capabilities is what the grants give the member. permissions are the member's permissions where
 // access is checked: in one channel, or ORed over the guild's channels for guild level access.
 //
-// Role and user grants also need View Channel and sendPermission in the channel, so they can't be
-// used to post in a channel the member couldn't post in on Discord. Permission grants don't: Manage
-// Webhooks alone has always been enough. At guild level sendPermission is 0 and role and user
-// grants only need to match.
+// Grants also need View Channel and sendPermission in the channel, so they can't be used to post in
+// a channel the member couldn't post in on Discord. The Manage Webhooks grant doesn't: it has always
+// been enough on its own, and its members could post through a webhook of their own anyway. At guild
+// level sendPermission is 0 and grants only need to match.
 func capabilities(grants []model.AccessGrant, member discord.Member, permissions discord.Permissions, sendPermission discord.Permissions) model.Capabilities {
 	// Owners get every permission from memberPermissions, so this covers them too.
 	if permissions.Has(discord.PermissionAdministrator) {
@@ -72,7 +72,8 @@ func capabilities(grants []model.AccessGrant, member discord.Member, permissions
 	for _, grant := range grants {
 		switch grant.Type {
 		case model.AccessGrantTypePermission:
-			if permissions.Has(discord.Permissions(grant.TargetID)) {
+			permission := discord.Permissions(grant.TargetID)
+			if permissions.Has(permission) && (canSend || permission == discord.PermissionManageWebhooks) {
 				res |= grant.Capabilities
 			}
 		case model.AccessGrantTypeRole:

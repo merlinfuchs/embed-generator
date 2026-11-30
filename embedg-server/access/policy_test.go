@@ -46,6 +46,7 @@ func TestCapabilities(t *testing.T) {
 		{"role and user grants need send messages in the channel", grants, member(staffRole), view, send, 0},
 		{"role and user grants need view channel in the channel", grants, member(staffRole), send, send, 0},
 		{"threads need send messages in threads", grants, member(staffRole), view | send, discord.PermissionSendMessagesInThreads, 0},
+		{"other permission grants need send messages in the channel", grants, member(), view | discord.PermissionManageGuild, send, 0},
 		{"role and user grants only need to match at guild level", grants, member(staffRole), 0, 0, model.CapabilitySendMessages | model.CapabilityScheduledMessages},
 		{"other roles don't match", grants, discord.Member{User: discord.User{ID: ownerID}, RoleIDs: []common.ID{adminRole}}, view | send, send, 0},
 		{"timed out members get nothing", grants, timedOut, view | send, send, 0},
