@@ -21,6 +21,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/assistant"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/guildstate"
+	"github.com/merlinfuchs/embed-generator/embedg-server/manager/billing"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/custom_bot"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/phishing"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/premium"
@@ -43,6 +44,9 @@ type APIConfig struct {
 	DiscordPublicKey string
 	SupportGuildID   common.ID
 	InsecureCookies  bool
+
+	// PaddleWebhookSecret verifies Paddle's webhooks. They're only accepted with BillingManager set.
+	PaddleWebhookSecret string
 }
 
 func Serve(ctx context.Context, env *Env, config APIConfig) {
@@ -191,9 +195,11 @@ type Env struct {
 	EntitlementStore      store.EntitlementStore
 	SessionManager        *session.SessionManager
 	PremiumManager        *premium.PremiumManager
-	PhishingChecker       *phishing.Checker
-	WebhookManager        *webhook.WebhookManager
-	AccessManager         *access.AccessManager
+	// BillingManager is nil while Paddle is turned off.
+	BillingManager  *billing.BillingManager
+	PhishingChecker *phishing.Checker
+	WebhookManager  *webhook.WebhookManager
+	AccessManager   *access.AccessManager
 	// ScheduledMessageManager sends scheduled messages, also to check one before it's saved.
 	ScheduledMessageManager *scheduled_messages.ScheduledMessageManager
 	ActionParser            *parser.ActionParser

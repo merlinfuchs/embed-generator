@@ -44,9 +44,11 @@ message.style {
 
 	handle /api/* {
 		rate_limit {
+			# Paddle sends webhooks in bursts from a few addresses and retries them anyway.
 			zone api_write {
 				match {
 					not method GET
+					not path /api/paddle/webhook
 				}
 				key {client_ip}
 				events 5

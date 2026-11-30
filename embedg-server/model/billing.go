@@ -21,10 +21,12 @@ type Subscription struct {
 	PriceID             string
 	Status              string
 	CurrentPeriodEndsAt null.Time
-	CanceledAt          null.Time
-	EventOccurredAt     time.Time
-	CreatedAt           time.Time
-	UpdatedAt           time.Time
+	// CanceledAt is when a canceled subscription ends or ended. It's set as soon as the cancel is
+	// scheduled, while the subscription still runs until the end of the paid period.
+	CanceledAt      null.Time
+	EventOccurredAt time.Time
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
 }
 
 // Purchase is a plan bought once outside Discord. Lifetime plans belong to a server, others like

@@ -21,6 +21,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/health"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/images"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/interaction"
+	paddle_handler "github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/paddle"
 	premium_handler "github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/premium"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/saved_messages"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/scheduled_messages"
@@ -113,6 +114,11 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 	app.Get("/api/premium/plans", premiumHandler.HandleListPlans)
 	app.Get("/api/premium/entitlements", sessionMiddleware.SessionRequired(), premiumHandler.HandleListEntitlements)
 	app.Post("/api/premium/entitlements/:entitlementID/consume", sessionMiddleware.SessionRequired(), handlers.WithRequestBodyValidated(premiumHandler.HandleConsumeEntitlement))
+
+	if env.BillingManager != nil {
+		paddleHandler := paddle_handler.New(config.PaddleWebhookSecret, env.BillingManager)
+		app.Post("/api/paddle/webhook", paddleHandler.HandleWebhook)
+	}
 
 	customBotHandler := custom_bots.New(
 		custom_bots.CustomBotsHandlerConfig{
