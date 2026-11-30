@@ -165,6 +165,7 @@ func (h *CustomBotsHandler) HandleCreateCustomCommand(c *fiber.Ctx, req wire.Cus
 	if err != nil {
 		return err
 	}
+	h.logChange(c, guildID, model.AuditLogActionCustomCommandCreated, command.ID, map[string]any{"name": command.Name})
 
 	return c.JSON(wire.CustomCommandCreateResponseWire{
 		Success: true,
@@ -238,6 +239,7 @@ func (h *CustomBotsHandler) HandleUpdateCustomCommand(c *fiber.Ctx, req wire.Cus
 	if err != nil {
 		return err
 	}
+	h.logChange(c, guildID, model.AuditLogActionCustomCommandUpdated, command.ID, map[string]any{"name": command.Name})
 
 	return c.JSON(wire.CustomCommandCreateResponseWire{
 		Success: true,
@@ -264,13 +266,14 @@ func (h *CustomBotsHandler) HandleDeleteCustomCommand(c *fiber.Ctx) error {
 		return err
 	}
 
-	_, err = h.customCommandStore.DeleteCustomCommand(c.UserContext(), guildID, c.Params("commandID"))
+	command, err := h.customCommandStore.DeleteCustomCommand(c.UserContext(), guildID, c.Params("commandID"))
 	if err != nil {
 		if errors.Is(err, store.ErrNotFound) {
 			return handlers.NotFound("command_not_found", "No command found with this ID")
 		}
 		return err
 	}
+	h.logChange(c, guildID, model.AuditLogActionCustomCommandDeleted, command.ID, map[string]any{"name": command.Name})
 
 	return c.JSON(wire.CustomCommandDeleteResponseWire{
 		Success: true,
@@ -332,6 +335,7 @@ func (h *CustomBotsHandler) HandleDeployCustomCommands(c *fiber.Ctx) error {
 	if err != nil {
 		return fmt.Errorf("Failed to set deployed_at: %w", err)
 	}
+	h.logChange(c, guildID, model.AuditLogActionCustomCommandsDeployed, "", map[string]any{"count": len(commands)})
 
 	return c.JSON(wire.CustomCommandsDeployResponseWire{
 		Success: true,

@@ -16,6 +16,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/actions"
 	"github.com/merlinfuchs/embed-generator/embedg-server/actions/parser"
 	"github.com/merlinfuchs/embed-generator/embedg-server/actions/template"
+	"github.com/merlinfuchs/embed-generator/embedg-server/audit"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/guildstate"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/webhook"
@@ -41,6 +42,7 @@ type ScheduledMessageManager struct {
 	rest                  rest.Rest
 	planStore             store.PlanStore
 	shards                common.Shards
+	auditLog              *audit.Logger
 }
 
 func NewScheduledMessageManager(
@@ -53,6 +55,7 @@ func NewScheduledMessageManager(
 	rest rest.Rest,
 	planStore store.PlanStore,
 	shards common.Shards,
+	auditLog *audit.Logger,
 ) *ScheduledMessageManager {
 	m := &ScheduledMessageManager{
 		scheduledMessageStore: scheduledMessageStore,
@@ -64,6 +67,7 @@ func NewScheduledMessageManager(
 		rest:                  rest,
 		planStore:             planStore,
 		shards:                shards,
+		auditLog:              auditLog,
 	}
 
 	return m
@@ -382,6 +386,14 @@ func (m *ScheduledMessageManager) SendScheduledMessage(ctx context.Context, sche
 	}
 
 	// The message is out at this point, failures below must not trigger a resend.
+	entry := audit.MessageEntry(scheduledMessage.GuildID, scheduledMessage.CreatorID, scheduledMessage.MessageID.Valid, msg, model.MessageSourceScheduledMessage)
+	// Test sends have no scheduled message yet.
+	if scheduledMessage.ID != "" {
+		entry.TargetID = null.StringFrom(scheduledMessage.ID)
+		entry.Data["name"] = scheduledMessage.Name
+	}
+	m.auditLog.Log(entry)
+
 	if !hasActions {
 		// An edited message may still have the action sets of what it was before.
 		if scheduledMessage.MessageID.Valid {

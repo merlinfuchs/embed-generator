@@ -154,6 +154,17 @@ func (h *GuildsHanlder) HandleUpdateAccessPolicy(c *fiber.Ctx, req wire.UpdateAc
 		return err
 	}
 
+	logged := make([]map[string]any, len(grants))
+	for i, grant := range grants {
+		logged[i] = map[string]any{"type": grant.Type, "target_id": grant.TargetID}
+	}
+	h.auditLog.Log(model.AuditLogEntry{
+		GuildID: guildID,
+		UserID:  common.NullIDFrom(session.UserID),
+		Action:  model.AuditLogActionAccessUpdated,
+		Data:    map[string]any{"grants": logged},
+	})
+
 	return c.JSON(wire.UpdateAccessPolicyResponseWire{
 		Success: true,
 		Data:    h.accessPolicyToWire(c.UserContext(), policy, true),

@@ -8,6 +8,7 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/events"
 	"github.com/disgoorg/disgo/handler"
+	"github.com/merlinfuchs/embed-generator/embedg-server/audit"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 )
 
@@ -414,7 +415,7 @@ func (g *CommandHandler) handleEmbedSendModal(e *handler.ModalEvent) error {
 		}
 	}
 
-	_, err := g.webhookManager.SendMessageToChannel(e.Ctx, message.ChannelID, discord.WebhookMessageCreate{
+	sent, err := g.webhookManager.SendMessageToChannel(e.Ctx, message.ChannelID, discord.WebhookMessageCreate{
 		Username:  username,
 		AvatarURL: avatarURL,
 		Embeds:    []discord.Embed{embed},
@@ -425,6 +426,8 @@ func (g *CommandHandler) handleEmbedSendModal(e *handler.ModalEvent) error {
 			Flags:   discord.MessageFlagEphemeral,
 		})
 	}
+	// embedAccessDenied already made sure this is in a guild.
+	g.auditLog.Log(audit.MessageEntry(*e.GuildID(), e.User().ID, false, sent, model.MessageSourceEmbedCommand))
 
 	return e.Respond(discord.InteractionResponseTypeDeferredUpdateMessage, discord.MessageUpdate{})
 }

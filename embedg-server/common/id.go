@@ -62,3 +62,8 @@ func NullIDFromPtr(id *ID) NullID {
 	}
 	return NullID{Valid: true, ID: *id}
 }
+
+// NullIDFrom treats 0 as no ID, which is how Discord leaves optional IDs out.
+func NullIDFrom(id ID) NullID {
+	return NullID{Valid: id != 0, ID: id}
+}

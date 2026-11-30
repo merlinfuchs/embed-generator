@@ -15,7 +15,9 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/actions/handler"
 	"github.com/merlinfuchs/embed-generator/embedg-server/actions/parser"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers"
+	"github.com/merlinfuchs/embed-generator/embedg-server/api/session"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/wire"
+	"github.com/merlinfuchs/embed-generator/embedg-server/audit"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/embedg/rest"
 	"github.com/merlinfuchs/embed-generator/embedg-server/guildstate"
@@ -38,6 +40,7 @@ type CustomBotsHandler struct {
 	planStore          store.PlanStore
 	actionParser       *parser.ActionParser
 	actionHandler      *handler.ActionHandler
+	auditLog           *audit.Logger
 }
 
 func New(
@@ -49,6 +52,7 @@ func New(
 	planStore store.PlanStore,
 	actionParser *parser.ActionParser,
 	actionHandler *handler.ActionHandler,
+	auditLog *audit.Logger,
 ) *CustomBotsHandler {
 	return &CustomBotsHandler{
 		config:             config,
@@ -59,7 +63,22 @@ func New(
 		planStore:          planStore,
 		actionParser:       actionParser,
 		actionHandler:      actionHandler,
+		auditLog:           auditLog,
 	}
+}
+
+// logChange logs a change the session's user made to the guild's custom bot or its commands.
+func (h *CustomBotsHandler) logChange(c *fiber.Ctx, guildID common.ID, action model.AuditLogAction, commandID string, data map[string]any) {
+	entry := model.AuditLogEntry{
+		GuildID: guildID,
+		UserID:  common.NullIDFrom(c.Locals("session").(*session.Session).UserID),
+		Action:  action,
+		Data:    data,
+	}
+	if commandID != "" {
+		entry.TargetID = null.StringFrom(commandID)
+	}
+	h.auditLog.Log(entry)
 }
 
 func (h *CustomBotsHandler) HandleConfigureCustomBot(c *fiber.Ctx, req wire.CustomBotConfigureRequestWire) error {
@@ -129,6 +148,7 @@ func (h *CustomBotsHandler) HandleConfigureCustomBot(c *fiber.Ctx, req wire.Cust
 	if err != nil {
 		return fmt.Errorf("failed to upsert custom bot: %w", err)
 	}
+	h.logChange(c, guildID, model.AuditLogActionCustomBotConfigured, "", map[string]any{"name": customBot.UserName})
 
 	return c.JSON(wire.CustomBotConfigureResponseWire{
 		Success: true,
@@ -189,6 +209,7 @@ func (h *CustomBotsHandler) HandleUpdateCustomBotPresence(c *fiber.Ctx, req wire
 		}
 		return fmt.Errorf("failed to update custom bot presence: %w", err)
 	}
+	h.logChange(c, guildID, model.AuditLogActionCustomBotPresenceUpdated, "", nil)
 
 	return c.JSON(wire.CustomBotUpdatePresenceResponseWire{
 		Success: true,
@@ -213,6 +234,7 @@ func (h *CustomBotsHandler) HandleDisableCustomBot(c *fiber.Ctx) error {
 		}
 		return fmt.Errorf("failed to delete custom bot: %w", err)
 	}
+	h.logChange(c, guildID, model.AuditLogActionCustomBotDisabled, "", nil)
 
 	return c.JSON(wire.CustomBotDisableResponseWire{
 		Success: true,

@@ -16,6 +16,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/session"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/wire"
+	"github.com/merlinfuchs/embed-generator/embedg-server/audit"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	scheduled_messages "github.com/merlinfuchs/embed-generator/embedg-server/manager/scheduled_message"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/webhook"
@@ -30,16 +31,28 @@ type ScheduledMessageHandler struct {
 	planStore             store.PlanStore
 	webhookManager        *webhook.WebhookManager
 	manager               *scheduled_messages.ScheduledMessageManager
+	auditLog              *audit.Logger
 }
 
-func New(scheduledMessageStore store.ScheduledMessageStore, am *access.AccessManager, planStore store.PlanStore, webhookManager *webhook.WebhookManager, manager *scheduled_messages.ScheduledMessageManager) *ScheduledMessageHandler {
+func New(scheduledMessageStore store.ScheduledMessageStore, am *access.AccessManager, planStore store.PlanStore, webhookManager *webhook.WebhookManager, manager *scheduled_messages.ScheduledMessageManager, auditLog *audit.Logger) *ScheduledMessageHandler {
 	return &ScheduledMessageHandler{
 		scheduledMessageStore: scheduledMessageStore,
 		am:                    am,
 		planStore:             planStore,
 		webhookManager:        webhookManager,
 		manager:               manager,
+		auditLog:              auditLog,
 	}
+}
+
+func (h *ScheduledMessageHandler) logChange(userID common.ID, guildID common.ID, action model.AuditLogAction, messageID string, data map[string]any) {
+	h.auditLog.Log(model.AuditLogEntry{
+		GuildID:  guildID,
+		UserID:   common.NullIDFrom(userID),
+		Action:   action,
+		TargetID: null.StringFrom(messageID),
+		Data:     data,
+	})
 }
 
 // checkCrosspost rejects publishing in a channel that has no following servers to publish to.
@@ -186,6 +199,7 @@ func (h *ScheduledMessageHandler) HandleCreateScheduledMessage(c *fiber.Ctx, req
 		slog.Error("Failed to create scheduled message", slog.Any("error", err))
 		return err
 	}
+	h.logChange(session.UserID, guildID, model.AuditLogActionScheduledMessageCreated, msg.ID, map[string]any{"name": msg.Name})
 
 	return c.JSON(wire.ScheduledMessageCreateResponseWire{
 		Success: true,
@@ -247,6 +261,7 @@ func (h *ScheduledMessageHandler) HandleGetScheduledMessage(c *fiber.Ctx) error 
 }
 
 func (h *ScheduledMessageHandler) HandleUpdateScheduledMessage(c *fiber.Ctx, req wire.ScheduledMessageUpdateRequestWire) error {
+	session := c.Locals("session").(*session.Session)
 	messageID := c.Params("messageID")
 	guildID, err := handlers.QueryID(c, "guild_id")
 	if err != nil {
@@ -363,6 +378,7 @@ func (h *ScheduledMessageHandler) HandleUpdateScheduledMessage(c *fiber.Ctx, req
 		slog.Error("Failed to update scheduled message", slog.Any("error", err))
 		return err
 	}
+	h.logChange(session.UserID, guildID, model.AuditLogActionScheduledMessageUpdated, msg.ID, map[string]any{"name": msg.Name})
 
 	return c.JSON(wire.ScheduledMessageUpdateResponseWire{
 		Success: true,
@@ -536,6 +552,7 @@ func (h *ScheduledMessageHandler) HandleListScheduledMessageRuns(c *fiber.Ctx) e
 }
 
 func (h *ScheduledMessageHandler) HandleDeleteScheduledMessage(c *fiber.Ctx) error {
+	session := c.Locals("session").(*session.Session)
 	messageID := c.Params("messageID")
 	guildID, err := handlers.QueryID(c, "guild_id")
 	if err != nil {
@@ -554,6 +571,7 @@ func (h *ScheduledMessageHandler) HandleDeleteScheduledMessage(c *fiber.Ctx) err
 		slog.Error("Failed to delete scheduled message", slog.Any("error", err))
 		return err
 	}
+	h.logChange(session.UserID, guildID, model.AuditLogActionScheduledMessageDeleted, messageID, nil)
 
 	return c.JSON(wire.ScheduledMessageDeleteResponseWire{
 		Success: true,
