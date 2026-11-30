@@ -72,6 +72,16 @@ func TestTrackerTakeDueChannelCost(t *testing.T) {
 		t.Fatalf("takeDue() = %v, want guilds 1 and 2", due)
 	}
 
+	// Channels known to deny listing don't count.
+	tracker.noChannelAccess.Set(51, struct{}{}, ttlcache.DefaultTTL)
+	tracker.noGuildAccess.Set(5, struct{}{}, ttlcache.DefaultTTL)
+	tracker.schedule(5, 50, now)
+	tracker.schedule(5, 51, now)
+	if cost := tracker.requestCost(5, tracker.pending[5].channels); cost != 1 {
+		t.Fatalf("requestCost() = %d, want 1", cost)
+	}
+	tracker.takeDue(now.Add(time.Minute), 10)
+
 	// A guild over the whole budget still goes out on its own.
 	tracker.noGuildAccess.Set(4, struct{}{}, ttlcache.DefaultTTL)
 	for _, channelID := range []common.ID{40, 41, 42} {
@@ -85,6 +95,18 @@ func TestTrackerTakeDueChannelCost(t *testing.T) {
 	}
 	if len(tracker.pending) != 0 || tracker.queue != nil {
 		t.Fatalf("pending = %v, queue = %v, want both empty", tracker.pending, tracker.queue)
+	}
+}
+
+func TestTrackerRequeue(t *testing.T) {
+	tracker := NewWebhookTracker(nil, nil, common.Shards{})
+	now := time.Now()
+
+	tracker.requeue(1, []common.ID{10, 11}, now)
+	tracker.schedule(1, 12, now)
+	due := tracker.takeDue(now, 10)
+	if len(due) != 1 || len(due[0].channels) != 3 {
+		t.Fatalf("takeDue() = %v, want guild 1 with 3 channels right away", due)
 	}
 }
 

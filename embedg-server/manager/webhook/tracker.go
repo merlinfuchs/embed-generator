@@ -32,11 +32,11 @@ const (
 	trackerMaxPending = 100_000
 	trackerTimeout    = 15 * time.Second
 
-	// Listing a guild's webhooks takes Manage Webhooks in the guild. Guilds that don't give the
-	// bot that are remembered for a while, so their changes go straight to the channels instead
-	// of failing first. Failed requests count towards Discord's invalid request limit.
-	noGuildAccessTTL      = time.Hour
-	noGuildAccessCapacity = 100_000
+	// Listing webhooks takes Manage Webhooks. Guilds and channels that don't give the bot that
+	// are remembered for a while, so their changes don't send a request that fails again. Failed
+	// requests count towards Discord's invalid request limit.
+	noAccessTTL      = time.Hour
+	noAccessCapacity = 100_000
 
 	// Deleted webhooks are kept this long so who created them can still be looked up.
 	deletedWebhookRetention = 365 * 24 * time.Hour
@@ -58,6 +58,7 @@ type dueFetch struct {
 type observedChannel struct {
 	guildID  common.ID
 	webhooks []discord.Webhook
+	seen     time.Time
 }
 
 // WebhookTracker keeps the guild_webhooks table in sync with Discord. WEBHOOKS_UPDATE only reaches
@@ -67,7 +68,8 @@ type WebhookTracker struct {
 	store  store.GuildWebhookStore
 	shards common.Shards
 
-	noGuildAccess *ttlcache.Cache[common.ID, struct{}]
+	noGuildAccess   *ttlcache.Cache[common.ID, struct{}]
+	noChannelAccess *ttlcache.Cache[common.ID, struct{}]
 
 	mutex   sync.Mutex
 	pending map[common.ID]*pendingFetch
@@ -79,20 +81,27 @@ type WebhookTracker struct {
 }
 
 func NewWebhookTracker(rest rest.Rest, store store.GuildWebhookStore, shards common.Shards) *WebhookTracker {
-	noGuildAccess := ttlcache.New(
-		ttlcache.WithTTL[common.ID, struct{}](noGuildAccessTTL),
-		ttlcache.WithCapacity[common.ID, struct{}](noGuildAccessCapacity),
-	)
-	go noGuildAccess.Start()
-
 	return &WebhookTracker{
-		rest:          rest,
-		store:         store,
-		shards:        shards,
-		noGuildAccess: noGuildAccess,
-		pending:       make(map[common.ID]*pendingFetch),
-		observed:      make(map[common.ID]observedChannel),
+		rest:            rest,
+		store:           store,
+		shards:          shards,
+		noGuildAccess:   newNoAccessCache(),
+		noChannelAccess: newNoAccessCache(),
+		pending:         make(map[common.ID]*pendingFetch),
+		observed:        make(map[common.ID]observedChannel),
 	}
+}
+
+func newNoAccessCache() *ttlcache.Cache[common.ID, struct{}] {
+	cache := ttlcache.New(
+		ttlcache.WithTTL[common.ID, struct{}](noAccessTTL),
+		ttlcache.WithCapacity[common.ID, struct{}](noAccessCapacity),
+		// Changes in the guild would otherwise keep the entry alive, and the bot would never
+		// notice it was given the permission.
+		ttlcache.WithDisableTouchOnHit[common.ID, struct{}](),
+	)
+	go cache.Start()
+	return cache
 }
 
 func (t *WebhookTracker) OnEvent(event bot.Event) {
@@ -105,6 +114,8 @@ func (t *WebhookTracker) OnEvent(event bot.Event) {
 		delete(t.observed, e.ChannelID)
 		t.mutex.Unlock()
 		t.markChannelDeleted(e.ChannelID)
+	case *events.GuildLeave:
+		t.markGuildDeleted(e.GuildID)
 	}
 }
 
@@ -114,7 +125,7 @@ func (t *WebhookTracker) Observe(guildID common.ID, channelID common.ID, webhook
 	t.mutex.Lock()
 	defer t.mutex.Unlock()
 
-	t.observed[channelID] = observedChannel{guildID: guildID, webhooks: webhooks}
+	t.observed[channelID] = observedChannel{guildID: guildID, webhooks: webhooks, seen: time.Now().UTC()}
 }
 
 func (t *WebhookTracker) schedule(guildID common.ID, channelID common.ID, now time.Time) {
@@ -132,6 +143,25 @@ func (t *WebhookTracker) schedule(guildID common.ID, channelID common.ID, now ti
 		return
 	}
 	t.pending[guildID] = &pendingFetch{due: now.Add(trackerDebounce), channels: []common.ID{channelID}}
+	t.queue = append(t.queue, guildID)
+}
+
+// requeue schedules the channels of a guild found to deny listing its webhooks, so they go
+// through the request budget instead of all at once. They're due right away, but wait for the
+// guilds queued before them.
+func (t *WebhookTracker) requeue(guildID common.ID, channels []common.ID, now time.Time) {
+	t.mutex.Lock()
+	defer t.mutex.Unlock()
+
+	if fetch, ok := t.pending[guildID]; ok {
+		for _, channelID := range channels {
+			if !slices.Contains(fetch.channels, channelID) {
+				fetch.channels = append(fetch.channels, channelID)
+			}
+		}
+		return
+	}
+	t.pending[guildID] = &pendingFetch{due: now, channels: channels}
 	t.queue = append(t.queue, guildID)
 }
 
@@ -171,10 +201,16 @@ func (t *WebhookTracker) takeDue(now time.Time, budget int) []dueFetch {
 // requestCost is how many requests fetching the guild takes: one guild list, or one list per
 // changed channel for guilds that don't let the bot list theirs.
 func (t *WebhookTracker) requestCost(guildID common.ID, channels []common.ID) int {
-	if t.noGuildAccess.Get(guildID) != nil {
-		return len(channels)
+	if !t.noGuildAccess.Has(guildID) {
+		return 1
 	}
-	return 1
+	cost := 0
+	for _, channelID := range channels {
+		if !t.noChannelAccess.Has(channelID) {
+			cost++
+		}
+	}
+	return cost
 }
 
 func (t *WebhookTracker) takeObserved() map[common.ID]observedChannel {
@@ -222,43 +258,48 @@ func (t *WebhookTracker) tick(ctx context.Context) {
 		slog.Warn("Too many webhook changes waiting to be fetched, dropped some", slog.Int("count", dropped))
 	}
 
-	var group errgroup.Group
-	group.SetLimit(trackerConcurrency)
+	// Observed lists are older than anything fetched below, so they're saved first.
+	var observedGroup errgroup.Group
+	observedGroup.SetLimit(trackerConcurrency)
 	for channelID, observed := range t.takeObserved() {
-		group.Go(func() error {
+		observedGroup.Go(func() error {
 			ctx, cancel := context.WithTimeout(ctx, trackerTimeout)
 			defer cancel()
 
-			t.syncChannel(ctx, observed.guildID, channelID, observed.webhooks, now)
+			t.syncChannel(ctx, observed.guildID, channelID, observed.webhooks, observed.seen)
 			return nil
 		})
 	}
+	_ = observedGroup.Wait()
+
+	var fetchGroup errgroup.Group
+	fetchGroup.SetLimit(trackerConcurrency)
 	for _, fetch := range t.takeDue(now, trackerRequestsPerTick) {
-		group.Go(func() error {
+		fetchGroup.Go(func() error {
 			t.fetchGuild(ctx, fetch.guildID, fetch.channels)
 			return nil
 		})
 	}
-	_ = group.Wait()
+	_ = fetchGroup.Wait()
 }
 
 // fetchGuild lists all of the guild's webhooks. That takes Manage Webhooks in the guild, so
 // without it only the channels that changed are listed, where the bot may still have it.
 func (t *WebhookTracker) fetchGuild(ctx context.Context, guildID common.ID, channels []common.ID) {
-	ctx, cancel := context.WithTimeout(ctx, trackerTimeout)
-	defer cancel()
-
-	if t.noGuildAccess.Get(guildID) != nil {
+	if t.noGuildAccess.Has(guildID) {
 		t.fetchChannels(ctx, guildID, channels)
 		return
 	}
+
+	ctx, cancel := context.WithTimeout(ctx, trackerTimeout)
+	defer cancel()
 
 	webhooks, err := t.rest.GetAllWebhooks(guildID, rest.WithCtx(ctx))
 	if err != nil {
 		switch {
 		case isMissingPermissions(err):
 			t.noGuildAccess.Set(guildID, struct{}{}, ttlcache.DefaultTTL)
-			t.fetchChannels(ctx, guildID, channels)
+			t.requeue(guildID, channels, time.Now())
 		case common.IsDiscordRestErrorCode(err, rest.JSONErrorCodeUnknownGuild):
 			// The bot left the guild since.
 		default:
@@ -282,24 +323,34 @@ func (t *WebhookTracker) fetchGuild(ctx context.Context, guildID common.ID, chan
 
 func (t *WebhookTracker) fetchChannels(ctx context.Context, guildID common.ID, channels []common.ID) {
 	for _, channelID := range channels {
-		webhooks, err := t.rest.GetWebhooks(channelID, rest.WithCtx(ctx))
-		if err != nil {
-			switch {
-			case common.IsDiscordRestErrorCode(err, rest.JSONErrorCodeUnknownChannel):
-				t.markChannelDeleted(channelID)
-			case isMissingPermissions(err):
-			default:
-				slog.Error(
-					"Failed to fetch channel webhooks",
-					slog.String("channel_id", channelID.String()),
-					slog.Any("error", err),
-				)
-			}
-			continue
+		if !t.noChannelAccess.Has(channelID) {
+			t.fetchChannel(ctx, guildID, channelID)
 		}
-
-		t.syncChannel(ctx, guildID, channelID, webhooks, time.Now().UTC())
 	}
+}
+
+func (t *WebhookTracker) fetchChannel(ctx context.Context, guildID common.ID, channelID common.ID) {
+	ctx, cancel := context.WithTimeout(ctx, trackerTimeout)
+	defer cancel()
+
+	webhooks, err := t.rest.GetWebhooks(channelID, rest.WithCtx(ctx))
+	if err != nil {
+		switch {
+		case common.IsDiscordRestErrorCode(err, rest.JSONErrorCodeUnknownChannel):
+			t.markChannelDeleted(channelID)
+		case isMissingPermissions(err):
+			t.noChannelAccess.Set(channelID, struct{}{}, ttlcache.DefaultTTL)
+		default:
+			slog.Error(
+				"Failed to fetch channel webhooks",
+				slog.String("channel_id", channelID.String()),
+				slog.Any("error", err),
+			)
+		}
+		return
+	}
+
+	t.syncChannel(ctx, guildID, channelID, webhooks, time.Now().UTC())
 }
 
 func (t *WebhookTracker) syncChannel(ctx context.Context, guildID common.ID, channelID common.ID, webhooks []discord.Webhook, now time.Time) {
@@ -319,6 +370,21 @@ func (t *WebhookTracker) markChannelDeleted(channelID common.ID) {
 	defer cancel()
 
 	t.syncChannel(ctx, 0, channelID, nil, time.Now().UTC())
+}
+
+// markGuildDeleted marks all of the guild's webhooks as deleted when the bot leaves it, so they're
+// deleted a year later like any other.
+func (t *WebhookTracker) markGuildDeleted(guildID common.ID) {
+	ctx, cancel := context.WithTimeout(context.Background(), trackerTimeout)
+	defer cancel()
+
+	if err := t.store.SyncGuildWebhooks(ctx, guildID, nil, time.Now().UTC()); err != nil {
+		slog.Error(
+			"Failed to mark guild webhooks as deleted",
+			slog.String("guild_id", guildID.String()),
+			slog.Any("error", err),
+		)
+	}
 }
 
 func webhookRows(guildID common.ID, webhooks []discord.Webhook) []model.GuildWebhook {

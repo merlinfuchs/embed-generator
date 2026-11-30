@@ -1,7 +1,9 @@
 package postgres
 
 import (
+	"cmp"
 	"context"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
@@ -30,13 +32,14 @@ DO UPDATE SET
     -- A webhook's creator never changes, so one Discord left out doesn't clear what was seen.
     creator_id = COALESCE(EXCLUDED.creator_id, guild_webhooks.creator_id),
     updated_at = EXCLUDED.updated_at,
-    deleted_at = NULL
+    -- A list fetched before the webhook was marked deleted can't bring it back.
+    deleted_at = CASE WHEN guild_webhooks.deleted_at > EXCLUDED.updated_at THEN guild_webhooks.deleted_at END
 WHERE guild_webhooks.guild_id IS DISTINCT FROM EXCLUDED.guild_id
    OR guild_webhooks.channel_id IS DISTINCT FROM EXCLUDED.channel_id
    OR guild_webhooks.name IS DISTINCT FROM EXCLUDED.name
    OR guild_webhooks.avatar IS DISTINCT FROM EXCLUDED.avatar
    OR (EXCLUDED.creator_id IS NOT NULL AND guild_webhooks.creator_id IS DISTINCT FROM EXCLUDED.creator_id)
-   OR guild_webhooks.deleted_at IS NOT NULL`
+   OR guild_webhooks.deleted_at <= EXCLUDED.updated_at`
 
 func (c *Client) SyncGuildWebhooks(ctx context.Context, guildID common.ID, webhooks []model.GuildWebhook, now time.Time) error {
 	return c.syncWebhooks(ctx, webhooks, now, func(q *pgmodel.Queries, keepIDs []int64) error {
@@ -59,8 +62,13 @@ func (c *Client) SyncChannelWebhooks(ctx context.Context, channelID common.ID, w
 }
 
 // syncWebhooks upserts webhooks and lets markMissing mark the rest of the list's scope as deleted,
-// in one transaction.
+// in one transaction. now is when the list was fetched.
 func (c *Client) syncWebhooks(ctx context.Context, webhooks []model.GuildWebhook, now time.Time, markMissing func(q *pgmodel.Queries, keepIDs []int64) error) error {
+	// Rows are locked in ID order, so a guild and a channel sync running at once can't deadlock.
+	webhooks = slices.SortedFunc(slices.Values(webhooks), func(a, b model.GuildWebhook) int {
+		return cmp.Compare(a.ID, b.ID)
+	})
+
 	ids := make([]int64, len(webhooks))
 	guildIDs := make([]int64, len(webhooks))
 	channelIDs := make([]int64, len(webhooks))
@@ -104,7 +112,12 @@ func (c *Client) syncWebhooks(ctx context.Context, webhooks []model.GuildWebhook
 }
 
 func (c *Client) DeleteGuildWebhooksDeletedBefore(ctx context.Context, before time.Time) (int64, error) {
-	return c.Q.DeleteGuildWebhooksDeletedBefore(ctx, pgtype.Timestamp{Time: before, Valid: true})
+	deleted, err := c.Q.DeleteGuildWebhooksDeletedBefore(ctx, pgtype.Timestamp{Time: before, Valid: true})
+	if err != nil {
+		return 0, err
+	}
+	left, err := c.Q.DeleteGuildWebhooksOfGuildsLeftBefore(ctx, pgtype.Timestamp{Time: before, Valid: true})
+	return deleted + left, err
 }
 
 func nullIDPtr(id common.NullID) *int64 {

@@ -23,10 +23,25 @@ func (q *Queries) DeleteGuildWebhooksDeletedBefore(ctx context.Context, deletedA
 	return result.RowsAffected(), nil
 }
 
+const deleteGuildWebhooksOfGuildsLeftBefore = `-- name: DeleteGuildWebhooksOfGuildsLeftBefore :execrows
+DELETE FROM guild_webhooks USING guilds
+WHERE guilds.id = guild_webhooks.guild_id AND guilds.left_at < $1
+`
+
+// Catches guilds the bot left while it was offline, which never got a GUILD_DELETE.
+func (q *Queries) DeleteGuildWebhooksOfGuildsLeftBefore(ctx context.Context, leftAt pgtype.Timestamp) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteGuildWebhooksOfGuildsLeftBefore, leftAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const markMissingChannelWebhooksDeleted = `-- name: MarkMissingChannelWebhooksDeleted :exec
 UPDATE guild_webhooks SET deleted_at = $1, updated_at = $1
 WHERE channel_id = $2
   AND deleted_at IS NULL
+  AND created_at < $1
   AND NOT (id = ANY($3::bigint[]))
 `
 
@@ -36,7 +51,8 @@ type MarkMissingChannelWebhooksDeletedParams struct {
 	KeepIds   []int64
 }
 
-// Marks the channel's webhooks that weren't in the latest list as deleted.
+// Marks the channel's webhooks that weren't in the list as deleted. now is when the list was
+// fetched, so webhooks created after that aren't missing from it.
 func (q *Queries) MarkMissingChannelWebhooksDeleted(ctx context.Context, arg MarkMissingChannelWebhooksDeletedParams) error {
 	_, err := q.db.Exec(ctx, markMissingChannelWebhooksDeleted, arg.Now, arg.ChannelID, arg.KeepIds)
 	return err
@@ -46,6 +62,7 @@ const markMissingGuildWebhooksDeleted = `-- name: MarkMissingGuildWebhooksDelete
 UPDATE guild_webhooks SET deleted_at = $1, updated_at = $1
 WHERE guild_id = $2
   AND deleted_at IS NULL
+  AND created_at < $1
   AND NOT (id = ANY($3::bigint[]))
 `
 
@@ -55,7 +72,7 @@ type MarkMissingGuildWebhooksDeletedParams struct {
 	KeepIds []int64
 }
 
-// Marks the guild's webhooks that weren't in the latest list as deleted.
+// Like MarkMissingChannelWebhooksDeleted for a whole guild's list.
 func (q *Queries) MarkMissingGuildWebhooksDeleted(ctx context.Context, arg MarkMissingGuildWebhooksDeletedParams) error {
 	_, err := q.db.Exec(ctx, markMissingGuildWebhooksDeleted, arg.Now, arg.GuildID, arg.KeepIds)
 	return err

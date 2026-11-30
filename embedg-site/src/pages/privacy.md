@@ -32,7 +32,7 @@ We do not process sensitive personal information.
 
 **Discord login data.** You register and log in with your Discord account. Discord provides us with profile information such as your user ID, username, avatar, email address, and the servers you have access to. See [How We Handle Your Discord Login](#how-we-handle-your-discord-login) below.
 
-**Webhooks in Discord servers.** When our bot is in a Discord server, we keep a record of the webhooks in the channels where the bot has the Manage Webhooks permission. The record holds each webhook's ID, name, avatar, channel, and the Discord user ID of whoever created it. We never store webhook tokens. The record lets server staff find out who created a webhook, even after it was deleted. We delete it a year after the webhook is deleted.
+**Webhooks in Discord servers.** When our bot is in a Discord server, we keep a record of the webhooks in the channels where the bot has the Manage Webhooks permission. The record holds each webhook's ID, name, avatar, channel, and the Discord user ID of whoever created it. We never store webhook tokens. The record lets server staff find out who created a webhook, even after it was deleted. We delete it a year after the webhook is deleted or our bot leaves the server.
 
 All personal information that you provide to us must be true, complete, and accurate, and you must notify us of any changes to it.
 
