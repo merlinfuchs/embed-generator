@@ -25,7 +25,7 @@ We (Embed Generator or more specifically Merlin Fuchs) own and retain all rights
 - Embed Generator is provided as-is. There are no guarantees that it will be available in the future, and its purpose or availability may be changed at any time.
 - User related data including backups may be deleted at any time.
 - User related data including backups is non-transferable between discord accounts.
-- Paid features can change over time. If we remove a feature from a plan you paid for, you can request a refund for the current period.
+- Paid features can change over time. If we remove a paid feature that you bought a plan for, we refund the part of the period you paid for and didn't get.
 - Access to all or specific features of Embed Generator may be revoked, for all or a specific user, at any time.
 
 ## Payments and Refunds
