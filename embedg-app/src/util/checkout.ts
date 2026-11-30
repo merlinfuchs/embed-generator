@@ -128,7 +128,7 @@ export function useCheckout() {
         createToast({
           title: "Your payment went through",
           message:
-            "The plan can take a few minutes to show up. Reload the page to check again.",
+            "It can take a few minutes to show up. Reload the page to check again.",
           type: "info",
           timeout: 15000,
         });
@@ -202,4 +202,12 @@ export function formatMinorAmount(amount: string, currency: string) {
   });
   const digits = format.resolvedOptions().maximumFractionDigits ?? 2;
   return format.format(Math.abs(Number(amount)) / 10 ** digits);
+}
+
+/** The Paddle price of the embed link attribution removal, or empty when it's only sold in Discord. */
+export function useAttributionPriceId() {
+  const { data } = useCheckoutConfigQuery();
+  return data?.success && data.data.enabled
+    ? data.data.embed_link_attribution_price_id
+    : "";
 }
