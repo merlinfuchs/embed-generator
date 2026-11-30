@@ -94,6 +94,8 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 	guildsGroup.Get("/:guildID/emojis", guildsHanlder.HandleListGuildEmojis)
 	guildsGroup.Get("/:guildID/stickers", guildsHanlder.HandleListGuildStickers)
 	guildsGroup.Get("/:guildID/branding", guildsHanlder.HandleGetGuildBranding)
+	guildsGroup.Get("/:guildID/access", guildsHanlder.HandleGetAccessPolicy)
+	guildsGroup.Put("/:guildID/access", handlers.WithRequestBodyValidated(guildsHanlder.HandleUpdateAccessPolicy))
 
 	sendMessageHandler := send_message.New(
 		env.Rest,

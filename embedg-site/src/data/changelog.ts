@@ -30,6 +30,11 @@ export const changelog: ChangeDay[] = [
     date: "2026-11-30",
     changes: [
       {
+        title: "Choose who has access to your server",
+        text: "Server owners and administrators can now pick who can use Embed Generator for their server, in the Access section of Server Settings. Give access by permission, or to up to 5 roles and members whatever their permissions.",
+        href: "/docs/guides/server-access",
+      },
+      {
         title:
           "The sidebar groups your server's pages and stays open on laptop screens",
       },

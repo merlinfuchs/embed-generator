@@ -3,6 +3,7 @@ import LogginSuggest from "../components/LoginSuggest";
 import PageHeader from "../components/PageHeader";
 import SettingsCustomBot from "../components/SettingsCustomBot";
 import { useSendSettingsStore } from "../state/sendSettings";
+import SettingsAccess from "../components/SettingsAccess";
 
 export default function SettingsView() {
   const { data: user } = useUserQuery();
@@ -22,6 +23,7 @@ export default function SettingsView() {
         </PageHeader>
         {user?.success ? (
           <div className="space-y-10">
+            <SettingsAccess />
             <SettingsCustomBot />
           </div>
         ) : (
