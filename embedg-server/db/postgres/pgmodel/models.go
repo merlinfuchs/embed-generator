@@ -119,6 +119,21 @@ type Guild struct {
 	UpdatedAt pgtype.Timestamp
 }
 
+type GuildAccessGrant struct {
+	GuildID      int64
+	Type         string
+	TargetID     int64
+	Capabilities int64
+	CreatedBy    int64
+	CreatedAt    pgtype.Timestamp
+}
+
+type GuildAccessPolicy struct {
+	GuildID   int64
+	UpdatedBy int64
+	UpdatedAt pgtype.Timestamp
+}
+
 type Image struct {
 	ID              string
 	UserID          string

@@ -98,11 +98,11 @@ func (h *ScheduledMessageHandler) HandleCreateScheduledMessage(c *fiber.Ctx, req
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityScheduledMessages); err != nil {
 		return err
 	}
 
-	channel, err := h.am.CheckChannelAccessForRequestInGuild(c, req.ChannelID, guildID)
+	channel, err := h.am.CheckChannelAccessForRequestInGuild(c, req.ChannelID, guildID, model.CapabilityScheduledMessages)
 	if err != nil {
 		return err
 	}
@@ -199,7 +199,7 @@ func (h *ScheduledMessageHandler) HandleListScheduledMessages(c *fiber.Ctx) erro
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityScheduledMessages); err != nil {
 		return err
 	}
 
@@ -227,7 +227,7 @@ func (h *ScheduledMessageHandler) HandleGetScheduledMessage(c *fiber.Ctx) error 
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityScheduledMessages); err != nil {
 		return err
 	}
 
@@ -253,11 +253,11 @@ func (h *ScheduledMessageHandler) HandleUpdateScheduledMessage(c *fiber.Ctx, req
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityScheduledMessages); err != nil {
 		return err
 	}
 
-	channel, err := h.am.CheckChannelAccessForRequestInGuild(c, req.ChannelID, guildID)
+	channel, err := h.am.CheckChannelAccessForRequestInGuild(c, req.ChannelID, guildID, model.CapabilityScheduledMessages)
 	if err != nil {
 		return err
 	}
@@ -381,11 +381,11 @@ func (h *ScheduledMessageHandler) HandleTestScheduledMessage(c *fiber.Ctx, req w
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityScheduledMessages); err != nil {
 		return err
 	}
 
-	if _, err := h.am.CheckChannelAccessForRequestInGuild(c, req.ChannelID, guildID); err != nil {
+	if _, err := h.am.CheckChannelAccessForRequestInGuild(c, req.ChannelID, guildID, model.CapabilityScheduledMessages); err != nil {
 		return err
 	}
 
@@ -417,7 +417,7 @@ func (h *ScheduledMessageHandler) HandlePreviewScheduledMessage(c *fiber.Ctx, re
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityScheduledMessages); err != nil {
 		return err
 	}
 
@@ -490,7 +490,7 @@ func (h *ScheduledMessageHandler) HandleListScheduledMessageRuns(c *fiber.Ctx) e
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityScheduledMessages); err != nil {
 		return err
 	}
 
@@ -542,7 +542,7 @@ func (h *ScheduledMessageHandler) HandleDeleteScheduledMessage(c *fiber.Ctx) err
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityScheduledMessages); err != nil {
 		return err
 	}
 

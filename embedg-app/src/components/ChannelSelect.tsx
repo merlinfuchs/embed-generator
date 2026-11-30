@@ -90,7 +90,7 @@ function missingAccessReason(channel: ChannelAccess, ctx: PickContext) {
   if (!channel.bot_access)
     return "The bot needs Manage Webhooks in this channel. Click for help.";
   if (!channel.user_access)
-    return "You need Manage Webhooks in this channel. Click for help.";
+    return "You don't have access to send in this channel. Click for help.";
   return null;
 }
 

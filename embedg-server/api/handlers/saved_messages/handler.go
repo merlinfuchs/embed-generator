@@ -44,7 +44,7 @@ func (h *SavedMessagesHandler) HandleListSavedMessages(c *fiber.Ctx) error {
 	var messages []model.SavedMessage
 
 	if guildID.Valid {
-		if err := h.am.CheckGuildAccessForRequest(c, guildID.ID); err != nil {
+		if err := h.am.CheckGuildAccessForRequest(c, guildID.ID, model.CapabilityViewSavedMessages); err != nil {
 			return err
 		}
 		messages, err = h.savedMessageStore.GetSavedMessagesForGuild(c.UserContext(), guildID.ID)
@@ -76,7 +76,7 @@ func (h *SavedMessagesHandler) HandleCreateSavedMessage(c *fiber.Ctx, req wire.S
 	}
 
 	if guildID.Valid {
-		if err := h.am.CheckGuildAccessForRequest(c, guildID.ID); err != nil {
+		if err := h.am.CheckGuildAccessForRequest(c, guildID.ID, model.CapabilityEditSavedMessages); err != nil {
 			return err
 		}
 	}
@@ -121,7 +121,7 @@ func (h *SavedMessagesHandler) HandleUpdateSavedMessage(c *fiber.Ctx, req wire.S
 	}
 
 	if guildID.Valid {
-		if err := h.am.CheckGuildAccessForRequest(c, guildID.ID); err != nil {
+		if err := h.am.CheckGuildAccessForRequest(c, guildID.ID, model.CapabilityEditSavedMessages); err != nil {
 			return err
 		}
 	}
@@ -179,7 +179,7 @@ func (h *SavedMessagesHandler) HandleDeleteSavedMessage(c *fiber.Ctx) error {
 	}
 
 	if guildID.Valid {
-		if err := h.am.CheckGuildAccessForRequest(c, guildID.ID); err != nil {
+		if err := h.am.CheckGuildAccessForRequest(c, guildID.ID, model.CapabilityEditSavedMessages); err != nil {
 			return err
 		}
 	}
@@ -212,7 +212,7 @@ func (h *SavedMessagesHandler) HandleImportSavedMessages(c *fiber.Ctx, req wire.
 	}
 
 	if guildID.Valid {
-		if err := h.am.CheckGuildAccessForRequest(c, guildID.ID); err != nil {
+		if err := h.am.CheckGuildAccessForRequest(c, guildID.ID, model.CapabilityEditSavedMessages); err != nil {
 			return err
 		}
 	}
@@ -264,7 +264,7 @@ func (h *SavedMessagesHandler) HandleListSavedMessageVersions(c *fiber.Ctx) erro
 	}
 
 	if guildID.Valid {
-		if err := h.am.CheckGuildAccessForRequest(c, guildID.ID); err != nil {
+		if err := h.am.CheckGuildAccessForRequest(c, guildID.ID, model.CapabilityViewSavedMessages); err != nil {
 			return err
 		}
 	}
@@ -306,7 +306,7 @@ func (h *SavedMessagesHandler) HandleGetSavedMessageVersion(c *fiber.Ctx) error 
 	}
 
 	if guildID.Valid {
-		if err := h.am.CheckGuildAccessForRequest(c, guildID.ID); err != nil {
+		if err := h.am.CheckGuildAccessForRequest(c, guildID.ID, model.CapabilityViewSavedMessages); err != nil {
 			return err
 		}
 	}

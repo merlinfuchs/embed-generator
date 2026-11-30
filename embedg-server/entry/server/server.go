@@ -76,7 +76,7 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 	}, pg)
 	go sessionManager.Run(ctx)
 
-	accessManager := access.New(guildState, pg, embedg.Rest(), embedg, sessionManager)
+	accessManager := access.New(guildState, pg, pg, embedg.Rest(), embedg, sessionManager)
 	actionParser := parser.New(accessManager, pg, pg, guildState)
 	forwarder, err := forward.New(pg, cfg.Forms.ProxyURL)
 	if err != nil {
