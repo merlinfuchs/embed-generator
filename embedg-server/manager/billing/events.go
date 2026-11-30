@@ -56,7 +56,8 @@ func (m *BillingManager) HandleEvent(ctx context.Context, event paddle.Event) er
 func (m *BillingManager) syncSubscription(ctx context.Context, ps paddle.Subscription, occurredAt time.Time) error {
 	plan, priceID := m.planForItems(ps.Items)
 	if plan == nil {
-		slog.Warn("Paddle subscription has no price of a plan", slog.String("subscription_id", ps.ID))
+		// Most likely a product sold through the same Paddle account for something else.
+		slog.Debug("Paddle subscription has no price of a plan", slog.String("subscription_id", ps.ID))
 		return nil
 	}
 
@@ -217,7 +218,7 @@ func (m *BillingManager) syncPurchase(ctx context.Context, txn paddle.Transactio
 
 	plan, priceID := m.planForItems(txn.Items)
 	if plan == nil {
-		slog.Warn("Paddle transaction has no price of a plan", slog.String("transaction_id", txn.ID))
+		slog.Debug("Paddle transaction has no price of a plan", slog.String("transaction_id", txn.ID))
 		return nil
 	}
 
