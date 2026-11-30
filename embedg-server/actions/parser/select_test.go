@@ -64,14 +64,14 @@ func TestEntitySelectRoundTrip(t *testing.T) {
 }
 
 func TestUnparseResetEntitySelect(t *testing.T) {
-	res := unparseEntitySelect(discord.ComponentTypeUserSelectMenu, "action:entities:reset@abc:set", "", nil, 0, false)
+	res := unparseEntitySelect(discord.ComponentTypeUserSelectMenu, "action:entities:reset:set:abc", "", nil, 0, false)
 	if res.ActionSetID != "set" || !res.ResetSelection {
 		t.Fatalf("got %+v", res)
 	}
 }
 
-func TestEntitySelectRejectsAmbiguousActionSetID(t *testing.T) {
-	for _, id := range []string{"reset:a", "reset@x:a", strings.Repeat("a", 70)} {
+func TestEntitySelectRejectsBadActionSetID(t *testing.T) {
+	for _, id := range []string{"reset:a", "a:b", strings.Repeat("a", 70)} {
 		_, err := parseEntitySelect(actions.ComponentWithActions{Type: discord.ComponentTypeUserSelectMenu, ActionSetID: id})
 		if err == nil {
 			t.Fatalf("action set ID %q was accepted", id)

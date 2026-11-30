@@ -234,9 +234,9 @@ func (m *ActionParser) ParseMessageComponent(data actions.ComponentWithActions, 
 
 // parseEntitySelect builds a user, role, mentionable or channel select.
 func parseEntitySelect(data actions.ComponentWithActions) (discord.Component, error) {
-	// An action set ID that starts like a reset marker would be read back as another one.
-	if strings.HasPrefix(data.ActionSetID, "reset:") || strings.HasPrefix(data.ActionSetID, "reset@") {
-		return nil, fmt.Errorf("action set ID %q can't start with reset", data.ActionSetID)
+	// The colon separates the action set ID from the reset marker and the nonce.
+	if strings.Contains(data.ActionSetID, ":") {
+		return nil, fmt.Errorf("action set ID %q can't contain a colon", data.ActionSetID)
 	}
 	// The custom ID has to stay within Discord's 100 characters once a reset adds the longest nonce.
 	if len(actions.EntitySelectCustomID(data.ActionSetID, true, strings.Repeat("z", 13))) > 100 {

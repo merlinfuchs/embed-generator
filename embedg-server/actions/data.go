@@ -225,8 +225,8 @@ const (
 )
 
 // EntitySelectCustomIDPrefix starts the custom ID of every user, role, mentionable and channel
-// select, followed by its action set ID. Ones that reset carry "reset:" in between, or
-// "reset@<nonce>:" once they have been reset.
+// select, followed by its action set ID. Ones that reset carry "reset:" in between, and a
+// ":<nonce>" at the end once they have been reset. Action set IDs can't contain a colon.
 const EntitySelectCustomIDPrefix = "action:entities:"
 
 // EntitySelectCustomID is the custom ID of a user, role, mentionable or channel select. Discord
@@ -239,7 +239,7 @@ func EntitySelectCustomID(actionSetID string, reset bool, nonce string) string {
 	case nonce == "":
 		return EntitySelectCustomIDPrefix + "reset:" + actionSetID
 	default:
-		return EntitySelectCustomIDPrefix + "reset@" + nonce + ":" + actionSetID
+		return EntitySelectCustomIDPrefix + "reset:" + actionSetID + ":" + nonce
 	}
 }
 
@@ -250,14 +250,10 @@ func ParseEntitySelectCustomID(customID string) (actionSetID string, reset bool,
 	if !ok {
 		return "", false, false
 	}
-	if id, found := strings.CutPrefix(rest, "reset:"); found {
-		return id, true, true
+	if rest, reset = strings.CutPrefix(rest, "reset:"); reset {
+		rest, _, _ = strings.Cut(rest, ":")
 	}
-	if after, found := strings.CutPrefix(rest, "reset@"); found {
-		_, id, ok := strings.Cut(after, ":")
-		return id, true, ok
-	}
-	return rest, false, true
+	return rest, reset, true
 }
 
 // IsEntitySelect is whether the type is a select menu that picks users, roles or channels.

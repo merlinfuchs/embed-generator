@@ -55,7 +55,7 @@ func TestEntitySelectVariables(t *testing.T) {
 		{"channels", 8, `"values":["14"]`, "<#14>|14"},
 	}
 	for _, tt := range tests {
-		for _, customID := range []string{"action:entities:a", "action:entities:reset:a", "action:entities:reset@xyz:a"} {
+		for _, customID := range []string{"action:entities:a", "action:entities:reset:a", "action:entities:reset:a:xyz"} {
 			t.Run(tt.name+" "+customID, func(t *testing.T) {
 				reply := actions.Action{Type: actions.ActionTypeTextResponse, Text: "{{.Selected}}|{{.SelectedIDs}}"}
 				sets := &recordingActionSetStore{set: actions.ActionSet{Actions: []actions.Action{reply}}}
@@ -138,7 +138,7 @@ func TestEntitySelectResetChangesCustomID(t *testing.T) {
 			other := container.Components[1].(discord.ActionRowComponent).Components[0].(discord.RoleSelectMenuComponent)
 
 			// The ID of the interaction is the nonce.
-			if picked.CustomID != "action:entities:reset@1:a" {
+			if picked.CustomID != "action:entities:reset:a:1" {
 				t.Fatalf("picked select has custom ID %q", picked.CustomID)
 			}
 			if other.CustomID != "action:entities:reset:b" {
