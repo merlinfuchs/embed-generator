@@ -75,7 +75,7 @@ Paid plans:
 - Checkout on the website through Paddle is being set up and isn't live yet. Paddle will be the main way to buy and Discord's store stays as a second option, so copy has to work for both. Website prices are in dollars, lifetime included. Paddle is the Merchant of Record for website orders, which the terms and refund policy say.
 Trial, refunds, cancellation:
 - No trial. The free plan has no time limit and needs no payment details.
-- Bought on the website: full refund within 14 days of any payment, including renewals and lifetime purchases. 14 days is the shortest window Paddle allows. Refunds and all other payment questions go to contact@message.style. Don't point people to paddle.net. The rules are on message.style/refund.
+- Bought on the website: full refund within 14 days of the first payment of a subscription or of a lifetime purchase. Renewals aren't refunded. 14 days is the shortest window Paddle allows. Refunds and all other payment questions go to contact@message.style. Don't point people to paddle.net. The rules are on message.style/refund.
 - Bought in Discord's store: Discord handles refunds under its own rules, because it takes the payment. Point people to Discord support.
 - Cancel any time. A website subscription is canceled on the website. A Discord subscription is managed in Discord, and "Manage Subscription" on /premium leads there.
 
