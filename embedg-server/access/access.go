@@ -12,6 +12,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/session"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/guildstate"
+	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 	"github.com/merlinfuchs/embed-generator/embedg-server/store"
 	"golang.org/x/sync/singleflight"
 )
@@ -30,6 +31,7 @@ func HasRequiredPermissions(permissions discord.Permissions) bool {
 type AccessManager struct {
 	guildState     *guildstate.Provider
 	guildStore     store.GuildStore
+	policyStore    store.AccessPolicyStore
 	rest           rest.Rest
 	appContext     store.AppContext
 	sessionManager *session.SessionManager
@@ -37,12 +39,14 @@ type AccessManager struct {
 	singleFlight    singleflight.Group
 	userMemberCache *ttlcache.Cache[string, *discord.Member]
 	userGuildsCache *ttlcache.Cache[string, []discord.OAuth2Guild]
+	policyCache     *ttlcache.Cache[string, *model.AccessPolicy]
 	userRest        rest.Rest
 }
 
 func New(
 	guildState *guildstate.Provider,
 	guildStore store.GuildStore,
+	policyStore store.AccessPolicyStore,
 	rest rest.Rest,
 	appContext store.AppContext,
 	sessionManager *session.SessionManager,
@@ -61,14 +65,22 @@ func New(
 	)
 	go userGuildsCache.Start()
 
+	policyCache := ttlcache.New(
+		ttlcache.WithTTL[string, *model.AccessPolicy](30*time.Second),
+		ttlcache.WithDisableTouchOnHit[string, *model.AccessPolicy](),
+	)
+	go policyCache.Start()
+
 	return &AccessManager{
 		guildState:      guildState,
 		guildStore:      guildStore,
+		policyStore:     policyStore,
 		rest:            rest,
 		appContext:      appContext,
 		sessionManager:  sessionManager,
 		userMemberCache: userMemberCache,
 		userGuildsCache: userGuildsCache,
+		policyCache:     policyCache,
 		userRest:        newUserRest(),
 	}
 }
@@ -79,13 +91,18 @@ type GuildAccess struct {
 	BotInGuild   bool
 	UserInGuild  bool
 	UserTimedOut bool
+	// UserIsAdmin is the owner or an administrator, who can change the access policy.
+	UserIsAdmin bool
+	// PolicyCustomized tells whether the guild changed who has access, which changes what a user
+	// without access is told.
+	PolicyCustomized bool
 
-	CombinedUserPermissions discord.Permissions
-	CombinedBotPermissions  discord.Permissions
+	UserCapabilities       model.Capabilities
+	CombinedBotPermissions discord.Permissions
 }
 
-func (g *GuildAccess) HasChannelWithUserAccess() bool {
-	return HasRequiredPermissions(g.CombinedUserPermissions)
+func (g *GuildAccess) UserHasAccess() bool {
+	return g.UserCapabilities != 0
 }
 
 func (g *GuildAccess) HasChannelWithBotAccess() bool {
@@ -95,16 +112,18 @@ func (g *GuildAccess) HasChannelWithBotAccess() bool {
 type ChannelAccess struct {
 	// Only GetChannelAccessForSession fills these in. The bot can't load a channel that was deleted
 	// or that it can't see, and Discord doesn't say which.
-	ChannelFound bool
-	UserInGuild  bool
-	UserTimedOut bool
+	ChannelFound     bool
+	UserInGuild      bool
+	UserTimedOut     bool
+	PolicyCustomized bool
 
-	UserPermissions discord.Permissions
-	BotPermissions  discord.Permissions
+	UserCapabilities model.Capabilities
+	UserPermissions  discord.Permissions
+	BotPermissions   discord.Permissions
 }
 
 func (c *ChannelAccess) UserAccess() bool {
-	return HasRequiredPermissions(c.UserPermissions)
+	return c.UserCapabilities != 0
 }
 
 func (c *ChannelAccess) BotAccess() bool {
@@ -163,9 +182,22 @@ func (m *AccessManager) GetGuildAccessForSession(ctx context.Context, sess *sess
 		return res, fmt.Errorf("Failed to get guild member: %w", err)
 	}
 
+	policy, err := m.Policy(ctx, guildID)
+	if err != nil {
+		return res, fmt.Errorf("Failed to get access policy: %w", err)
+	}
+
 	res.UserInGuild = true
 	res.UserTimedOut = isTimedOut(*member)
-	res.CombinedUserPermissions = maxChannelPermissions(state, *member, RequiredPermissions)
+	res.PolicyCustomized = policy.Customized
+
+	guildPermissions := GuildPermissions(state, *member)
+	res.UserIsAdmin = guildPermissions.Has(discord.PermissionAdministrator)
+
+	// Administrator is taken from the guild level as well, so a guild without channels the admin
+	// can see doesn't lock them out of changing who has access.
+	permissions := maxChannelPermissions(state, *member, grantPermissions(policy.Grants)) | guildPermissions&discord.PermissionAdministrator
+	res.UserCapabilities = capabilities(policy.Grants, *member, permissions, 0)
 	return res, nil
 }
 
@@ -202,12 +234,17 @@ func (m *AccessManager) ChannelAccessForGuild(ctx context.Context, sess *session
 		return nil, fmt.Errorf("Failed to get threads: %w", err)
 	}
 
+	policy, err := m.Policy(ctx, guildID)
+	if err != nil {
+		return nil, fmt.Errorf("Failed to get access policy: %w", err)
+	}
+
 	res := make([]GuildChannelAccess, 0, len(state.Channels)+len(threads))
 
 	for _, channel := range state.Channels {
 		res = append(res, GuildChannelAccess{
 			Channel: channel,
-			Access:  m.channelAccess(state, channel, userMember, botMember),
+			Access:  channelAccess(state, policy, channel, channel, userMember, botMember),
 		})
 	}
 
@@ -219,19 +256,22 @@ func (m *AccessManager) ChannelAccessForGuild(ctx context.Context, sess *session
 		}
 		res = append(res, GuildChannelAccess{
 			Channel: thread,
-			Access:  m.channelAccess(state, source, userMember, botMember),
+			Access:  channelAccess(state, policy, thread, source, userMember, botMember),
 		})
 	}
 
 	return res, nil
 }
 
-func (m *AccessManager) channelAccess(state *guildstate.State, source discord.GuildChannel, userMember *discord.Member, botMember *discord.Member) ChannelAccess {
+// channelAccess computes access to channel from the overwrites of source, its permission source.
+func channelAccess(state *guildstate.State, policy model.AccessPolicy, channel discord.GuildChannel, source discord.GuildChannel, userMember *discord.Member, botMember *discord.Member) ChannelAccess {
 	res := ChannelAccess{
-		BotPermissions: memberPermissions(&state.Guild, state.Roles, source, *botMember),
+		PolicyCustomized: policy.Customized,
+		BotPermissions:   memberPermissions(&state.Guild, state.Roles, source, *botMember),
 	}
 	if userMember != nil {
 		res.UserPermissions = memberPermissions(&state.Guild, state.Roles, source, *userMember)
+		res.UserCapabilities = capabilities(policy.Grants, *userMember, res.UserPermissions, sendPermissionFor(channel))
 	}
 	return res
 }
@@ -256,6 +296,12 @@ func (m *AccessManager) GetChannelAccessForSession(ctx context.Context, sess *se
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return res, err
 	}
+	policy, err := m.Policy(ctx, channel.GuildID())
+	if err != nil {
+		return res, fmt.Errorf("Failed to get access policy: %w", err)
+	}
+	res.PolicyCustomized = policy.Customized
+
 	if member != nil {
 		res.UserInGuild = true
 		res.UserTimedOut = isTimedOut(*member)
@@ -263,6 +309,7 @@ func (m *AccessManager) GetChannelAccessForSession(ctx context.Context, sess *se
 		if err != nil {
 			return res, err
 		}
+		res.UserCapabilities = capabilities(policy.Grants, *member, res.UserPermissions, sendPermissionFor(channel))
 	}
 
 	res.BotPermissions, err = m.ComputeBotPermissionsForChannel(ctx, channelID)
