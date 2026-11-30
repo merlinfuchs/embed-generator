@@ -50,7 +50,7 @@ type UpdateAccessPolicyRequestWire struct {
 func (r UpdateAccessPolicyRequestWire) Validate() error {
 	return validation.ValidateStruct(&r,
 		// One permission plus the role and user grants, the handler checks each limit on its own.
-		validation.Field(&r.Grants, validation.Length(0, 1+MaxRoleAndUserAccessGrants)),
+		validation.Field(&r.Grants, validation.Required, validation.Length(1, 1+MaxRoleAndUserAccessGrants)),
 	)
 }
 

@@ -40,6 +40,7 @@ func TestCapabilities(t *testing.T) {
 		// Manage Webhooks alone has always been enough, so the permission grant doesn't ask for Send Messages.
 		{"default grant without send messages", model.DefaultAccessGrants(), member(), view | mw, send, model.CapabilitiesAll},
 		{"default grant without manage webhooks", model.DefaultAccessGrants(), member(), view | send, send, 0},
+		{"administrator grant without administrator", []model.AccessGrant{{Type: model.AccessGrantTypePermission, TargetID: common.ID(discord.PermissionAdministrator), Capabilities: model.CapabilitiesAll}}, member(), view | send | mw, send, 0},
 		{"no grants, administrator", nil, member(), discord.PermissionsAll, send, model.CapabilitiesAll},
 		{"no grants", nil, member(), view | send | mw, send, 0},
 		{"grants are combined", grants, member(staffRole), view | send | discord.PermissionManageGuild, send, model.CapabilityForms | model.CapabilitySendMessages | model.CapabilityScheduledMessages},

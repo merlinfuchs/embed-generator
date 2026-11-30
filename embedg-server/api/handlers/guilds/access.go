@@ -99,7 +99,7 @@ func (h *GuildsHanlder) HandleUpdateAccessPolicy(c *fiber.Ctx, req wire.UpdateAc
 				return handlers.BadRequest("too_many_permissions", "Only one permission can give access.")
 			}
 			if !slices.Contains(model.GrantablePermissions, discord.Permissions(key.TargetID)) {
-				return handlers.BadRequest("invalid_permission", "Access can only be given by the Manage Webhooks, Manage Messages, or Manage Server permission.")
+				return handlers.BadRequest("invalid_permission", "Access can only be given by the Manage Webhooks, Manage Messages, Manage Server, or Administrator permission.")
 			}
 		case model.AccessGrantTypeRole:
 			memberGrants++
@@ -136,6 +136,9 @@ func (h *GuildsHanlder) HandleUpdateAccessPolicy(c *fiber.Ctx, req wire.UpdateAc
 		grants = append(grants, grant)
 	}
 
+	if permissionGrants == 0 {
+		return handlers.BadRequest("missing_permission", "Pick which permission gives access.")
+	}
 	if memberGrants > wire.MaxRoleAndUserAccessGrants {
 		return handlers.BadRequest("too_many_grants", fmt.Sprintf("You can give access to up to %d roles and users.", wire.MaxRoleAndUserAccessGrants))
 	}

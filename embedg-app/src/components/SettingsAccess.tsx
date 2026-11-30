@@ -15,8 +15,8 @@ import { permissionFlags } from "./PermissionsSelect";
 import { RoleSelect } from "./RoleSelect";
 import SegmentedControl from "./SegmentedControl";
 
-// Administrator stands for no permission grant, as administrators always have access.
-const ADMINISTRATOR = "administrator";
+// Administrators always have access, so this grant gives it to nobody else.
+const ADMINISTRATOR = permissionFlags.ADMINISTRATOR.toString();
 
 const PERMISSIONS = [
   {
@@ -89,9 +89,7 @@ export default function SettingsAccess() {
   function setPermission(value: string) {
     if (!canEdit) return;
     setGrants((prev) => [
-      ...(value === ADMINISTRATOR
-        ? []
-        : [{ type: "permission", target_id: value }]),
+      { type: "permission", target_id: value },
       ...prev.filter((g) => g.type !== "permission"),
     ]);
   }
@@ -296,7 +294,7 @@ export default function SettingsAccess() {
 
       {canEdit ? (
         <div className="flex items-center justify-end gap-3">
-          {grants.length === 0 && (
+          {permission === ADMINISTRATOR && memberGrants.length === 0 && (
             <div className="text-mist-400 text-sm">
               Only the server owner and administrators will have access.
             </div>
