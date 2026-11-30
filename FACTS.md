@@ -66,18 +66,18 @@ Free plan:
 Paid plans:
 - Premium: $4.99 a month per server. 100 saved messages, 5 versions each. 10 actions per component. 25 scheduled messages, all of them can be recurring. 10 forms. 100 AI prompts a month. Custom bot. 25 custom commands. Images up to 8 MB.
 - Ultimate: $9.99 a month per server. Everything in Premium. 500 saved messages, 50 versions each. 15 actions per component. 100 scheduled messages, all of them can be recurring. 25 forms. 250 AI prompts a month. 50 custom commands. Images up to 8 MB.
-- Premium Lifetime $99.99 and Ultimate Lifetime $199.99, paid once. Discord's store shows them in the buyer's local currency, like €99.99 in Europe, but the prices are set in dollars. You buy one and activate it on a server from /premium in the app. It can't be moved to another server after that.
-- One-time removal of the embed link line: $2.99, paid once. Live in the store, price checked in the Developer Portal on 2026-11-30. It belongs to your Discord account, not a server, and only removes the "Link preview from message.style" line from Embed Links you create. message.style/premium/embed-links opens its store page in Discord. Its name in the store: Remove Link Attribution.
+- Premium Lifetime $99.99 and Ultimate Lifetime $199.99, paid once. Discord's store shows them in the buyer's local currency, like €99.99 in Europe, but the prices are set in dollars. On the website the server is picked at checkout. Bought in Discord's store, it's activated on a server from /premium in the app. It can't be moved to another server after that.
+- One-time removal of the embed link line: $2.99, paid once. Live in the store, price checked in the Developer Portal on 2026-11-30. It belongs to your Discord account, not a server, and only removes the "Link preview from message.style" line from Embed Links you create. message.style/premium/embed-links opens its store page in Discord. Its name in the store: Remove Link Attribution. It isn't sold on the website yet, the Embed Links page has no checkout button for it.
 - Don't mention plans that aren't for sale.
 - A plan belongs to one server, not to your account. The one-time removal of the embed link line is the exception.
-- Prices are set in Discord's store, not in the config, read from the Developer Portal on 2026-11-30. The store lists the plans as Premium Server, Ultimate Server, Premium Server Lifetime, and Ultimate Server Lifetime.
-- Payment runs through Discord's app subscriptions. message.style/premium opens the Embed Generator store page in Discord.
-- Checkout on the website through Paddle is being set up and isn't live yet. Paddle will be the main way to buy and Discord's store stays as a second option, so copy has to work for both. Website prices are in dollars, lifetime included. Paddle is the Merchant of Record for website orders, which the terms and refund policy say.
+- Prices are set in Discord's store and in Paddle, not in the config, read from the Developer Portal on 2026-11-30. Both are in dollars and must stay the same, because Discord's developer policy doesn't allow a lower price elsewhere. The store lists the plans as Premium Server, Ultimate Server, Premium Server Lifetime, and Ultimate Server Lifetime.
+- Two ways to buy. The main one is the Premium page in the app (message.style/app/premium), where Paddle takes the payment with a card or PayPal. Paddle is the Merchant of Record for these orders, which the terms and refund policy say. The second is Discord's store, through Discord's app subscriptions. message.style/premium opens the Embed Generator store page in Discord. Copy has to work for both.
+- On the website, Paddle shows each visitor the price in their currency with their country's tax, like €5.45 a month for Premium in Germany. Quote the dollar price in copy, and don't promise a price in another currency.
 Trial, refunds, cancellation:
 - No trial. The free plan has no time limit and needs no payment details.
 - Bought on the website: refund on request within 24 hours of the first payment of a subscription or of a lifetime purchase, and within 3 days of a monthly renewal. Each request is decided by hand and needs a short reason. Same model as Xenon, which Paddle approved. Paddle publishes no minimum window. Refunds and all other payment questions go to contact@message.style. Don't point people to paddle.net. The rules are on message.style/refund.
 - Bought in Discord's store: Discord handles refunds under its own rules, because it takes the payment. Point people to Discord support.
-- Cancel any time. A website subscription is canceled on the website. A Discord subscription is managed in Discord, and "Manage Subscription" on /premium leads there.
+- Cancel any time. A website subscription is canceled, kept after a cancel, switched between Premium and Ultimate, or given a new card on the Premium page in the app, only by the person who bought it. Switching takes effect right away. Moving up charges the difference for the rest of the month, and moving down leaves credit for later payments. A Discord subscription is managed in Discord, and "Manage Subscription" on /premium in the app leads there.
 
 Stats (number | what it counts | source | date checked):
 - 289,000 | servers the bot is in | guild_count in Discord's app directory | 2026-11-02
@@ -98,6 +98,7 @@ Exact names of commands, settings, and pages users see:
 - Send modes: Webhook and Channel.
 - App pages: Message Editor, Saved Messages, Scheduled Messages, Forms, Commands, Utility Tools (Colored Text Generator, Timestamp Generator, Embed Links, Snowflake Decoder, Webhook Info), Premium, Server Settings (the custom bot), App Settings (in the account menu, saved in the browser). The editor is at message.style/app/editor.
 - Plans: Free, Premium, and Ultimate.
+- Buttons on the Premium page: Get Premium, Get Ultimate, Upgrade to Ultimate, Pay once instead, Buy in Discord, Change payment method, Cancel subscription, Keep my subscription, Switch to Premium.
 - Links: message.style/premium, /invite, /discord (support server), /source (GitHub), status.message.style.
 - Discord permissions by Discord's names, like Manage Webhooks, which /embed needs.
 

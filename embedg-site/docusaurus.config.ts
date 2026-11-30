@@ -197,7 +197,7 @@ const config: Config = {
             title: "Product",
             items: [
               { label: "Open App", href: "https://message.style/app/editor" },
-              { label: "Premium", href: "https://message.style/premium" },
+              { label: "Premium", href: "https://message.style/app/premium" },
               { label: "Documentation", to: "/docs" },
               { label: "Blog", to: "/blog" },
               { label: "Changelog", to: "/changelog" },
