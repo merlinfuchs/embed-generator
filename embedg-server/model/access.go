@@ -37,9 +37,9 @@ const (
 	AccessGrantTypeUser       AccessGrantType = "user"
 )
 
-// GrantablePermissions are the permissions a permission grant can be for. Anything below Manage
-// Webhooks would hand the dashboard to regular members. Administrator isn't one, administrators
-// always have access.
+// GrantablePermissions are the permissions a permission grant can be for. A guild has at most one
+// permission grant. Anything below Manage Webhooks would hand the dashboard to regular members.
+// Administrator isn't one, administrators always have access.
 var GrantablePermissions = []discord.Permissions{
 	discord.PermissionManageWebhooks,
 	discord.PermissionManageMessages,

@@ -89,6 +89,7 @@ func (h *GuildsHanlder) HandleUpdateAccessPolicy(c *fiber.Ctx, req wire.UpdateAc
 	grants := make([]model.AccessGrant, 0, len(req.Grants))
 	seen := make(map[grantKey]bool, len(req.Grants))
 	memberGrants := 0
+	permissionGrants := 0
 
 	for _, r := range req.Grants {
 		key := grantKey{model.AccessGrantType(r.Type), r.TargetID}
@@ -101,6 +102,10 @@ func (h *GuildsHanlder) HandleUpdateAccessPolicy(c *fiber.Ctx, req wire.UpdateAc
 
 		switch key.Type {
 		case model.AccessGrantTypePermission:
+			permissionGrants++
+			if permissionGrants > 1 {
+				return handlers.BadRequest("too_many_permissions", "Only one permission can give access.")
+			}
 			if !slices.Contains(model.GrantablePermissions, discord.Permissions(key.TargetID)) {
 				return handlers.BadRequest("invalid_permission", "Access can only be given by the Manage Webhooks, Manage Messages, or Manage Server permission.")
 			}

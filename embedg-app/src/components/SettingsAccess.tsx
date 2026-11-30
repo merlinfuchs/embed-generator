@@ -6,16 +6,20 @@ import type { AccessGrantRequestWire, AccessGrantWire } from "../api/wire";
 import { useSendSettingsStore } from "../state/sendSettings";
 import { colorIntToHex } from "../util/discord";
 import { useToasts } from "../util/toasts";
-import CheckBox from "./CheckBox";
 import { RoleSelect } from "./RoleSelect";
+import SegmentedControl from "./SegmentedControl";
 
 // Must match model.MaxRoleAndUserAccessGrants on the server.
 const MAX_ROLE_AND_USER_GRANTS = 5;
 
+// Administrator stands for no permission grant, as administrators always have access.
+const ADMINISTRATOR = "administrator";
+
 const PERMISSIONS = [
-  { bit: "536870912", name: "Manage Webhooks" },
-  { bit: "8192", name: "Manage Messages" },
-  { bit: "32", name: "Manage Server" },
+  { value: "536870912", label: "Manage Webhooks" },
+  { value: "8192", label: "Manage Messages" },
+  { value: "32", label: "Manage Server" },
+  { value: ADMINISTRATOR, label: "Administrator" },
 ];
 
 type Grant = Pick<AccessGrantWire, "type" | "target_id"> &
@@ -65,6 +69,19 @@ export default function SettingsAccess() {
     setGrants((prev) =>
       on ? [...prev, grant] : prev.filter((g) => !sameGrant(g, grant)),
     );
+  }
+
+  const permission =
+    grants.find((g) => g.type === "permission")?.target_id ?? ADMINISTRATOR;
+
+  function setPermission(value: string) {
+    if (!canEdit) return;
+    setGrants((prev) => [
+      ...(value === ADMINISTRATOR
+        ? []
+        : [{ type: "permission", target_id: value }]),
+      ...prev.filter((g) => g.type !== "permission"),
+    ]);
   }
 
   function addRole() {
@@ -174,24 +191,15 @@ export default function SettingsAccess() {
       <div className="mb-10">
         <div className="font-medium text-mist-300 mb-1">By permission</div>
         <div className="text-mist-400 font-light text-sm mb-5">
-          Members with one of these permissions get access. They can send in the
-          channels where they have that permission.
+          Members with this permission get access. They can send in the channels
+          where they have it. Pick Administrator to only give access to
+          administrators and the roles and members below.
         </div>
-        <div className="space-y-4">
-          {PERMISSIONS.map((p) => {
-            const grant = { type: "permission", target_id: p.bit };
-            return (
-              <div key={p.bit} className="flex items-center">
-                <CheckBox
-                  checked={hasGrant(grant)}
-                  onChange={(on) => canEdit && toggleGrant(grant, on)}
-                  label={p.name}
-                />
-                <div className="text-white ml-3">{p.name}</div>
-              </div>
-            );
-          })}
-        </div>
+        <SegmentedControl
+          options={PERMISSIONS}
+          value={permission}
+          onChange={setPermission}
+        />
       </div>
 
       <div className="mb-10">

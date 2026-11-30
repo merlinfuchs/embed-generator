@@ -40,7 +40,7 @@ Features (feature | what it means for the user | free or paid):
 - AI assistant | describe the message and it builds it in the editor | 5 prompts a month free, more on paid plans
 - Custom bot | replies to buttons and custom commands use your bot's name and avatar | paid
 - Custom commands | slash commands for your members that reply with your messages | paid
-- Server access settings: pick who can use Embed Generator for a server by permission (Manage Webhooks, Manage Messages, Manage Server) or for up to 5 roles and members. Owner and administrators always have access and are the only ones who can change it. Default is Manage Webhooks | give the dashboard to a staff role without handing out Manage Webhooks, or lock it down to admins | free
+- Server access settings: pick who can use Embed Generator for a server by one permission (Manage Webhooks, Manage Messages, Manage Server, or Administrator only) and for up to 5 roles and members. Owner and administrators always have access and are the only ones who can change it. Default is Manage Webhooks | give the dashboard to a staff role without handing out Manage Webhooks, or lock it down to admins | free
 - Restore and edit sent messages | fix a typo in a message that's already posted | free
 - Polls | a question with up to 10 answers that members vote on, shown below the embeds | free
 - Import Discohook JSON, backups, and ?data= links | bring existing messages over without rebuilding them | free

@@ -52,9 +52,9 @@ type UpdateAccessPolicyRequestWire struct {
 
 func (r UpdateAccessPolicyRequestWire) Validate() error {
 	return validation.ValidateStruct(&r,
-		// The four grantable permissions plus the role and user grant limit, the handler checks
-		// each limit on its own.
-		validation.Field(&r.Grants, validation.Length(0, 20)),
+		// One permission plus the role and user grant limit, the handler checks each limit on
+		// its own.
+		validation.Field(&r.Grants, validation.Length(0, 6)),
 	)
 }
 

@@ -13,7 +13,7 @@ You can change that in the **Access** section of the [Server Settings](https://m
 
 The server owner and administrators always have access. On top of them you can give access in two ways.
 
-**By permission.** Tick Manage Webhooks, Manage Messages, or Manage Server. Members with one of them get access and can send in the channels where they have that permission. Untick all three if only administrators and the roles and members below should have access.
+**By permission.** Pick Manage Webhooks, Manage Messages, or Manage Server. Members with that permission get access and can send in the channels where they have it. Pick Administrator if only administrators and the roles and members below should have access.
 
 **Roles and members.** Add up to 5 roles and members. They get access whatever their permissions. They can send in the channels where they can view and send messages, so access doesn't let anyone post in a channel they couldn't post in on Discord.
 

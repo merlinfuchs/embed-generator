@@ -13,7 +13,7 @@ export default function SegmentedControl<T extends string>({
   onChange,
 }: Props<T>) {
   return (
-    <div className="flex bg-ink-900 p-1 rounded-lg text-white w-fit">
+    <div className="flex flex-wrap bg-ink-900 p-1 rounded-lg text-white w-fit">
       {options.map((o) => (
         <button
           key={o.value}
