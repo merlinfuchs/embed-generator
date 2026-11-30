@@ -69,6 +69,10 @@ func post[T any](ctx context.Context, c *Client, path string, body any) (*respon
 	return do[T](ctx, c, http.MethodPost, path, nil, body)
 }
 
+func patch[T any](ctx context.Context, c *Client, path string, body any) (*response[T], error) {
+	return do[T](ctx, c, http.MethodPatch, path, nil, body)
+}
+
 func do[T any](ctx context.Context, c *Client, method string, path string, query url.Values, body any) (*response[T], error) {
 	u := c.baseURL + path
 	if len(query) > 0 {
@@ -175,6 +179,82 @@ type CreateTransactionRequest struct {
 // api, which is what the webhooks trust.
 func (c *Client) CreateTransaction(ctx context.Context, req CreateTransactionRequest) (*Transaction, error) {
 	res, err := post[Transaction](ctx, c, "/transactions", req)
+	if err != nil {
+		return nil, err
+	}
+	return &res.Data, nil
+}
+
+const (
+	// ProrationProratedImmediately bills or credits the difference of a plan change right away.
+	ProrationProratedImmediately = "prorated_immediately"
+
+	CancelNextBillingPeriod = "next_billing_period"
+)
+
+type UpdateSubscriptionRequest struct {
+	Items                []TransactionItem `json:"items"`
+	ProrationBillingMode string            `json:"proration_billing_mode"`
+}
+
+type Amount struct {
+	// Amount is in the lowest denomination of the currency, like cents, as a string.
+	Amount       string `json:"amount"`
+	CurrencyCode string `json:"currency_code"`
+}
+
+type SubscriptionPreview struct {
+	UpdateSummary *struct {
+		Result struct {
+			// Action is "charge" or "credit".
+			Action string `json:"action"`
+			Amount
+		} `json:"result"`
+	} `json:"update_summary"`
+}
+
+func (c *Client) UpdateSubscription(ctx context.Context, id string, req UpdateSubscriptionRequest) (*Subscription, error) {
+	res, err := patch[Subscription](ctx, c, "/subscriptions/"+url.PathEscape(id), req)
+	if err != nil {
+		return nil, err
+	}
+	return &res.Data, nil
+}
+
+func (c *Client) PreviewSubscriptionUpdate(ctx context.Context, id string, req UpdateSubscriptionRequest) (*SubscriptionPreview, error) {
+	res, err := patch[SubscriptionPreview](ctx, c, "/subscriptions/"+url.PathEscape(id)+"/preview", req)
+	if err != nil {
+		return nil, err
+	}
+	return &res.Data, nil
+}
+
+// CancelSubscription schedules the subscription to end with its billing period.
+func (c *Client) CancelSubscription(ctx context.Context, id string) (*Subscription, error) {
+	res, err := post[Subscription](ctx, c, "/subscriptions/"+url.PathEscape(id)+"/cancel", map[string]string{
+		"effective_from": CancelNextBillingPeriod,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &res.Data, nil
+}
+
+// RemoveScheduledChange keeps a subscription that was going to be canceled.
+func (c *Client) RemoveScheduledChange(ctx context.Context, id string) (*Subscription, error) {
+	res, err := patch[Subscription](ctx, c, "/subscriptions/"+url.PathEscape(id), map[string]any{
+		"scheduled_change": nil,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &res.Data, nil
+}
+
+// GetUpdatePaymentMethodTransaction returns a transaction that Paddle.js opens to change the card
+// of a subscription. For a past-due subscription it's the payment that failed.
+func (c *Client) GetUpdatePaymentMethodTransaction(ctx context.Context, id string) (*Transaction, error) {
+	res, err := get[Transaction](ctx, c, "/subscriptions/"+url.PathEscape(id)+"/update-payment-method-transaction", nil)
 	if err != nil {
 		return nil, err
 	}

@@ -18,6 +18,11 @@ const reconcileInterval = 6 * time.Hour
 
 type Paddle interface {
 	CreateTransaction(ctx context.Context, req paddle.CreateTransactionRequest) (*paddle.Transaction, error)
+	UpdateSubscription(ctx context.Context, id string, req paddle.UpdateSubscriptionRequest) (*paddle.Subscription, error)
+	PreviewSubscriptionUpdate(ctx context.Context, id string, req paddle.UpdateSubscriptionRequest) (*paddle.SubscriptionPreview, error)
+	CancelSubscription(ctx context.Context, id string) (*paddle.Subscription, error)
+	RemoveScheduledChange(ctx context.Context, id string) (*paddle.Subscription, error)
+	GetUpdatePaymentMethodTransaction(ctx context.Context, id string) (*paddle.Transaction, error)
 	ListTransactionsForSubscription(ctx context.Context, subscriptionID string) ([]paddle.Transaction, error)
 	ListSubscriptions(ctx context.Context, fn func([]paddle.Subscription) error) error
 }

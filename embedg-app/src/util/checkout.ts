@@ -7,7 +7,10 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useCreateCheckoutMutation } from "../api/mutations";
-import { useCheckoutConfigQuery } from "../api/queries";
+import {
+  useCheckoutConfigQuery,
+  usePremiumSubscriptionsQuery,
+} from "../api/queries";
 import { useToasts } from "./toasts";
 
 // Paddle.js only takes one event callback, set when it's initialized, so it's shared by every
@@ -135,6 +138,16 @@ export function useCheckout() {
     return () => clearInterval(interval);
   }, [waiting, queryClient, createToast]);
 
+  /** Opens a transaction the server created, like the one for changing a card. */
+  function open(id: string) {
+    if (!paddle) return;
+    transactionId.current = id;
+    paddle.Checkout.open({
+      transactionId: id,
+      settings: { displayMode: "overlay", theme: "dark" },
+    });
+  }
+
   function buy(priceId: string, guildId: string | null) {
     if (!paddle) return;
 
@@ -151,11 +164,7 @@ export function useCheckout() {
             return;
           }
 
-          transactionId.current = res.data.transaction_id;
-          paddle.Checkout.open({
-            transactionId: res.data.transaction_id,
-            settings: { displayMode: "overlay", theme: "dark" },
-          });
+          open(res.data.transaction_id);
         },
       },
     );
@@ -163,8 +172,34 @@ export function useCheckout() {
 
   return {
     available: !!paddle,
+    paddle,
     buy,
+    open,
     pending: mutation.isPending,
     waiting,
   };
+}
+
+/**
+ * The subscription the user bought on the website for the server and that hasn't ended, or null.
+ * Someone else's subscription for the same server isn't in the list.
+ */
+export function useGuildSubscription(guildId: string | null) {
+  const { data } = usePremiumSubscriptionsQuery();
+  if (!guildId || !data?.success) return null;
+
+  return (
+    data.data.find((s) => s.guild_id === guildId && s.status !== "canceled") ??
+    null
+  );
+}
+
+/** Formats an amount in the lowest denomination of the currency, like cents, as money. */
+export function formatMinorAmount(amount: string, currency: string) {
+  const format = new Intl.NumberFormat(undefined, {
+    style: "currency",
+    currency,
+  });
+  const digits = format.resolvedOptions().maximumFractionDigits ?? 2;
+  return format.format(Math.abs(Number(amount)) / 10 ** digits);
 }

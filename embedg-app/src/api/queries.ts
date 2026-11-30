@@ -11,6 +11,7 @@ import type {
   ListGuildsResponseWire,
   ListPremiumEntitlementsResponseWire,
   ListPremiumPlansResponseWire,
+  ListPremiumSubscriptionsResponseWire,
   ListRolesResponseWire,
   SavedMessageListResponseWire,
   SavedMessageVersionGetResponseWire,
@@ -275,6 +276,16 @@ export function useCheckoutConfigQuery() {
       ),
     // It only changes with the config.
     staleTime: Number.POSITIVE_INFINITY,
+  });
+}
+
+export function usePremiumSubscriptionsQuery() {
+  return useQuery<ListPremiumSubscriptionsResponseWire>({
+    queryKey: ["premium", "subscriptions"],
+    queryFn: () =>
+      fetch(`/api/premium/subscriptions`).then((res) =>
+        handleApiResponse(res.json()),
+      ),
   });
 }
 

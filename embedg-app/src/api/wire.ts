@@ -566,6 +566,47 @@ export interface ConsumeEntitlementRequestWire {
 }
 export type ConsumeEntitlementResponseWire = APIResponse<{
   }>;
+/**
+ * PremiumSubscriptionWire is a subscription the user bought on the website.
+ */
+export interface PremiumSubscriptionWire {
+  id: string;
+  guild_id: string;
+  /**
+   * Plan is the name of the plan, like Premium.
+   */
+  plan: string;
+  price_id: string;
+  /**
+   * Status is active, past_due, paused or canceled.
+   */
+  status: string;
+  current_period_ends_at: null | string /* RFC3339 */;
+  /**
+   * CanceledAt is when a canceled subscription ends or ended. It's set as soon as the cancel is
+   * scheduled.
+   */
+  canceled_at: null | string /* RFC3339 */;
+}
+export type ListPremiumSubscriptionsResponseWire = APIResponse<PremiumSubscriptionWire[]>;
+export interface SubscriptionChangePlanRequestWire {
+  price_id: string;
+}
+export interface SubscriptionChangePlanPreviewWire {
+  /**
+   * Action is "charge" when the change costs something now, or "credit" when it leaves a credit
+   * that pays for later renewals.
+   */
+  action: string;
+  /**
+   * Amount is in the lowest denomination of the currency, like cents.
+   */
+  amount: string;
+  currency_code: string;
+}
+export type SubscriptionChangePlanPreviewResponseWire = APIResponse<SubscriptionChangePlanPreviewWire>;
+export type SubscriptionActionResponseWire = APIResponse<{
+  }>;
 
 //////////
 // source: scheduled_message.go
