@@ -134,6 +134,20 @@ type GuildAccessPolicy struct {
 	UpdatedAt pgtype.Timestamp
 }
 
+type GuildWebhook struct {
+	ID            int64
+	GuildID       int64
+	ChannelID     int64
+	Type          int16
+	Name          string
+	Avatar        pgtype.Text
+	ApplicationID pgtype.Int8
+	CreatorID     pgtype.Int8
+	CreatedAt     pgtype.Timestamp
+	UpdatedAt     pgtype.Timestamp
+	DeletedAt     pgtype.Timestamp
+}
+
 type Image struct {
 	ID              string
 	UserID          string
