@@ -9,6 +9,8 @@ To send to a channel through the bot, both you and the Embed Generator bot need 
 
 The server owner always has every permission, so for them it's always the bot.
 
+A server can also change who has access, for example to give it to a role instead. Then a role or member with access needs **View Channel** and **Send Messages** in the channel instead. See [Server Access](./server-access.md).
+
 ## Why it can be missing even though the role has it
 
 Giving a role Manage Webhooks under **Server Settings > Roles** isn't always enough. Each channel and category has its own permission settings that can take a permission away from a role, and those win over the server settings.

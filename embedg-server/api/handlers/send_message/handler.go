@@ -61,7 +61,7 @@ func New(
 func (h *SendMessageHandler) HandleSendMessageToChannel(c *fiber.Ctx, req wire.MessageSendToChannelRequestWire) error {
 	session := c.Locals("session").(*session.Session)
 
-	channel, err := h.accessManager.CheckChannelAccessForRequestInGuild(c, req.ChannelID, req.GuildID)
+	channel, err := h.accessManager.CheckChannelAccessForRequestInGuild(c, req.ChannelID, req.GuildID, model.CapabilitySendMessages)
 	if err != nil {
 		return err
 	}

@@ -359,6 +359,7 @@ func (m *WebhookManager) fetchOrCreateWebhook(ctx context.Context, channel disco
 	if err != nil {
 		return nil, fmt.Errorf("Failed to list webhooks: %w", err)
 	}
+	m.observe(channel, webhooks)
 
 	for _, webhook := range webhooks {
 		incomingWebhook, ok := webhook.(discord.IncomingWebhook)
@@ -388,7 +389,7 @@ func (m *WebhookManager) fetchOrCreateWebhook(ctx context.Context, channel disco
 
 func (m *WebhookManager) fetchWebhook(ctx context.Context, channel discord.GuildChannel, webhookID common.ID) (*discord.IncomingWebhook, error) {
 	// First try to get the webhook with the default rest client
-	webhook, err := m.getWebhookForChannelWithRestClient(ctx, channel.ID(), webhookID, m.rest)
+	webhook, err := m.getWebhookForChannelWithRestClient(ctx, channel, webhookID, m.rest)
 	if err != nil {
 		return nil, fmt.Errorf("Failed to get webhook: %w", err)
 	}
@@ -406,7 +407,7 @@ func (m *WebhookManager) fetchWebhook(ctx context.Context, channel discord.Guild
 		}
 
 		if customBot != nil {
-			webhook, err := m.getWebhookForChannelWithRestClient(ctx, channel.ID(), webhookID, restClient)
+			webhook, err := m.getWebhookForChannelWithRestClient(ctx, channel, webhookID, restClient)
 			if err != nil {
 				return nil, fmt.Errorf("Failed to get webhook: %w", err)
 			}
@@ -422,11 +423,12 @@ func (m *WebhookManager) fetchWebhook(ctx context.Context, channel discord.Guild
 	return nil, notEditable("No webhook found that matches the given ID.")
 }
 
-func (m *WebhookManager) getWebhookForChannelWithRestClient(ctx context.Context, channelID common.ID, webhookID common.ID, restClient rest.Rest) (*discord.IncomingWebhook, error) {
-	webhooks, err := restClient.GetWebhooks(channelID, rest.WithCtx(ctx))
+func (m *WebhookManager) getWebhookForChannelWithRestClient(ctx context.Context, channel discord.GuildChannel, webhookID common.ID, restClient rest.Rest) (*discord.IncomingWebhook, error) {
+	webhooks, err := restClient.GetWebhooks(channel.ID(), rest.WithCtx(ctx))
 	if err != nil {
 		return nil, fmt.Errorf("Failed to list webhooks: %w", err)
 	}
+	m.observe(channel, webhooks)
 
 	var webhook *discord.IncomingWebhook
 
