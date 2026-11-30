@@ -103,13 +103,6 @@ func (c *Client) syncWebhooks(ctx context.Context, webhooks []model.GuildWebhook
 	return tx.Commit(ctx)
 }
 
-func (c *Client) MarkChannelWebhooksDeleted(ctx context.Context, channelID common.ID, now time.Time) error {
-	return c.Q.MarkChannelGuildWebhooksDeleted(ctx, pgmodel.MarkChannelGuildWebhooksDeletedParams{
-		ChannelID: int64(channelID),
-		DeletedAt: pgtype.Timestamp{Time: now, Valid: true},
-	})
-}
-
 func (c *Client) DeleteGuildWebhooksDeletedBefore(ctx context.Context, before time.Time) (int64, error) {
 	return c.Q.DeleteGuildWebhooksDeletedBefore(ctx, pgtype.Timestamp{Time: before, Valid: true})
 }

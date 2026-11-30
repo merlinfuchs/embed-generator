@@ -20,8 +20,6 @@ type GuildWebhook struct {
 	ApplicationID common.NullID
 	CreatorID     common.NullID
 	CreatedAt     time.Time
-	UpdatedAt     time.Time
-	DeletedAt     null.Time
 }
 
 // GuildWebhookFromDiscord takes what's worth keeping from a webhook Discord returned. Tokens are

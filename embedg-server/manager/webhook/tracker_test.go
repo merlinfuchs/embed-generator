@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jellydator/ttlcache/v3"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 )
 
@@ -22,23 +23,23 @@ func TestTrackerDebounce(t *testing.T) {
 	}
 
 	due := tracker.takeDue(now.Add(trackerDebounce), 10)
-	if len(due) != 1 || len(due[1].channels) != 2 {
+	if len(due) != 1 || due[0].guildID != 1 || len(due[0].channels) != 2 {
 		t.Fatalf("takeDue() after the first wait = %v, want guild 1 with channels 10 and 11", due)
 	}
 
 	due = tracker.takeDue(now.Add(time.Minute), 10)
-	if _, ok := due[2]; len(due) != 1 || !ok {
+	if len(due) != 1 || due[0].guildID != 2 {
 		t.Fatalf("takeDue() later = %v, want guild 2", due)
 	}
 
 	// A fetched guild can be scheduled again.
 	tracker.schedule(1, 10, now.Add(time.Minute))
-	if len(tracker.pending) != 1 {
+	if len(tracker.pending) != 1 || len(tracker.queue) != 1 {
 		t.Fatalf("pending = %v, want guild 1 again", tracker.pending)
 	}
 }
 
-func TestTrackerTakeDueLimit(t *testing.T) {
+func TestTrackerTakeDueBudget(t *testing.T) {
 	tracker := NewWebhookTracker(nil, nil, common.Shards{})
 	now := time.Now()
 	for i := range 25 {
@@ -46,11 +47,44 @@ func TestTrackerTakeDueLimit(t *testing.T) {
 	}
 
 	later := now.Add(trackerDebounce)
-	if due := tracker.takeDue(later, trackerFetchesPerTick); len(due) != trackerFetchesPerTick {
-		t.Fatalf("takeDue() = %d guilds, want %d", len(due), trackerFetchesPerTick)
+	if due := tracker.takeDue(later, trackerRequestsPerTick); len(due) != trackerRequestsPerTick {
+		t.Fatalf("takeDue() = %d guilds, want %d", len(due), trackerRequestsPerTick)
 	}
-	if len(tracker.pending) != 25-trackerFetchesPerTick {
-		t.Fatalf("pending = %d guilds, want %d", len(tracker.pending), 25-trackerFetchesPerTick)
+	if len(tracker.pending) != 25-trackerRequestsPerTick {
+		t.Fatalf("pending = %d guilds, want %d", len(tracker.pending), 25-trackerRequestsPerTick)
+	}
+}
+
+func TestTrackerTakeDueChannelCost(t *testing.T) {
+	tracker := NewWebhookTracker(nil, nil, common.Shards{})
+	now := time.Now()
+
+	// Guild 1 can't be listed as a whole, so its 3 channels cost 3 requests.
+	tracker.noGuildAccess.Set(1, struct{}{}, ttlcache.DefaultTTL)
+	for _, channelID := range []common.ID{10, 11, 12} {
+		tracker.schedule(1, channelID, now)
+	}
+	tracker.schedule(2, 20, now)
+	tracker.schedule(3, 30, now)
+
+	due := tracker.takeDue(now.Add(trackerDebounce), 4)
+	if len(due) != 2 || due[0].guildID != 1 || due[1].guildID != 2 {
+		t.Fatalf("takeDue() = %v, want guilds 1 and 2", due)
+	}
+
+	// A guild over the whole budget still goes out on its own.
+	tracker.noGuildAccess.Set(4, struct{}{}, ttlcache.DefaultTTL)
+	for _, channelID := range []common.ID{40, 41, 42} {
+		tracker.schedule(4, channelID, now)
+	}
+	tracker.takeDue(now.Add(trackerDebounce), 10)
+	tracker.schedule(4, 40, now)
+	tracker.schedule(4, 41, now)
+	if due := tracker.takeDue(now.Add(trackerDebounce), 1); len(due) != 1 || due[0].guildID != 4 {
+		t.Fatalf("takeDue() over budget = %v, want guild 4", due)
+	}
+	if len(tracker.pending) != 0 || tracker.queue != nil {
+		t.Fatalf("pending = %v, queue = %v, want both empty", tracker.pending, tracker.queue)
 	}
 }
 
@@ -64,7 +98,7 @@ func TestTrackerDropsPastMaxPending(t *testing.T) {
 	if len(tracker.pending) != trackerMaxPending {
 		t.Fatalf("pending = %d guilds, want %d", len(tracker.pending), trackerMaxPending)
 	}
-	if _, dropped := tracker.takeObserved(); dropped != 3 {
+	if dropped := tracker.takeDropped(); dropped != 3 {
 		t.Fatalf("dropped = %d, want 3", dropped)
 	}
 }

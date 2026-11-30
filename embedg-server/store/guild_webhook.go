@@ -14,6 +14,5 @@ type GuildWebhookStore interface {
 	SyncGuildWebhooks(ctx context.Context, guildID common.ID, webhooks []model.GuildWebhook, now time.Time) error
 	// SyncChannelWebhooks is SyncGuildWebhooks for a single channel's list.
 	SyncChannelWebhooks(ctx context.Context, channelID common.ID, webhooks []model.GuildWebhook, now time.Time) error
-	MarkChannelWebhooksDeleted(ctx context.Context, channelID common.ID, now time.Time) error
 	DeleteGuildWebhooksDeletedBefore(ctx context.Context, before time.Time) (int64, error)
 }

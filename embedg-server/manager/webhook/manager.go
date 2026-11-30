@@ -25,7 +25,7 @@ type WebhookManager struct {
 	rest             rest.Rest
 	guildState       *guildstate.Provider
 	customBotManager *custom_bot.CustomBotManager
-	// tracker is told about every webhook list fetched for sending or editing. Nil in tests.
+	// tracker is told about every webhook list fetched for sending or editing.
 	tracker *WebhookTracker
 
 	singleFlight singleflight.Group
@@ -51,9 +51,7 @@ func NewWebhookManager(rest rest.Rest, guildState *guildstate.Provider, customBo
 func (m *WebhookManager) OnEvent(event bot.Event) {}
 
 func (m *WebhookManager) observe(channel discord.GuildChannel, webhooks []discord.Webhook) {
-	if m.tracker != nil {
-		m.tracker.Observe(channel.GuildID(), channel.ID(), webhooks)
-	}
+	m.tracker.Observe(channel.GuildID(), channel.ID(), webhooks)
 }
 
 // sendWebhookKey is per application, not just per channel: component interactions on a message go

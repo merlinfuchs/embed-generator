@@ -23,21 +23,6 @@ func (q *Queries) DeleteGuildWebhooksDeletedBefore(ctx context.Context, deletedA
 	return result.RowsAffected(), nil
 }
 
-const markChannelGuildWebhooksDeleted = `-- name: MarkChannelGuildWebhooksDeleted :exec
-UPDATE guild_webhooks SET deleted_at = $2, updated_at = $2
-WHERE channel_id = $1 AND deleted_at IS NULL
-`
-
-type MarkChannelGuildWebhooksDeletedParams struct {
-	ChannelID int64
-	DeletedAt pgtype.Timestamp
-}
-
-func (q *Queries) MarkChannelGuildWebhooksDeleted(ctx context.Context, arg MarkChannelGuildWebhooksDeletedParams) error {
-	_, err := q.db.Exec(ctx, markChannelGuildWebhooksDeleted, arg.ChannelID, arg.DeletedAt)
-	return err
-}
-
 const markMissingChannelWebhooksDeleted = `-- name: MarkMissingChannelWebhooksDeleted :exec
 UPDATE guild_webhooks SET deleted_at = $1, updated_at = $1
 WHERE channel_id = $2
