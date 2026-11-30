@@ -237,6 +237,8 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		InsecureCookies:  cfg.API.InsecureCookies,
 
 		PaddleWebhookSecret: cfg.Paddle.WebhookSecret,
+		PaddleEnvironment:   cfg.Paddle.Environment,
+		PaddleClientToken:   cfg.Paddle.ClientToken,
 	})
 
 	select {

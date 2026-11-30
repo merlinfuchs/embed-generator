@@ -463,10 +463,42 @@ export interface GetPremiumPlanFeaturesResponseDataWire {
   embed_link_attribution: boolean;
 }
 export type GetPremiumPlanFeaturesResponseWire = APIResponse<GetPremiumPlanFeaturesResponseDataWire>;
+export interface PremiumPlanWire extends GetPremiumPlanFeaturesResponseDataWire {
+  /**
+   * PaddlePriceID and PaddleLifetimePriceID buy the plan on the website, every month or once.
+   * They're empty when it's only sold in Discord's store.
+   */
+  paddle_price_id: string;
+  paddle_lifetime_price_id: string;
+}
 /**
  * ListPremiumPlansResponseWire has the plans that can be bought, from the cheapest to the most expensive.
  */
-export type ListPremiumPlansResponseWire = APIResponse<GetPremiumPlanFeaturesResponseDataWire[]>;
+export type ListPremiumPlansResponseWire = APIResponse<PremiumPlanWire[]>;
+/**
+ * CheckoutConfigWire is what Paddle.js needs to run in the app. Enabled is false when plans are
+ * only sold in Discord's store.
+ */
+export interface CheckoutConfigWire {
+  enabled: boolean;
+  environment: string;
+  client_token: string;
+}
+export type GetCheckoutConfigResponseWire = APIResponse<CheckoutConfigWire>;
+export interface CreateCheckoutRequestWire {
+  price_id: string;
+  /**
+   * GuildID is the server a plan for a server is bought for. Plans of the user leave it out.
+   */
+  guild_id: null | string;
+}
+export interface CreateCheckoutResponseDataWire {
+  /**
+   * TransactionID is opened with Paddle.Checkout.open({ transactionId }).
+   */
+  transaction_id: string;
+}
+export type CreateCheckoutResponseWire = APIResponse<CreateCheckoutResponseDataWire>;
 export interface PremiumEntitlementWire {
   id: string;
   sku_id: string;

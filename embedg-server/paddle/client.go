@@ -1,6 +1,7 @@
 package paddle
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -61,17 +62,37 @@ type response[T any] struct {
 }
 
 func get[T any](ctx context.Context, c *Client, path string, query url.Values) (*response[T], error) {
+	return do[T](ctx, c, http.MethodGet, path, query, nil)
+}
+
+func post[T any](ctx context.Context, c *Client, path string, body any) (*response[T], error) {
+	return do[T](ctx, c, http.MethodPost, path, nil, body)
+}
+
+func do[T any](ctx context.Context, c *Client, method string, path string, query url.Values, body any) (*response[T], error) {
 	u := c.baseURL + path
 	if len(query) > 0 {
 		u += "?" + query.Encode()
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	var reqBody io.Reader
+	if body != nil {
+		raw, err := json.Marshal(body)
+		if err != nil {
+			return nil, err
+		}
+		reqBody = bytes.NewReader(raw)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, method, u, reqBody)
 	if err != nil {
 		return nil, err
 	}
 	req.Header.Set("Authorization", "Bearer "+c.apiKey)
 	req.Header.Set("Paddle-Version", "1")
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
 
 	resp, err := c.http.Do(req)
 	if err != nil {
@@ -79,13 +100,13 @@ func get[T any](ctx context.Context, c *Client, path string, query url.Values) (
 	}
 	defer resp.Body.Close()
 
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 10<<20))
+	respBody, err := io.ReadAll(io.LimitReader(resp.Body, 10<<20))
 	if err != nil {
 		return nil, fmt.Errorf("failed to read paddle response: %w", err)
 	}
 
 	var res response[T]
-	if err := json.Unmarshal(body, &res); err != nil {
+	if err := json.Unmarshal(respBody, &res); err != nil {
 		if resp.StatusCode >= 300 {
 			return nil, &APIError{Status: resp.StatusCode}
 		}
@@ -136,4 +157,26 @@ func (c *Client) ListSubscriptions(ctx context.Context, fn func([]Subscription) 
 		}
 		query.Set("after", res.Data[len(res.Data)-1].ID)
 	}
+}
+
+type TransactionItem struct {
+	PriceID  string `json:"price_id"`
+	Quantity int    `json:"quantity"`
+}
+
+type CreateTransactionRequest struct {
+	Items []TransactionItem `json:"items"`
+	// CustomerID reuses the customer of an earlier purchase, so the checkout knows their email.
+	CustomerID string     `json:"customer_id,omitempty"`
+	CustomData CustomData `json:"custom_data"`
+}
+
+// CreateTransaction creates a transaction that Paddle.js can open a checkout for. Its origin is
+// api, which is what the webhooks trust.
+func (c *Client) CreateTransaction(ctx context.Context, req CreateTransactionRequest) (*Transaction, error) {
+	res, err := post[Transaction](ctx, c, "/transactions", req)
+	if err != nil {
+		return nil, err
+	}
+	return &res.Data, nil
 }

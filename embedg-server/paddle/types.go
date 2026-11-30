@@ -37,7 +37,7 @@ type Event struct {
 // CustomData is what the server attaches to the transactions it creates.
 type CustomData struct {
 	UserID  string `json:"user_id"`
-	GuildID string `json:"guild_id"`
+	GuildID string `json:"guild_id,omitempty"`
 }
 
 type Item struct {

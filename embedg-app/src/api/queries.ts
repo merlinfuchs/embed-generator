@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type {
   AssistantUsageResponseWire,
   CustomBotGetResponseWire,
+  GetCheckoutConfigResponseWire,
   GetPremiumPlanFeaturesResponseWire,
   ListChannelsResponseWire,
   CustomCommandsListResponseWire,
@@ -249,6 +250,18 @@ export function usePremiumPlansQuery() {
     queryFn: () =>
       fetch(`/api/premium/plans`).then((res) => handleApiResponse(res.json())),
     // They only change with the config.
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+}
+
+export function useCheckoutConfigQuery() {
+  return useQuery<GetCheckoutConfigResponseWire>({
+    queryKey: ["premium", "checkout"],
+    queryFn: () =>
+      fetch(`/api/premium/checkout`).then((res) =>
+        handleApiResponse(res.json()),
+      ),
+    // It only changes with the config.
     staleTime: Number.POSITIVE_INFINITY,
   });
 }

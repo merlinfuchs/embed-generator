@@ -109,11 +109,16 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 	app.Post("/api/restore-message/channel", sessionMiddleware.SessionRequired(), handlers.WithRequestBodyValidated(sendMessageHandler.HandleRestoreMessageFromChannel))
 	app.Post("/api/restore-message/webhook", handlers.WithRequestBodyValidated(sendMessageHandler.HandleRestoreMessageFromWebhook))
 
-	premiumHandler := premium_handler.New(env.EntitlementStore, env.Rest, env.AccessManager, env.PremiumManager, env.AppContext)
+	premiumHandler := premium_handler.New(env.EntitlementStore, env.Rest, env.AccessManager, env.PremiumManager, env.AppContext, env.BillingManager, premium_handler.CheckoutConfig{
+		PaddleEnvironment: config.PaddleEnvironment,
+		PaddleClientToken: config.PaddleClientToken,
+	})
 	app.Get("/api/premium/features", sessionMiddleware.SessionRequired(), premiumHandler.HandleGetFeatures)
 	app.Get("/api/premium/plans", premiumHandler.HandleListPlans)
 	app.Get("/api/premium/entitlements", sessionMiddleware.SessionRequired(), premiumHandler.HandleListEntitlements)
 	app.Post("/api/premium/entitlements/:entitlementID/consume", sessionMiddleware.SessionRequired(), handlers.WithRequestBodyValidated(premiumHandler.HandleConsumeEntitlement))
+	app.Get("/api/premium/checkout", premiumHandler.HandleGetCheckoutConfig)
+	app.Post("/api/premium/checkout", sessionMiddleware.SessionRequired(), handlers.WithRequestBodyValidated(premiumHandler.HandleCreateCheckout))
 
 	if env.BillingManager != nil {
 		paddleHandler := paddle_handler.New(config.PaddleWebhookSecret, env.BillingManager)

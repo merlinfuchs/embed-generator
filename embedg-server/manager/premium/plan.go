@@ -42,6 +42,23 @@ func (m *PremiumManager) GetPlanByPaddlePriceID(priceID string) *model.Plan {
 	return nil
 }
 
+// GetPaddlePrices returns the Paddle prices of the named plan, monthly and lifetime. Either is
+// empty when that version isn't sold through Paddle.
+func (m *PremiumManager) GetPaddlePrices(name string) (string, string) {
+	var monthly, lifetime string
+	for _, plan := range m.config.Plans {
+		if plan.Name != name || plan.PaddlePriceID == "" {
+			continue
+		}
+		if plan.Consumable {
+			lifetime = plan.PaddlePriceID
+		} else {
+			monthly = plan.PaddlePriceID
+		}
+	}
+	return monthly, lifetime
+}
+
 // GetPaidPlans returns the named plans that can be bought, once per name, in the order of the
 // config, which goes from the cheapest to the most expensive plan.
 func (m *PremiumManager) GetPaidPlans() []model.Plan {

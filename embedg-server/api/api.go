@@ -47,6 +47,8 @@ type APIConfig struct {
 
 	// PaddleWebhookSecret verifies Paddle's webhooks. They're only accepted with BillingManager set.
 	PaddleWebhookSecret string
+	PaddleEnvironment   string
+	PaddleClientToken   string
 }
 
 func Serve(ctx context.Context, env *Env, config APIConfig) {

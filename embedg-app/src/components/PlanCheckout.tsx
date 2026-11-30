@@ -1,0 +1,90 @@
+import { useState } from "react";
+import { useSendSettingsStore } from "../state/sendSettings";
+import { useCheckout, usePaddlePrices } from "../util/checkout";
+import { usePlan } from "../util/plans";
+import ConfirmModal from "./ConfirmModal";
+
+interface Props {
+  /** The name of the plan, like Premium. */
+  plan: string;
+  /** What the main button says, like "Get Premium". */
+  label: string;
+}
+
+const buttonClass =
+  "bg-amber-400 px-4 py-2.5 rounded-lg transition-colors hover:bg-amber-300 text-ink-900 font-semibold w-full text-center disabled:opacity-60 disabled:cursor-default";
+
+/**
+ * Buys the plan for the selected server on the website, with Discord's store as the other option.
+ * Without checkout on the website it links to Discord's store only.
+ */
+export default function PlanCheckout({ plan: planName, label }: Props) {
+  const plan = usePlan(planName);
+  const guildId = useSendSettingsStore((s) => s.guildId);
+  const { available, buy, pending, waiting } = useCheckout();
+  const [lifetimeModal, setLifetimeModal] = useState(false);
+
+  const monthly = plan?.paddle_price_id ?? "";
+  const lifetime = plan?.paddle_lifetime_price_id ?? "";
+  const prices = usePaddlePrices([monthly, lifetime]);
+
+  if (!available || !monthly || !guildId) {
+    return (
+      <a className={buttonClass} href="/premium" target="_blank" rel="noopener">
+        <div>{label}</div>
+      </a>
+    );
+  }
+
+  return (
+    <div className="w-full space-y-3">
+      <button
+        className={buttonClass}
+        disabled={pending || waiting}
+        onClick={() => buy(monthly, guildId)}
+      >
+        {waiting
+          ? `Adding ${planName} to this server…`
+          : prices[monthly]
+            ? `${label} for ${prices[monthly]} a month`
+            : label}
+      </button>
+      <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm text-mist-400">
+        <div>Cancel any time.</div>
+        <div className="flex flex-wrap gap-x-4 gap-y-1">
+          {lifetime && (
+            <button
+              className="underline hover:text-mist-100 disabled:no-underline"
+              disabled={pending || waiting}
+              onClick={() => setLifetimeModal(true)}
+            >
+              {prices[lifetime]
+                ? `Pay once instead: ${prices[lifetime]}`
+                : "Pay once instead"}
+            </button>
+          )}
+          <a
+            className="underline hover:text-mist-100"
+            href="/premium"
+            target="_blank"
+            rel="noopener"
+          >
+            Buy in Discord
+          </a>
+        </div>
+      </div>
+      {lifetimeModal && (
+        <ConfirmModal
+          title={`Get lifetime ${planName} for this server?`}
+          subTitle={`You pay once and this server keeps ${planName}. It can't be moved to another server later.`}
+          pending={pending}
+          onClose={() => setLifetimeModal(false)}
+          onConfirm={() => {
+            setLifetimeModal(false);
+            buy(lifetime, guildId);
+          }}
+        />
+      )}
+    </div>
+  );
+}
