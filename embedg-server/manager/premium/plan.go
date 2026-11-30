@@ -31,6 +31,17 @@ func (m *PremiumManager) GetPlanForEntitlement(e model.Entitlement) *model.Plan 
 	return nil
 }
 
+// GetPlanByPaddlePriceID returns the plan sold at the Paddle price, or nil.
+func (m *PremiumManager) GetPlanByPaddlePriceID(priceID string) *model.Plan {
+	for _, plan := range m.config.Plans {
+		if plan.PaddlePriceID != "" && plan.PaddlePriceID == priceID {
+			return &plan
+		}
+	}
+
+	return nil
+}
+
 // GetPaidPlans returns the named plans that can be bought, once per name, in the order of the
 // config, which goes from the cheapest to the most expensive plan.
 func (m *PremiumManager) GetPaidPlans() []model.Plan {
