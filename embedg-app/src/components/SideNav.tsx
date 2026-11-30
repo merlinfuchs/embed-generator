@@ -9,7 +9,6 @@ import {
   ChevronUpDownIcon,
   ChevronDoubleLeftIcon,
   PlusCircleIcon,
-  ArrowRightOnRectangleIcon,
   CommandLineIcon,
   ClipboardDocumentListIcon,
   CalendarDaysIcon,
@@ -33,6 +32,7 @@ import { usePremiumGuildFeatures } from "../util/premium";
 import LoginLink from "./LoginLink";
 import LogoutLink from "./LogoutLink";
 import Tooltip from "./Tooltip";
+import DiscordIcon from "./DiscordIcon";
 import { useSettingsStore } from "../state/settings";
 
 // The sidebar starts expanded from this width, except in the editor, which
@@ -242,10 +242,13 @@ function NavigationItem({
   collapsed,
   external,
   compact,
+  iconClassName,
 }: {
   href: string;
   label: string;
   icon: Icon;
+  /** Replaces the icon's color when the item isn't active. */
+  iconClassName?: string;
   collapsed: boolean;
   external?: boolean;
   /** Smaller, for the links side by side at the bottom. */
@@ -253,7 +256,12 @@ function NavigationItem({
 }) {
   const content = (active: boolean) => (
     <>
-      <Icon className={clsx("h-5 w-5 flex-none", active && "text-azure-400")} />
+      <Icon
+        className={clsx(
+          "h-5 w-5 flex-none",
+          active ? "text-azure-400" : iconClassName,
+        )}
+      />
       {!collapsed && <span className="truncate">{label}</span>}
     </>
   );
@@ -288,31 +296,34 @@ function NavigationItem({
 }
 
 function LoginCard({ collapsed }: { collapsed: boolean }) {
+  const button =
+    "flex items-center justify-center rounded-lg bg-blurple text-white transition-colors hover:bg-blurple/85";
+
   if (collapsed) {
     return (
       <Tooltip text="Log in with Discord" side="right">
         <LoginLink
           aria-label="Log in with Discord"
-          className="flex h-10 w-10 mx-auto items-center justify-center rounded-full bg-ink-800 border border-white/5 hover:border-white/15 transition-colors"
+          className={clsx(button, "h-10 w-10 mx-auto")}
         >
-          <ArrowRightOnRectangleIcon className="h-5 w-5 text-azure-400" />
+          <DiscordIcon className="h-5 w-5" />
         </LoginLink>
       </Tooltip>
     );
   }
 
   return (
-    <LoginLink className="flex items-start gap-3 rounded-xl bg-ink-800 border border-white/5 p-3 hover:border-white/15 transition-colors">
-      <ArrowRightOnRectangleIcon className="h-5 w-5 flex-none text-azure-400 mt-0.5" />
-      <div>
-        <div className="text-sm font-medium text-mist-100 mb-0.5">
-          Log in with Discord
-        </div>
-        <div className="text-xs text-mist-500">
-          Log in to pick a server and save your messages.
-        </div>
-      </div>
-    </LoginLink>
+    <div>
+      <LoginLink
+        className={clsx(button, "h-10 w-full gap-2 text-[15px] font-medium")}
+      >
+        <DiscordIcon className="h-5 w-5 flex-none" />
+        Log in with Discord
+      </LoginLink>
+      <p className="mt-2 px-1 text-center text-xs text-mist-500">
+        Pick a server and save messages.
+      </p>
+    </div>
   );
 }
 
@@ -325,31 +336,48 @@ function PlanCard({ collapsed }: { collapsed: boolean }) {
         href="/premium"
         label={features?.is_premium ? features.plan : "Premium"}
         icon={StarIcon}
+        iconClassName={features ? "text-amber-300" : undefined}
         collapsed={collapsed}
       />
+    );
+  }
+
+  if (features.is_premium) {
+    return (
+      <NavLink
+        to="/premium"
+        className={({ isActive }) =>
+          clsx(
+            "block rounded-xl border p-3 transition-colors",
+            isActive
+              ? "border-amber-400/30 bg-amber-400/5"
+              : "border-white/5 bg-ink-800 hover:border-white/15",
+          )
+        }
+      >
+        <div className="flex items-center gap-2 text-[15px] font-medium text-mist-100">
+          <StarIcon className="h-4 w-4 flex-none text-amber-300" />
+          {features.plan}
+        </div>
+        <div className="text-sm text-mist-500 mt-1">Active on this server</div>
+      </NavLink>
     );
   }
 
   return (
     <NavLink
       to="/premium"
-      className={({ isActive }) =>
-        clsx(
-          "block rounded-xl border p-3 transition-colors",
-          isActive
-            ? "border-azure-500/40 bg-azure-500/10"
-            : "border-white/5 bg-ink-800 hover:border-white/15",
-        )
-      }
+      className="group block rounded-xl border border-amber-400/15 bg-[linear-gradient(135deg,#2B2D31_0%,#2F2E2C_65%,#3A3222_100%)] p-3 transition-colors hover:border-amber-400/30"
     >
       <div className="flex items-center gap-2 text-[15px] font-medium text-mist-100">
-        <StarIcon className="h-4 w-4 flex-none text-azure-400" />
-        {features.is_premium ? features.plan : "Free plan"}
+        <StarIcon className="h-4 w-4 flex-none text-amber-300" />
+        Free plan
       </div>
-      <div className="text-sm text-mist-500 mt-1">
-        {features.is_premium
-          ? "Active on this server"
-          : "Get Premium for a custom bot and higher limits"}
+      <div className="text-sm text-mist-400 mt-1">
+        Get Premium for a custom bot and higher limits
+      </div>
+      <div className="mt-3 flex h-8 items-center justify-center rounded-lg bg-amber-400 text-sm font-semibold text-ink-900 transition-colors group-hover:bg-amber-300">
+        Get Premium
       </div>
     </NavLink>
   );
