@@ -1,4 +1,5 @@
 import {
+  AdjustmentsHorizontalIcon,
   ArrowLeftOnRectangleIcon,
   ArrowRightOnRectangleIcon,
   BookOpenIcon,
@@ -35,9 +36,14 @@ const MORE_LINKS = [
   { href: "/scheduled", label: "Scheduled Messages", icon: CalendarDaysIcon },
   { href: "/forms", label: "Forms", icon: ClipboardDocumentListIcon },
   { href: "/commands", label: "Commands", icon: CommandLineIcon },
+  { href: "/settings", label: "Server Settings", icon: Cog6ToothIcon },
   { href: "/tools", label: "Utility Tools", icon: WrenchScrewdriverIcon },
   { href: "/premium", label: "Premium", icon: StarIcon },
-  { href: "/settings", label: "Settings", icon: Cog6ToothIcon },
+  {
+    href: "/app-settings",
+    label: "App Settings",
+    icon: AdjustmentsHorizontalIcon,
+  },
 ] as const;
 
 /**

@@ -235,41 +235,46 @@ export default function ToolsEmbedLinks() {
             }
           >
             <div className={clsx(PADDED, "space-y-3")}>
-              <div className="flex space-x-3">
+              <div className="flex items-end space-x-3">
                 <EditorInput
+                  className="flex-1 min-w-0"
                   label="Title"
                   value={title}
                   onChange={setTitle}
                   maxLength={256}
                 />
                 <div>
-                  <div className="uppercase text-mist-300 text-sm font-medium mb-1.5">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-mist-400 mb-1.5">
                     Color
                   </div>
                   <ColorPicker value={color} onChange={setColor} />
                 </div>
               </div>
-              <div className="flex space-x-3">
+              <div className="flex items-end space-x-3">
                 <EditorInput
+                  className="flex-1 min-w-0"
                   label="Provider"
                   value={providerName}
                   onChange={setProviderName}
                   maxLength={256}
                 />
                 <EditorInput
+                  className="flex-1 min-w-0"
                   label="Provider URL"
                   value={providerUrl}
                   onChange={setProviderUrl}
                 />
               </div>
-              <div className="flex space-x-3">
+              <div className="flex items-end space-x-3">
                 <EditorInput
+                  className="flex-1 min-w-0"
                   label="Author"
                   value={authorName}
                   onChange={setAuthorName}
                   maxLength={256}
                 />
                 <EditorInput
+                  className="flex-1 min-w-0"
                   label="Author URL"
                   value={authorUrl}
                   onChange={setAuthorUrl}
@@ -284,7 +289,7 @@ export default function ToolsEmbedLinks() {
               />
               <div className="flex space-x-3">
                 <div>
-                  <div className="uppercase text-mist-300 text-sm font-medium mb-1.5">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-mist-400 mb-1.5">
                     Large
                   </div>
                   <CheckBox

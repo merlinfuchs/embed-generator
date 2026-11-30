@@ -7,6 +7,7 @@ import LogginSuggest from "../components/LoginSuggest";
 import { useSendSettingsStore } from "../state/sendSettings";
 import { AutoAnimate } from "../util/autoAnimate";
 import { usePremiumGuildFeatures } from "../util/premium";
+import PageHeader from "../components/PageHeader";
 
 export default function FormsView() {
   const { data: user } = useUserQuery();
@@ -23,22 +24,14 @@ export default function FormsView() {
 
   return (
     <div className="overflow-y-auto w-full">
-      <div className="flex flex-col max-w-7xl mx-auto px-4 w-full my-5 lg:my-20">
-        <div className="mb-10">
-          <div className="text-white font-medium mb-3 flex items-center space-x-3">
-            <div className="text-2xl">Forms</div>
-            <div className="font-light italic text-mist-400 flex-none">
-              {forms.length} / {maxForms}
-            </div>
-          </div>
-          <div className="text-mist-400 font-light text-sm">
-            Forms are pop-ups that ask members for text, or to pick users,
-            roles, channels or options. Open one from a button, a select menu or
-            a custom command by adding a Show Form action, and use their answers
-            in the form's own actions with variables like{" "}
-            <code>{"{{.Form.reason}}"}</code>.
-          </div>
-        </div>
+      <div className="flex flex-col max-w-5xl mx-auto px-4 w-full my-5 lg:my-10">
+        <PageHeader title="Forms" count={`${forms.length} / ${maxForms}`}>
+          Forms are pop-ups that ask members for text, or to pick users, roles,
+          channels or options. Open one from a button, a select menu or a custom
+          command by adding a Show Form action, and use their answers in the
+          form's own actions with variables like{" "}
+          <code>{"{{.Form.reason}}"}</code>.
+        </PageHeader>
         {user?.success ? (
           guildId ? (
             <div className="space-y-5 mb-8">

@@ -24,9 +24,6 @@ export default function SettingsGeneral() {
 
   return (
     <div className="bg-ink-700 rounded-lg p-5">
-      <div className="text-white text-2xl font-medium mb-10">
-        <div>App Settings</div>
-      </div>
       <div className="space-y-6 mb-10">
         <div className="flex items-center">
           <CheckBox
@@ -55,8 +52,8 @@ export default function SettingsGeneral() {
               Keep Sidebar Collapsed
             </div>
             <div className="text-mist-400 font-light text-sm ml-3">
-              This will keep the sidebar collapsed across page reloads even on
-              large screens.
+              Start every page with the sidebar collapsed, even on large
+              screens.
             </div>
           </div>
         </div>
