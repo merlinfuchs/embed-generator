@@ -57,6 +57,27 @@ message.style {
 				events 20
 				window 5s
 			}
+			# Sharing needs no login and each share is kept for a week.
+			zone share_create {
+				match {
+					method POST
+					path /api/shared-messages /api/shared-messages/
+				}
+				key {client_ip}
+				events 10
+				window 10m
+			}
+			# Embed Links need no login and are kept for good. Tweaking a preview creates a
+			# new link each time, so this allows more than sharing.
+			zone embed_link_create {
+				match {
+					method POST
+					path /api/embed-links /api/embed-links/
+				}
+				key {client_ip}
+				events 20
+				window 10m
+			}
 			sweep_interval 1m
 		}
 		request_body {
@@ -164,6 +185,23 @@ message.style {
 				try_files {path}.html {path} {path}/
 				file_server
 			}
+		}
+	}
+
+	# The rate limit answers with an empty body. The app reads every API response as JSON,
+	# so give it the error shape it expects.
+	handle_errors 429 {
+		header Content-Type application/json
+		@share_create path /api/shared-messages /api/shared-messages/
+		handle @share_create {
+			respond `{"success":false,"error":{"code":"rate_limited","message":"You've created a lot of share links. Wait a few minutes and try again."}}` 429
+		}
+		@embed_link_create path /api/embed-links /api/embed-links/
+		handle @embed_link_create {
+			respond `{"success":false,"error":{"code":"rate_limited","message":"You've created a lot of Embed Links. Wait a few minutes and try again."}}` 429
+		}
+		handle {
+			respond `{"success":false,"error":{"code":"rate_limited","message":"You're doing that too quickly. Wait a moment and try again."}}` 429
 		}
 	}
 
