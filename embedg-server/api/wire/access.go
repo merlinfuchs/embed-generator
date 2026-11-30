@@ -10,9 +10,7 @@ type AccessGrantWire struct {
 	// Type is "permission", "role" or "user".
 	Type string `json:"type"`
 	// TargetID is the permission bit for permission grants, otherwise the role or user id.
-	TargetID  common.ID     `json:"target_id"`
-	CreatedBy common.NullID `json:"created_by"`
-	CreatedAt null.Time     `json:"created_at"`
+	TargetID common.ID `json:"target_id"`
 
 	// UserName and UserAvatar describe the user of a user grant. They're null when Discord no
 	// longer knows the user as a member of the server.
@@ -20,13 +18,12 @@ type AccessGrantWire struct {
 	UserAvatar null.String `json:"user_avatar"`
 }
 
+// MaxRoleAndUserAccessGrants is how many roles and users a server can give access to.
+const MaxRoleAndUserAccessGrants = 5
+
 type AccessPolicyWire struct {
-	// Customized is false until someone saves the server's access settings. Until then Grants
-	// holds the default grant.
-	Customized bool              `json:"customized"`
-	Grants     []AccessGrantWire `json:"grants"`
-	UpdatedBy  common.NullID     `json:"updated_by"`
-	UpdatedAt  null.Time         `json:"updated_at"`
+	// Grants holds the default grant until someone saves the server's access settings.
+	Grants []AccessGrantWire `json:"grants"`
 	// CanEdit is whether the user can change the settings, which only the owner and
 	// administrators can.
 	CanEdit bool `json:"can_edit"`
@@ -52,9 +49,8 @@ type UpdateAccessPolicyRequestWire struct {
 
 func (r UpdateAccessPolicyRequestWire) Validate() error {
 	return validation.ValidateStruct(&r,
-		// One permission plus the role and user grant limit, the handler checks each limit on
-		// its own.
-		validation.Field(&r.Grants, validation.Length(0, 6)),
+		// One permission plus the role and user grants, the handler checks each limit on its own.
+		validation.Field(&r.Grants, validation.Length(0, 1+MaxRoleAndUserAccessGrants)),
 	)
 }
 

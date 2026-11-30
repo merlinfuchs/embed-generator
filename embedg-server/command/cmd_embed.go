@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"github.com/disgoorg/disgo/discord"
+	"github.com/disgoorg/disgo/events"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 )
@@ -30,14 +31,21 @@ func (g *CommandHandler) embedAccessDenied(ctx context.Context, i discord.Intera
 	return "", nil
 }
 
+// respondIfEmbedAccessDenied tells the member why they can't use /embed and reports whether it did.
+func (g *CommandHandler) respondIfEmbedAccessDenied(ctx context.Context, i discord.Interaction, respond events.InteractionResponderFunc) (bool, error) {
+	denied, err := g.embedAccessDenied(ctx, i)
+	if err != nil || denied == "" {
+		return false, err
+	}
+	return true, respond(discord.InteractionResponseTypeCreateMessage, discord.MessageCreate{
+		Content: denied,
+		Flags:   discord.MessageFlagEphemeral,
+	})
+}
+
 func (g *CommandHandler) handleEmbedCommand(e *handler.CommandEvent) error {
-	if denied, err := g.embedAccessDenied(e.Ctx, e.ApplicationCommandInteraction); err != nil {
+	if denied, err := g.respondIfEmbedAccessDenied(e.Ctx, e.ApplicationCommandInteraction, e.Respond); denied || err != nil {
 		return err
-	} else if denied != "" {
-		return e.Respond(discord.InteractionResponseTypeCreateMessage, discord.MessageCreate{
-			Content: denied,
-			Flags:   discord.MessageFlagEphemeral,
-		})
 	}
 
 	return e.Respond(discord.InteractionResponseTypeCreateMessage, discord.MessageCreate{
@@ -371,13 +379,8 @@ func (g *CommandHandler) handleEmbedUpdateModal(e *handler.ModalEvent) error {
 }
 
 func (g *CommandHandler) handleEmbedSendModal(e *handler.ModalEvent) error {
-	if denied, err := g.embedAccessDenied(e.Ctx, e.ModalSubmitInteraction); err != nil {
+	if denied, err := g.respondIfEmbedAccessDenied(e.Ctx, e.ModalSubmitInteraction, e.Respond); denied || err != nil {
 		return err
-	} else if denied != "" {
-		return e.Respond(discord.InteractionResponseTypeCreateMessage, discord.MessageCreate{
-			Content: denied,
-			Flags:   discord.MessageFlagEphemeral,
-		})
 	}
 
 	message := e.Message

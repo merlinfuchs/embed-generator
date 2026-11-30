@@ -15,6 +15,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/wire"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
+	"golang.org/x/sync/errgroup"
 	"gopkg.in/guregu/null.v4"
 )
 
@@ -35,14 +36,9 @@ func (h *GuildsHanlder) HandleGetAccessPolicy(c *fiber.Ctx) error {
 		return err
 	}
 
-	policy, err := h.am.Policy(c.UserContext(), guildID)
-	if err != nil {
-		return err
-	}
-
 	return c.JSON(wire.GetAccessPolicyResponseWire{
 		Success: true,
-		Data:    h.accessPolicyToWire(c.UserContext(), policy, access.UserIsAdmin),
+		Data:    h.accessPolicyToWire(c.UserContext(), access.Policy, access.UserIsAdmin),
 	})
 }
 
@@ -71,12 +67,8 @@ func (h *GuildsHanlder) HandleUpdateAccessPolicy(c *fiber.Ctx, req wire.UpdateAc
 		return handlers.Forbidden("missing_access", "Only the server owner and administrators can change who has access.")
 	}
 
-	current, err := h.am.Policy(c.UserContext(), guildID)
-	if err != nil {
-		return err
-	}
-	existing := make(map[grantKey]model.AccessGrant, len(current.Grants))
-	for _, grant := range current.Grants {
+	existing := make(map[grantKey]model.AccessGrant, len(access.Policy.Grants))
+	for _, grant := range access.Policy.Grants {
 		existing[grantKey{grant.Type, grant.TargetID}] = grant
 	}
 
@@ -115,7 +107,7 @@ func (h *GuildsHanlder) HandleUpdateAccessPolicy(c *fiber.Ctx, req wire.UpdateAc
 				return handlers.BadRequest("invalid_role", "Access can't be given to @everyone.")
 			}
 			// A grant for a role that was deleted since can stay until someone removes it.
-			if !isExisting && !slices.ContainsFunc(state.Roles, func(role discord.Role) bool { return role.ID == key.TargetID }) {
+			if _, ok := state.Role(key.TargetID); !isExisting && !ok {
 				return handlers.BadRequest("unknown_role", "One of the roles doesn't exist anymore.")
 			}
 		case model.AccessGrantTypeUser:
@@ -128,8 +120,6 @@ func (h *GuildsHanlder) HandleUpdateAccessPolicy(c *fiber.Ctx, req wire.UpdateAc
 					return err
 				}
 			}
-		default:
-			return handlers.BadRequest("invalid_grant", "Access can only be given by permission, role, or member.")
 		}
 
 		grant := model.AccessGrant{
@@ -146,8 +136,8 @@ func (h *GuildsHanlder) HandleUpdateAccessPolicy(c *fiber.Ctx, req wire.UpdateAc
 		grants = append(grants, grant)
 	}
 
-	if memberGrants > model.MaxRoleAndUserAccessGrants {
-		return handlers.BadRequest("too_many_grants", fmt.Sprintf("You can give access to up to %d roles and users.", model.MaxRoleAndUserAccessGrants))
+	if memberGrants > wire.MaxRoleAndUserAccessGrants {
+		return handlers.BadRequest("too_many_grants", fmt.Sprintf("You can give access to up to %d roles and users.", wire.MaxRoleAndUserAccessGrants))
 	}
 
 	policy := model.AccessPolicy{
@@ -169,32 +159,34 @@ func (h *GuildsHanlder) HandleUpdateAccessPolicy(c *fiber.Ctx, req wire.UpdateAc
 
 func (h *GuildsHanlder) accessPolicyToWire(ctx context.Context, policy model.AccessPolicy, canEdit bool) wire.AccessPolicyWire {
 	grants := make([]wire.AccessGrantWire, len(policy.Grants))
+	// Members who left aren't cached, so look them up at the same time instead of one by one.
+	var group errgroup.Group
 	for i, grant := range policy.Grants {
 		grants[i] = wire.AccessGrantWire{
-			Type:      string(grant.Type),
-			TargetID:  grant.TargetID,
-			CreatedBy: common.NullID{ID: grant.CreatedBy, Valid: grant.CreatedBy != 0},
-			CreatedAt: null.NewTime(grant.CreatedAt, !grant.CreatedAt.IsZero()),
+			Type:     string(grant.Type),
+			TargetID: grant.TargetID,
+		}
+		if grant.Type != model.AccessGrantTypeUser {
+			continue
 		}
 
-		if grant.Type == model.AccessGrantTypeUser {
+		group.Go(func() error {
 			member, err := h.am.GetGuildMember(ctx, policy.GuildID, grant.TargetID)
 			if err != nil {
 				if !common.IsDiscordRestErrorCode(err, rest.JSONErrorCodeUnknownMember, rest.JSONErrorCodeUnknownUser) {
 					slog.Error("Failed to get member for access grant", slog.Any("error", err))
 				}
-				continue
+				return nil
 			}
 			grants[i].UserName = null.StringFrom(member.EffectiveName())
 			grants[i].UserAvatar = null.StringFrom(member.EffectiveAvatarURL())
-		}
+			return nil
+		})
 	}
+	_ = group.Wait()
 
 	return wire.AccessPolicyWire{
-		Customized: policy.Customized,
-		Grants:     grants,
-		UpdatedBy:  common.NullID{ID: policy.UpdatedBy, Valid: policy.Customized},
-		UpdatedAt:  null.NewTime(policy.UpdatedAt, policy.Customized),
-		CanEdit:    canEdit,
+		Grants:  grants,
+		CanEdit: canEdit,
 	}
 }

@@ -13,8 +13,6 @@ export interface AccessGrantWire {
    * TargetID is the permission bit for permission grants, otherwise the role or user id.
    */
   target_id: string;
-  created_by: null | string;
-  created_at: null | string /* RFC3339 */;
   /**
    * UserName and UserAvatar describe the user of a user grant. They're null when Discord no
    * longer knows the user as a member of the server.
@@ -22,15 +20,15 @@ export interface AccessGrantWire {
   user_name: null | string;
   user_avatar: null | string;
 }
+/**
+ * MaxRoleAndUserAccessGrants is how many roles and users a server can give access to.
+ */
+export const MaxRoleAndUserAccessGrants = 5;
 export interface AccessPolicyWire {
   /**
-   * Customized is false until someone saves the server's access settings. Until then Grants
-   * holds the default grant.
+   * Grants holds the default grant until someone saves the server's access settings.
    */
-  customized: boolean;
   grants: AccessGrantWire[];
-  updated_by: null | string;
-  updated_at: null | string /* RFC3339 */;
   /**
    * CanEdit is whether the user can change the settings, which only the owner and
    * administrators can.

@@ -63,7 +63,7 @@ func TestGuildAccessDenied(t *testing.T) {
 		},
 		{
 			"user without access to a customized server",
-			GuildAccess{BotInGuild: true, UserInGuild: true, PolicyCustomized: true, CombinedBotPermissions: send},
+			GuildAccess{BotInGuild: true, UserInGuild: true, Policy: model.AccessPolicy{Customized: true}, CombinedBotPermissions: send},
 			"You don't have access to this server. A server admin can give you access in Server Settings.",
 		},
 	}

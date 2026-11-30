@@ -93,9 +93,8 @@ type GuildAccess struct {
 	UserTimedOut bool
 	// UserIsAdmin is the owner or an administrator, who can change the access policy.
 	UserIsAdmin bool
-	// PolicyCustomized tells whether the guild changed who has access, which changes what a user
-	// without access is told.
-	PolicyCustomized bool
+	// Policy is the guild's access policy. It's only loaded once the user is found in the guild.
+	Policy model.AccessPolicy
 
 	UserCapabilities       model.Capabilities
 	CombinedBotPermissions discord.Permissions
@@ -189,7 +188,7 @@ func (m *AccessManager) GetGuildAccessForSession(ctx context.Context, sess *sess
 
 	res.UserInGuild = true
 	res.UserTimedOut = isTimedOut(*member)
-	res.PolicyCustomized = policy.Customized
+	res.Policy = policy
 
 	guildPermissions := GuildPermissions(state, *member)
 	res.UserIsAdmin = guildPermissions.Has(discord.PermissionAdministrator)
@@ -266,8 +265,7 @@ func (m *AccessManager) ChannelAccessForGuild(ctx context.Context, sess *session
 // channelAccess computes access to channel from the overwrites of source, its permission source.
 func channelAccess(state *guildstate.State, policy model.AccessPolicy, channel discord.GuildChannel, source discord.GuildChannel, userMember *discord.Member, botMember *discord.Member) ChannelAccess {
 	res := ChannelAccess{
-		PolicyCustomized: policy.Customized,
-		BotPermissions:   memberPermissions(&state.Guild, state.Roles, source, *botMember),
+		BotPermissions: memberPermissions(&state.Guild, state.Roles, source, *botMember),
 	}
 	if userMember != nil {
 		res.UserPermissions = memberPermissions(&state.Guild, state.Roles, source, *userMember)

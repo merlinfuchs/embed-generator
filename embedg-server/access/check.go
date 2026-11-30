@@ -50,7 +50,7 @@ func (g *GuildAccess) Denied(need model.Capabilities) error {
 		return missingCapability(g.UserCapabilities, need)
 	case g.UserTimedOut:
 		return handlers.Forbidden("missing_access", "You're timed out in this server.")
-	case g.PolicyCustomized:
+	case g.Policy.Customized:
 		return handlers.Forbidden("missing_access", "You don't have access to this server. A server admin can give you access in Server Settings.")
 	default:
 		return handlers.Forbidden("missing_access", "You need "+requiredPermissionsName+" in at least one channel of this server.")

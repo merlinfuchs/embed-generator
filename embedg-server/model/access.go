@@ -74,6 +74,3 @@ func DefaultAccessGrants() []AccessGrant {
 		Capabilities: CapabilitiesAll,
 	}}
 }
-
-// MaxRoleAndUserAccessGrants is how many roles and users a guild can give access to.
-const MaxRoleAndUserAccessGrants = 5

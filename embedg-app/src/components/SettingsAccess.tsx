@@ -2,25 +2,37 @@ import { UserGroupIcon, XMarkIcon } from "@heroicons/react/24/solid";
 import { useEffect, useMemo, useState } from "react";
 import { useAccessPolicyUpdateMutation } from "../api/mutations";
 import { useAccessPolicyQuery, useGuildRolesQuery } from "../api/queries";
-import type { AccessGrantRequestWire, AccessGrantWire } from "../api/wire";
+import {
+  type AccessGrantRequestWire,
+  type AccessGrantWire,
+  MaxRoleAndUserAccessGrants,
+} from "../api/wire";
 import { useSendSettingsStore } from "../state/sendSettings";
 import { colorIntToHex } from "../util/discord";
+import { parseSnowflake } from "../util/snowflake";
 import { useToasts } from "../util/toasts";
+import { permissionFlags } from "./PermissionsSelect";
 import { RoleSelect } from "./RoleSelect";
 import SegmentedControl from "./SegmentedControl";
-
-// Must match model.MaxRoleAndUserAccessGrants on the server.
-const MAX_ROLE_AND_USER_GRANTS = 5;
 
 // Administrator stands for no permission grant, as administrators always have access.
 const ADMINISTRATOR = "administrator";
 
 const PERMISSIONS = [
-  { value: "536870912", label: "Manage Webhooks" },
-  { value: "8192", label: "Manage Messages" },
-  { value: "32", label: "Manage Server" },
+  {
+    value: permissionFlags.MANAGE_WEBHOOKS.toString(),
+    label: "Manage Webhooks",
+  },
+  {
+    value: permissionFlags.MANAGE_MESSAGES.toString(),
+    label: "Manage Messages",
+  },
+  { value: permissionFlags.MANAGE_GUILD.toString(), label: "Manage Server" },
   { value: ADMINISTRATOR, label: "Administrator" },
 ];
+
+const addButtonClass =
+  "px-3 h-10 rounded-lg bg-ink-500 hover:bg-ink-600 text-white flex-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed";
 
 type Grant = Pick<AccessGrantWire, "type" | "target_id"> &
   Partial<Pick<AccessGrantWire, "user_name" | "user_avatar">>;
@@ -48,7 +60,7 @@ export default function SettingsAccess() {
   const canEdit = policy?.success ? policy.data.can_edit : false;
 
   const memberGrants = grants.filter((g) => g.type !== "permission");
-  const atLimit = memberGrants.length >= MAX_ROLE_AND_USER_GRANTS;
+  const atLimit = memberGrants.length >= MaxRoleAndUserAccessGrants;
 
   const dirty = useMemo(() => {
     if (!policy?.success) return false;
@@ -61,14 +73,14 @@ export default function SettingsAccess() {
 
   if (!guildId || !policy?.success) return null;
 
-  function hasGrant(grant: AccessGrantRequestWire) {
-    return grants.some((g) => sameGrant(g, grant));
+  function addGrant(grant: AccessGrantRequestWire) {
+    setGrants((prev) =>
+      prev.some((g) => sameGrant(g, grant)) ? prev : [...prev, grant],
+    );
   }
 
-  function toggleGrant(grant: AccessGrantRequestWire, on: boolean) {
-    setGrants((prev) =>
-      on ? [...prev, grant] : prev.filter((g) => !sameGrant(g, grant)),
-    );
+  function removeGrant(grant: AccessGrantRequestWire) {
+    setGrants((prev) => prev.filter((g) => !sameGrant(g, grant)));
   }
 
   const permission =
@@ -86,14 +98,13 @@ export default function SettingsAccess() {
 
   function addRole() {
     if (!roleId) return;
-    const grant = { type: "role", target_id: roleId };
-    if (!hasGrant(grant)) toggleGrant(grant, true);
+    addGrant({ type: "role", target_id: roleId });
     setRoleId(null);
   }
 
   function addUser() {
-    const id = userId.trim();
-    if (!/^\d{17,20}$/.test(id)) {
+    const id = parseSnowflake(userId)?.toString();
+    if (!id || id.length < 17) {
       createToast({
         title: "That isn't a user ID",
         message:
@@ -102,8 +113,7 @@ export default function SettingsAccess() {
       });
       return;
     }
-    const grant = { type: "user", target_id: id };
-    if (!hasGrant(grant)) toggleGrant(grant, true);
+    addGrant({ type: "user", target_id: id });
     setUserId("");
   }
 
@@ -206,7 +216,7 @@ export default function SettingsAccess() {
         <div className="flex items-baseline justify-between mb-1">
           <div className="font-medium text-mist-300">Roles and members</div>
           <div className="text-mist-500 text-sm">
-            {memberGrants.length} of {MAX_ROLE_AND_USER_GRANTS}
+            {memberGrants.length} of {MaxRoleAndUserAccessGrants}
           </div>
         </div>
         <div className="text-mist-400 font-light text-sm mb-5">
@@ -230,7 +240,7 @@ export default function SettingsAccess() {
                 <button
                   type="button"
                   className="text-mist-400 hover:text-white flex-none cursor-pointer"
-                  onClick={() => toggleGrant(g, false)}
+                  onClick={() => removeGrant(g)}
                   aria-label="Remove"
                 >
                   <XMarkIcon className="h-5 w-5" />
@@ -252,7 +262,7 @@ export default function SettingsAccess() {
               </div>
               <button
                 type="button"
-                className="px-3 h-10 rounded-lg bg-ink-500 hover:bg-ink-600 text-white flex-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className={addButtonClass}
                 onClick={addRole}
                 disabled={!roleId}
               >
@@ -271,7 +281,7 @@ export default function SettingsAccess() {
               />
               <button
                 type="button"
-                className="px-3 h-10 rounded-lg bg-ink-500 hover:bg-ink-600 text-white flex-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className={addButtonClass}
                 onClick={addUser}
                 disabled={!userId.trim()}
               >

@@ -3,7 +3,6 @@ package access
 import (
 	"context"
 	"slices"
-	"strconv"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
@@ -13,8 +12,7 @@ import (
 // Policy returns the guild's access policy. Instances cache it on their own and never tell each
 // other about changes, so a change takes up to the cache TTL to reach the other instances.
 func (m *AccessManager) Policy(ctx context.Context, guildID common.ID) (model.AccessPolicy, error) {
-	key := strconv.FormatUint(uint64(guildID), 10)
-	policy, err := common.GetOrSet(&m.singleFlight, "policy:"+key, m.policyCache, func() (*model.AccessPolicy, error) {
+	policy, err := common.GetOrSet(&m.singleFlight, policyKey(guildID), m.policyCache, func() (*model.AccessPolicy, error) {
 		policy, err := m.policyStore.GetAccessPolicy(ctx, guildID)
 		if err != nil {
 			return nil, err
@@ -32,8 +30,12 @@ func (m *AccessManager) SetPolicy(ctx context.Context, policy model.AccessPolicy
 	if err := m.policyStore.SetAccessPolicy(ctx, policy); err != nil {
 		return err
 	}
-	m.policyCache.Delete("policy:" + strconv.FormatUint(uint64(policy.GuildID), 10))
+	m.policyCache.Delete(policyKey(policy.GuildID))
 	return nil
+}
+
+func policyKey(guildID common.ID) string {
+	return "policy:" + guildID.String()
 }
 
 // grantPermissions ORs the permissions of the policy's permission grants, which is all a guild
