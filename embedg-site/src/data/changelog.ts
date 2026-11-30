@@ -17,6 +17,16 @@ export interface ChangeDay {
 
 export const changelog: ChangeDay[] = [
   {
+    date: "2026-12-01",
+    changes: [
+      {
+        title: "Buy Premium on the website",
+        text: "Premium and Ultimate can be bought on the Premium page in the app, monthly or once, with a card or PayPal. The price shows in your currency. The same page lets you switch between Premium and Ultimate, change the card, or cancel. Discord's store still works too.",
+        href: "/docs/premium#subscribing-and-canceling",
+      },
+    ],
+  },
+  {
     date: "2026-11-30",
     changes: [
       {

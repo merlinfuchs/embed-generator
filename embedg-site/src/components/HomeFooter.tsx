@@ -5,7 +5,7 @@ const columns = [
     title: "Product",
     links: [
       { label: "Open App", href: "/app/editor" },
-      { label: "Premium", href: "/premium" },
+      { label: "Premium", href: "/app/premium" },
       { label: "Documentation", href: "/docs" },
       { label: "Blog", href: "/blog" },
       { label: "Changelog", href: "/changelog" },
