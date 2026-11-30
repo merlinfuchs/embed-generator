@@ -67,6 +67,17 @@ message.style {
 				events 10
 				window 10m
 			}
+			# Embed Links need no login and are kept for good. Tweaking a preview creates a
+			# new link each time, so this allows more than sharing.
+			zone embed_link_create {
+				match {
+					method POST
+					path /api/embed-links /api/embed-links/
+				}
+				key {client_ip}
+				events 20
+				window 10m
+			}
 			sweep_interval 1m
 		}
 		request_body {
@@ -184,6 +195,10 @@ message.style {
 		@share_create path /api/shared-messages /api/shared-messages/
 		handle @share_create {
 			respond `{"success":false,"error":{"code":"rate_limited","message":"You've created a lot of share links. Wait a few minutes and try again."}}` 429
+		}
+		@embed_link_create path /api/embed-links /api/embed-links/
+		handle @embed_link_create {
+			respond `{"success":false,"error":{"code":"rate_limited","message":"You've created a lot of Embed Links. Wait a few minutes and try again."}}` 429
 		}
 		handle {
 			respond `{"success":false,"error":{"code":"rate_limited","message":"You're doing that too quickly. Wait a moment and try again."}}` 429
