@@ -42,6 +42,6 @@ You can cancel any time in Discord under User Settings, then Subscriptions. The 
 
 ## Lifetime
 
-Premium and Ultimate are also sold as a one-time purchase in the same store. After buying, open [Premium in the app](https://message.style/app/premium), select the server and activate it there. Once activated, it can't be moved to another server.
+Premium and Ultimate are also sold as a one-time purchase in the same store. Premium Lifetime is $99.99 and Ultimate Lifetime is $199.99. After buying, open [Premium in the app](https://message.style/app/premium), select the server and activate it there. Once activated, it can't be moved to another server.
 
 -> [Get Premium](https://message.style/premium)
