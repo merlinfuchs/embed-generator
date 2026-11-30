@@ -4,7 +4,7 @@ import {
   useSubscriptionPlanPreviewMutation,
 } from "../api/mutations";
 import type { PremiumSubscriptionWire } from "../api/wire";
-import { formatMinorAmount } from "../util/checkout";
+import { formatMinorAmount, usePlanPrices } from "../util/checkout";
 import { useToasts } from "../util/toasts";
 import ConfirmModal from "./ConfirmModal";
 
@@ -26,6 +26,7 @@ export default function ChangePlanModal({
   const preview = useSubscriptionPlanPreviewMutation();
   const change = useSubscriptionActionMutation("change-plan");
   const createToast = useToasts((s) => s.create);
+  const monthlyPrice = usePlanPrices()[priceId];
 
   // The preview runs once for the modal, mutate isn't stable enough to depend on.
   useEffect(() => {
@@ -44,10 +45,11 @@ export default function ChangePlanModal({
       result.data.amount,
       result.data.currency_code || "USD",
     );
+    const then = monthlyPrice ? `, then ${monthlyPrice} a month` : "";
     subTitle =
       result.data.action === "credit"
-        ? `${plan} starts right away. The unused part of your current plan becomes ${amount} of credit, which pays for your next renewals.`
-        : `${plan} starts right away. You pay ${amount} now for the rest of this billing period, then the price of ${plan} each month.`;
+        ? `${plan} starts right away. The unused part of ${subscription.plan || "your plan"} this month becomes ${amount} of credit toward your next payments.`
+        : `${plan} starts right away. You pay ${amount} now for the rest of this month${then}.`;
   }
 
   return (

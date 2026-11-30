@@ -96,7 +96,7 @@ function WebsiteCheckout({
               onClick={() => setLifetimeModal(true)}
             >
               {prices[lifetime]
-                ? `Pay once instead: ${prices[lifetime]}`
+                ? `Pay once instead for ${prices[lifetime]}`
                 : "Pay once instead"}
             </button>
           )}
@@ -121,7 +121,7 @@ function WebsiteCheckout({
       {lifetimeModal && (
         <ConfirmModal
           title={`Get lifetime ${planName} for this server?`}
-          subTitle={`You pay once and this server keeps ${planName}. It can't be moved to another server later.`}
+          subTitle={`You pay once and this server keeps ${planName}. You can't move it to another server later.`}
           pending={pending}
           onClose={() => setLifetimeModal(false)}
           onConfirm={() => {

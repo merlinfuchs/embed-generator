@@ -283,15 +283,15 @@ func checkoutError(err error) error {
 	var active *billing.PlanActiveError
 	switch {
 	case errors.Is(err, billing.ErrUnknownPrice):
-		return handlers.BadRequest("unknown_price", "This plan can't be bought on the website.")
+		return handlers.BadRequest("unknown_price", "This plan can't be bought on the website. You can buy it in Discord's store instead.")
 	case errors.Is(err, billing.ErrGuildRequired):
-		return handlers.BadRequest("guild_required", "Pick the server to buy the plan for.")
+		return handlers.BadRequest("guild_required", "Pick the server to buy the plan for at the top of the sidebar.")
 	case errors.Is(err, billing.ErrAlreadyOwned):
-		return handlers.BadRequest("already_owned", "Your Embed Links already leave out the attribution line.")
+		return handlers.BadRequest("already_owned", "Your Embed Links already leave out the \"Link preview from message.style\" line.")
 	case errors.As(err, &active):
 		return handlers.BadRequest("plan_already_active", fmt.Sprintf("This server already has %s.", active.Plan))
 	case errors.Is(err, billing.ErrSubscriptionExists):
-		return handlers.BadRequest("subscription_exists", "This server already has a subscription on the website. Whoever bought it can switch its plan on the Premium page, or cancel it before buying a lifetime plan.")
+		return handlers.BadRequest("subscription_exists", "This server already has a subscription from the website. Whoever bought it can switch its plan on the Premium page, or cancel it to buy a lifetime plan instead.")
 	}
 	return err
 }
@@ -385,13 +385,13 @@ func (h *PremiumHandler) HandleUpdatePaymentMethod(c *fiber.Ctx) error {
 func subscriptionError(err error) error {
 	switch {
 	case errors.Is(err, billing.ErrSubscriptionNotFound):
-		return handlers.NotFound("subscription_not_found", "Subscription not found.")
+		return handlers.NotFound("subscription_not_found", "This subscription wasn't found. Only the person who bought it can change it.")
 	case errors.Is(err, billing.ErrSubscriptionNotChangeable):
 		return handlers.BadRequest("subscription_not_changeable", "This subscription can't be changed right now. If it's going to end, keep it first. If a payment failed, update the payment method.")
 	case errors.Is(err, billing.ErrSamePlan):
-		return handlers.BadRequest("same_plan", "The subscription already has this plan.")
+		return handlers.BadRequest("same_plan", "This server already has this plan.")
 	case errors.Is(err, billing.ErrNotAPlan):
-		return handlers.BadRequest("unknown_price", "The subscription can't be changed to this plan.")
+		return handlers.BadRequest("unknown_price", "A subscription can only switch between Premium and Ultimate.")
 	}
 
 	var apiErr *paddle.APIError
