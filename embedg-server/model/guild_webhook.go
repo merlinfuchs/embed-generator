@@ -26,11 +26,10 @@ type GuildWebhook struct {
 
 // GuildWebhookFromDiscord takes what's worth keeping from a webhook Discord returned. Tokens are
 // left out on purpose.
-func GuildWebhookFromDiscord(guildID common.ID, channelID common.ID, webhook discord.Webhook) GuildWebhook {
+func GuildWebhookFromDiscord(guildID common.ID, webhook discord.Webhook) GuildWebhook {
 	res := GuildWebhook{
 		ID:        webhook.ID(),
 		GuildID:   guildID,
-		ChannelID: channelID,
 		Type:      webhook.Type(),
 		Name:      webhook.Name(),
 		Avatar:    null.StringFromPtr(webhook.Avatar()),
@@ -39,15 +38,18 @@ func GuildWebhookFromDiscord(guildID common.ID, channelID common.ID, webhook dis
 
 	switch w := webhook.(type) {
 	case discord.IncomingWebhook:
+		res.ChannelID = w.ChannelID
 		res.ApplicationID = nullID(w.ApplicationID)
 		if w.User != nil {
 			res.CreatorID = nullID(w.User.ID)
 		}
 	case discord.ChannelFollowerWebhook:
+		res.ChannelID = w.ChannelID
 		if w.User != nil {
 			res.CreatorID = nullID(w.User.ID)
 		}
 	case discord.ApplicationWebhook:
+		res.ChannelID = w.ChannelID
 		res.ApplicationID = nullID(w.ApplicationID)
 	}
 	return res

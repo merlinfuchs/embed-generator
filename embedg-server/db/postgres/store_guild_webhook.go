@@ -14,13 +14,13 @@ import (
 var _ store.GuildWebhookStore = (*Client)(nil)
 
 // upsertGuildWebhooksQuery is hand written for the same reason as upsertGuildsQuery: sqlc can't
-// parse multi-argument unnest. Rows are only written when something changed, so syncing a channel
+// parse multi-argument unnest. Rows are only written when something changed, so syncing a guild
 // whose webhooks are the same costs no writes.
 const upsertGuildWebhooksQuery = `
 INSERT INTO guild_webhooks (id, guild_id, channel_id, type, name, avatar, application_id, creator_id, created_at, updated_at, deleted_at)
-SELECT id, guild_id, $1, type, name, avatar, application_id, creator_id, created_at, $10, NULL
-FROM unnest($2::bigint[], $3::bigint[], $4::smallint[], $5::text[], $6::text[], $7::bigint[], $8::bigint[], $9::timestamp[])
-    AS t(id, guild_id, type, name, avatar, application_id, creator_id, created_at)
+SELECT id, guild_id, channel_id, type, name, avatar, application_id, creator_id, created_at, $10, NULL
+FROM unnest($1::bigint[], $2::bigint[], $3::bigint[], $4::smallint[], $5::text[], $6::text[], $7::bigint[], $8::bigint[], $9::timestamp[])
+    AS t(id, guild_id, channel_id, type, name, avatar, application_id, creator_id, created_at)
 ON CONFLICT (id)
 DO UPDATE SET
     guild_id = EXCLUDED.guild_id,
@@ -38,9 +38,32 @@ WHERE guild_webhooks.guild_id IS DISTINCT FROM EXCLUDED.guild_id
    OR (EXCLUDED.creator_id IS NOT NULL AND guild_webhooks.creator_id IS DISTINCT FROM EXCLUDED.creator_id)
    OR guild_webhooks.deleted_at IS NOT NULL`
 
+func (c *Client) SyncGuildWebhooks(ctx context.Context, guildID common.ID, webhooks []model.GuildWebhook, now time.Time) error {
+	return c.syncWebhooks(ctx, webhooks, now, func(q *pgmodel.Queries, keepIDs []int64) error {
+		return q.MarkMissingGuildWebhooksDeleted(ctx, pgmodel.MarkMissingGuildWebhooksDeletedParams{
+			Now:     pgtype.Timestamp{Time: now, Valid: true},
+			GuildID: int64(guildID),
+			KeepIds: keepIDs,
+		})
+	})
+}
+
 func (c *Client) SyncChannelWebhooks(ctx context.Context, channelID common.ID, webhooks []model.GuildWebhook, now time.Time) error {
+	return c.syncWebhooks(ctx, webhooks, now, func(q *pgmodel.Queries, keepIDs []int64) error {
+		return q.MarkMissingChannelWebhooksDeleted(ctx, pgmodel.MarkMissingChannelWebhooksDeletedParams{
+			Now:       pgtype.Timestamp{Time: now, Valid: true},
+			ChannelID: int64(channelID),
+			KeepIds:   keepIDs,
+		})
+	})
+}
+
+// syncWebhooks upserts webhooks and lets markMissing mark the rest of the list's scope as deleted,
+// in one transaction.
+func (c *Client) syncWebhooks(ctx context.Context, webhooks []model.GuildWebhook, now time.Time, markMissing func(q *pgmodel.Queries, keepIDs []int64) error) error {
 	ids := make([]int64, len(webhooks))
 	guildIDs := make([]int64, len(webhooks))
+	channelIDs := make([]int64, len(webhooks))
 	types := make([]int16, len(webhooks))
 	names := make([]string, len(webhooks))
 	avatars := make([]*string, len(webhooks))
@@ -51,6 +74,7 @@ func (c *Client) SyncChannelWebhooks(ctx context.Context, channelID common.ID, w
 	for i, webhook := range webhooks {
 		ids[i] = int64(webhook.ID)
 		guildIDs[i] = int64(webhook.GuildID)
+		channelIDs[i] = int64(webhook.ChannelID)
 		types[i] = int16(webhook.Type)
 		names[i] = webhook.Name
 		avatars[i] = webhook.Avatar.Ptr()
@@ -66,18 +90,13 @@ func (c *Client) SyncChannelWebhooks(ctx context.Context, channelID common.ID, w
 	defer tx.Rollback(ctx)
 
 	if len(webhooks) != 0 {
-		_, err = tx.Exec(ctx, upsertGuildWebhooksQuery, int64(channelID), ids, guildIDs, types, names, avatars, applicationIDs, creatorIDs, createdAts, now)
+		_, err = tx.Exec(ctx, upsertGuildWebhooksQuery, ids, guildIDs, channelIDs, types, names, avatars, applicationIDs, creatorIDs, createdAts, now)
 		if err != nil {
 			return err
 		}
 	}
 
-	err = c.Q.WithTx(tx).MarkMissingGuildWebhooksDeleted(ctx, pgmodel.MarkMissingGuildWebhooksDeletedParams{
-		Now:       pgtype.Timestamp{Time: now, Valid: true},
-		ChannelID: int64(channelID),
-		KeepIds:   ids,
-	})
-	if err != nil {
+	if err := markMissing(c.Q.WithTx(tx), ids); err != nil {
 		return err
 	}
 

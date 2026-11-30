@@ -18,22 +18,22 @@ func TestGuildWebhookFromDiscord(t *testing.T) {
 	}{
 		{
 			"created by a user",
-			`{"id":"1234567890123456789","type":1,"name":"Captain Hook","token":"secret","user":{"id":"42","username":"alex"}}`,
+			`{"id":"1234567890123456789","type":1,"channel_id":"6","name":"Captain Hook","token":"secret","user":{"id":"42","username":"alex"}}`,
 			discord.WebhookTypeIncoming, common.NullID{ID: 42, Valid: true}, common.NullID{},
 		},
 		{
 			"created by a bot for its application",
-			`{"id":"1234567890123456789","type":1,"name":"Embed Generator","token":"secret","application_id":"7","user":{"id":"7","username":"Embed Generator"}}`,
+			`{"id":"1234567890123456789","type":1,"channel_id":"6","name":"Embed Generator","token":"secret","application_id":"7","user":{"id":"7","username":"Embed Generator"}}`,
 			discord.WebhookTypeIncoming, common.NullID{ID: 7, Valid: true}, common.NullID{ID: 7, Valid: true},
 		},
 		{
 			"channel follower",
-			`{"id":"1234567890123456789","type":2,"name":"Announcements","user":{"id":"42","username":"alex"}}`,
+			`{"id":"1234567890123456789","type":2,"channel_id":"6","name":"Announcements","user":{"id":"42","username":"alex"}}`,
 			discord.WebhookTypeChannelFollower, common.NullID{ID: 42, Valid: true}, common.NullID{},
 		},
 		{
 			"application",
-			`{"id":"1234567890123456789","type":3,"name":"App","application_id":"7"}`,
+			`{"id":"1234567890123456789","type":3,"channel_id":"6","name":"App","application_id":"7"}`,
 			discord.WebhookTypeApplication, common.NullID{}, common.NullID{ID: 7, Valid: true},
 		},
 	}
@@ -45,7 +45,7 @@ func TestGuildWebhookFromDiscord(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			got := GuildWebhookFromDiscord(5, 6, webhook.Webhook)
+			got := GuildWebhookFromDiscord(5, webhook.Webhook)
 			if got.ID != 1234567890123456789 || got.GuildID != 5 || got.ChannelID != 6 {
 				t.Errorf("ids = %v %v %v", got.ID, got.GuildID, got.ChannelID)
 			}

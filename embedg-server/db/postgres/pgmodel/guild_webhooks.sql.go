@@ -38,21 +38,40 @@ func (q *Queries) MarkChannelGuildWebhooksDeleted(ctx context.Context, arg MarkC
 	return err
 }
 
-const markMissingGuildWebhooksDeleted = `-- name: MarkMissingGuildWebhooksDeleted :exec
+const markMissingChannelWebhooksDeleted = `-- name: MarkMissingChannelWebhooksDeleted :exec
 UPDATE guild_webhooks SET deleted_at = $1, updated_at = $1
 WHERE channel_id = $2
   AND deleted_at IS NULL
   AND NOT (id = ANY($3::bigint[]))
 `
 
-type MarkMissingGuildWebhooksDeletedParams struct {
+type MarkMissingChannelWebhooksDeletedParams struct {
 	Now       pgtype.Timestamp
 	ChannelID int64
 	KeepIds   []int64
 }
 
 // Marks the channel's webhooks that weren't in the latest list as deleted.
+func (q *Queries) MarkMissingChannelWebhooksDeleted(ctx context.Context, arg MarkMissingChannelWebhooksDeletedParams) error {
+	_, err := q.db.Exec(ctx, markMissingChannelWebhooksDeleted, arg.Now, arg.ChannelID, arg.KeepIds)
+	return err
+}
+
+const markMissingGuildWebhooksDeleted = `-- name: MarkMissingGuildWebhooksDeleted :exec
+UPDATE guild_webhooks SET deleted_at = $1, updated_at = $1
+WHERE guild_id = $2
+  AND deleted_at IS NULL
+  AND NOT (id = ANY($3::bigint[]))
+`
+
+type MarkMissingGuildWebhooksDeletedParams struct {
+	Now     pgtype.Timestamp
+	GuildID int64
+	KeepIds []int64
+}
+
+// Marks the guild's webhooks that weren't in the latest list as deleted.
 func (q *Queries) MarkMissingGuildWebhooksDeleted(ctx context.Context, arg MarkMissingGuildWebhooksDeletedParams) error {
-	_, err := q.db.Exec(ctx, markMissingGuildWebhooksDeleted, arg.Now, arg.ChannelID, arg.KeepIds)
+	_, err := q.db.Exec(ctx, markMissingGuildWebhooksDeleted, arg.Now, arg.GuildID, arg.KeepIds)
 	return err
 }
