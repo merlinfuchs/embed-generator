@@ -25,12 +25,14 @@ type WebhookManager struct {
 	rest             rest.Rest
 	guildState       *guildstate.Provider
 	customBotManager *custom_bot.CustomBotManager
+	// tracker is told about every webhook list fetched for sending or editing. Nil in tests.
+	tracker *WebhookTracker
 
 	singleFlight singleflight.Group
 	webhooks     *ttlcache.Cache[string, *discord.IncomingWebhook]
 }
 
-func NewWebhookManager(rest rest.Rest, guildState *guildstate.Provider, customBotManager *custom_bot.CustomBotManager) *WebhookManager {
+func NewWebhookManager(rest rest.Rest, guildState *guildstate.Provider, customBotManager *custom_bot.CustomBotManager, tracker *WebhookTracker) *WebhookManager {
 	webhooks := ttlcache.New(
 		ttlcache.WithTTL[string, *discord.IncomingWebhook](webhookTTL),
 		ttlcache.WithCapacity[string, *discord.IncomingWebhook](webhookCapacity),
@@ -41,11 +43,18 @@ func NewWebhookManager(rest rest.Rest, guildState *guildstate.Provider, customBo
 		rest:             rest,
 		guildState:       guildState,
 		customBotManager: customBotManager,
+		tracker:          tracker,
 		webhooks:         webhooks,
 	}
 }
 
 func (m *WebhookManager) OnEvent(event bot.Event) {}
+
+func (m *WebhookManager) observe(channel discord.GuildChannel, webhooks []discord.Webhook) {
+	if m.tracker != nil {
+		m.tracker.Observe(channel.GuildID(), channel.ID(), webhooks)
+	}
+}
 
 // sendWebhookKey is per application, not just per channel: component interactions on a message go
 // to the application that owns the webhook it was sent with.
