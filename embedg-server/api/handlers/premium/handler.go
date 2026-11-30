@@ -280,7 +280,8 @@ func (h *PremiumHandler) HandleCreateCheckout(c *fiber.Ctx, req wire.CreateCheck
 		if !guildID.Valid {
 			return handlers.BadRequest("guild_required", "Pick the server to buy the plan for.")
 		}
-		if err := h.am.CheckGuildAccessForRequest(c, guildID.ID); err != nil {
+		// Paying for a server's plan only adds to it, so any access to the server is enough.
+		if err := h.am.CheckGuildAccessForRequest(c, guildID.ID, model.CapabilityAny); err != nil {
 			return err
 		}
 
