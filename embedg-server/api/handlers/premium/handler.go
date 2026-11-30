@@ -13,9 +13,16 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/session"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/wire"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
+	"github.com/merlinfuchs/embed-generator/embedg-server/manager/billing"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 	"github.com/merlinfuchs/embed-generator/embedg-server/store"
 )
+
+// CheckoutConfig is what the app needs to sell plans through Paddle.
+type CheckoutConfig struct {
+	PaddleEnvironment string
+	PaddleClientToken string
+}
 
 type PremiumHandler struct {
 	entitlementStore store.EntitlementStore
@@ -23,6 +30,9 @@ type PremiumHandler struct {
 	am               *access.AccessManager
 	planStore        store.PlanStore
 	appContext       store.AppContext
+	// billing is nil while Paddle is turned off.
+	billing        *billing.BillingManager
+	checkoutConfig CheckoutConfig
 }
 
 func New(
@@ -31,6 +41,8 @@ func New(
 	am *access.AccessManager,
 	planStore store.PlanStore,
 	appContext store.AppContext,
+	billing *billing.BillingManager,
+	checkoutConfig CheckoutConfig,
 ) *PremiumHandler {
 	return &PremiumHandler{
 		entitlementStore: entitlementStore,
@@ -38,6 +50,8 @@ func New(
 		am:               am,
 		planStore:        planStore,
 		appContext:       appContext,
+		billing:          billing,
+		checkoutConfig:   checkoutConfig,
 	}
 }
 
@@ -74,9 +88,12 @@ func (h *PremiumHandler) HandleGetFeatures(c *fiber.Ctx) error {
 func (h *PremiumHandler) HandleListPlans(c *fiber.Ctx) error {
 	plans := h.planStore.GetPaidPlans()
 
-	res := make([]wire.GetPremiumPlanFeaturesResponseDataWire, len(plans))
+	res := make([]wire.PremiumPlanWire, len(plans))
 	for i, plan := range plans {
-		res[i] = planFeaturesToWire(plan.Name, plan.Features)
+		res[i] = wire.PremiumPlanWire{GetPremiumPlanFeaturesResponseDataWire: planFeaturesToWire(plan.Name, plan.Features)}
+		if h.billing != nil {
+			res[i].PaddlePriceID, res[i].PaddleLifetimePriceID = h.planStore.GetPaddlePrices(plan.Name)
+		}
 	}
 
 	return c.JSON(wire.ListPremiumPlansResponseWire{
@@ -214,4 +231,99 @@ func (h *PremiumHandler) HandleConsumeEntitlement(c *fiber.Ctx, req wire.Consume
 	return c.JSON(wire.ConsumeEntitlementResponseWire{
 		Success: true,
 	})
+}
+
+func (h *PremiumHandler) HandleGetCheckoutConfig(c *fiber.Ctx) error {
+	res := wire.CheckoutConfigWire{}
+	if h.billing != nil {
+		res = wire.CheckoutConfigWire{
+			Enabled:     true,
+			Environment: h.checkoutConfig.PaddleEnvironment,
+			ClientToken: h.checkoutConfig.PaddleClientToken,
+		}
+	}
+
+	return c.JSON(wire.GetCheckoutConfigResponseWire{
+		Success: true,
+		Data:    res,
+	})
+}
+
+// HandleCreateCheckout creates the Paddle transaction for buying a plan on the website. The server
+// decides who gets the plan, so the checkout can't be pointed at another user or a server the user
+// can't manage.
+func (h *PremiumHandler) HandleCreateCheckout(c *fiber.Ctx, req wire.CreateCheckoutRequestWire) error {
+	session := c.Locals("session").(*session.Session)
+
+	if h.billing == nil {
+		return handlers.NotFound("checkout_unavailable", "Plans can't be bought on the website right now.")
+	}
+
+	plan := h.planStore.GetPlanByPaddlePriceID(req.PriceID)
+	if plan == nil {
+		return handlers.BadRequest("unknown_price", "This plan can't be bought on the website.")
+	}
+
+	guildID := req.GuildID
+	if plan.Name == "" {
+		// Plans without a name, like the removal of the embed link attribution, belong to the user.
+		guildID = common.NullID{}
+
+		_, features, err := h.planStore.GetPlanForUser(c.UserContext(), session.UserID)
+		if err != nil {
+			return err
+		}
+		if !features.EmbedLinkAttribution() {
+			return handlers.BadRequest("already_owned", "Your Embed Links already leave out the attribution line.")
+		}
+	} else {
+		if !guildID.Valid {
+			return handlers.BadRequest("guild_required", "Pick the server to buy the plan for.")
+		}
+		if err := h.am.CheckGuildAccessForRequest(c, guildID.ID); err != nil {
+			return err
+		}
+
+		current, _, err := h.planStore.GetPlanForGuild(c.UserContext(), guildID.ID)
+		if err != nil {
+			return err
+		}
+		if current != "" && h.planRank(current) >= h.planRank(plan.Name) {
+			return handlers.BadRequest("plan_already_active", fmt.Sprintf("This server already has %s.", current))
+		}
+
+		// A second subscription would bill the server twice. Moving to another plan changes the one
+		// it has instead.
+		if !plan.Consumable {
+			entitlements, err := h.entitlementStore.GetActiveEntitlementsForGuild(c.UserContext(), guildID.ID)
+			if err != nil {
+				return err
+			}
+			for _, e := range entitlements {
+				if e.SubscriptionID.Valid {
+					return handlers.BadRequest("subscription_exists", "This server already has a subscription on the website. Change its plan instead.")
+				}
+			}
+		}
+	}
+
+	txnID, err := h.billing.CreateCheckout(c.UserContext(), session.UserID, guildID, req.PriceID)
+	if err != nil {
+		return err
+	}
+
+	return c.JSON(wire.CreateCheckoutResponseWire{
+		Success: true,
+		Data:    wire.CreateCheckoutResponseDataWire{TransactionID: txnID},
+	})
+}
+
+// planRank is where the plan is among the paid plans, from the cheapest up, or -1.
+func (h *PremiumHandler) planRank(name string) int {
+	for i, plan := range h.planStore.GetPaidPlans() {
+		if plan.Name == name {
+			return i
+		}
+	}
+	return -1
 }

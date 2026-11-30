@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ULTIMATE_PLAN } from "../util/plans";
 import { useConsumableEntitlement } from "../util/premium";
 import ConfirmModal from "./ConfirmModal";
+import PlanCheckout from "./PlanCheckout";
 import UltimateFeatures from "./UltimateFeatures";
 
 interface Props {
@@ -44,14 +45,10 @@ export default function UltimateSuggest({ upgrade }: Props) {
               <div>Activate Ultimate</div>
             </button>
           ) : (
-            <a
-              className="bg-amber-400 px-4 py-2.5 rounded-lg transition-colors hover:bg-amber-300 text-ink-900 font-semibold w-full text-center"
-              href="/premium"
-              target="_blank"
-              rel="noopener"
-            >
-              <div>{upgrade ? "Upgrade to Ultimate" : "Get Ultimate"}</div>
-            </a>
+            <PlanCheckout
+              plan={ULTIMATE_PLAN}
+              label={upgrade ? "Upgrade to Ultimate" : "Get Ultimate"}
+            />
           )}
         </div>
       </div>

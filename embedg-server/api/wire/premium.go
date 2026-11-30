@@ -31,8 +31,45 @@ type GetPremiumPlanFeaturesResponseDataWire struct {
 
 type GetPremiumPlanFeaturesResponseWire APIResponse[GetPremiumPlanFeaturesResponseDataWire]
 
+type PremiumPlanWire struct {
+	GetPremiumPlanFeaturesResponseDataWire `tstype:",extends"`
+	// PaddlePriceID and PaddleLifetimePriceID buy the plan on the website, every month or once.
+	// They're empty when it's only sold in Discord's store.
+	PaddlePriceID         string `json:"paddle_price_id"`
+	PaddleLifetimePriceID string `json:"paddle_lifetime_price_id"`
+}
+
 // ListPremiumPlansResponseWire has the plans that can be bought, from the cheapest to the most expensive.
-type ListPremiumPlansResponseWire APIResponse[[]GetPremiumPlanFeaturesResponseDataWire]
+type ListPremiumPlansResponseWire APIResponse[[]PremiumPlanWire]
+
+// CheckoutConfigWire is what Paddle.js needs to run in the app. Enabled is false when plans are
+// only sold in Discord's store.
+type CheckoutConfigWire struct {
+	Enabled     bool   `json:"enabled"`
+	Environment string `json:"environment"`
+	ClientToken string `json:"client_token"`
+}
+
+type GetCheckoutConfigResponseWire APIResponse[CheckoutConfigWire]
+
+type CreateCheckoutRequestWire struct {
+	PriceID string `json:"price_id"`
+	// GuildID is the server a plan for a server is bought for. Plans of the user leave it out.
+	GuildID common.NullID `json:"guild_id"`
+}
+
+func (req CreateCheckoutRequestWire) Validate() error {
+	return validation.ValidateStruct(&req,
+		validation.Field(&req.PriceID, validation.Required, validation.Length(1, 64)),
+	)
+}
+
+type CreateCheckoutResponseDataWire struct {
+	// TransactionID is opened with Paddle.Checkout.open({ transactionId }).
+	TransactionID string `json:"transaction_id"`
+}
+
+type CreateCheckoutResponseWire APIResponse[CreateCheckoutResponseDataWire]
 
 type PremiumEntitlementWire struct {
 	ID              string        `json:"id"`

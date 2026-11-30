@@ -4,6 +4,7 @@ package billing
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 const reconcileInterval = 6 * time.Hour
 
 type Paddle interface {
+	CreateTransaction(ctx context.Context, req paddle.CreateTransactionRequest) (*paddle.Transaction, error)
 	ListTransactionsForSubscription(ctx context.Context, subscriptionID string) ([]paddle.Transaction, error)
 	ListSubscriptions(ctx context.Context, fn func([]paddle.Subscription) error) error
 }
@@ -79,4 +81,55 @@ func (m *BillingManager) Reconcile(ctx context.Context) error {
 		}
 		return nil
 	})
+}
+
+// CreateCheckout creates the transaction a checkout on the website opens for. Its custom data says
+// who gets the plan once it's paid, and for plans of a server, which one.
+func (m *BillingManager) CreateCheckout(ctx context.Context, userID common.ID, guildID common.NullID, priceID string) (string, error) {
+	customerID, err := m.customerID(ctx, userID)
+	if err != nil {
+		return "", err
+	}
+
+	data := paddle.CustomData{UserID: userID.String()}
+	if guildID.Valid {
+		data.GuildID = guildID.ID.String()
+	}
+
+	txn, err := m.paddle.CreateTransaction(ctx, paddle.CreateTransactionRequest{
+		Items:      []paddle.TransactionItem{{PriceID: priceID, Quantity: 1}},
+		CustomerID: customerID,
+		CustomData: data,
+	})
+	if err != nil {
+		return "", fmt.Errorf("failed to create transaction: %w", err)
+	}
+	return txn.ID, nil
+}
+
+// customerID is the Paddle customer of the user's latest subscription or purchase, or empty for
+// someone who hasn't bought anything on the website yet.
+func (m *BillingManager) customerID(ctx context.Context, userID common.ID) (string, error) {
+	subs, err := m.store.GetSubscriptionsForUser(ctx, userID)
+	if err != nil {
+		return "", fmt.Errorf("failed to get subscriptions of user: %w", err)
+	}
+	purchases, err := m.store.GetPurchasesForUser(ctx, userID)
+	if err != nil {
+		return "", fmt.Errorf("failed to get purchases of user: %w", err)
+	}
+
+	var customerID string
+	var latest time.Time
+	for _, sub := range subs {
+		if sub.CustomerID != "" && sub.CreatedAt.After(latest) {
+			customerID, latest = sub.CustomerID, sub.CreatedAt
+		}
+	}
+	for _, p := range purchases {
+		if p.CustomerID != "" && p.CreatedAt.After(latest) {
+			customerID, latest = p.CustomerID, p.CreatedAt
+		}
+	}
+	return customerID, nil
 }
