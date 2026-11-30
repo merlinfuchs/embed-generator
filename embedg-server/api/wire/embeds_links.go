@@ -25,10 +25,30 @@ type EmbedLinkCreateRequestWire struct {
 	ComponentEmbed json.RawMessage `json:"component_embed"`
 }
 
+// Creating an Embed Link needs no login and links are kept for good, so every field is capped.
+// The text limits match the editor's and Discord's embed limits.
+const (
+	embedLinkMaxURL   = 2048
+	embedLinkMaxText  = 256
+	embedLinkMaxDesc  = 4096
+	embedLinkMaxShort = 32
+)
+
 func (req EmbedLinkCreateRequestWire) Validate() error {
 	// The component embed is parsed by the handler, which needs the value.
 	return validation.ValidateStruct(&req,
-		validation.Field(&req.Url, validation.Required, validation.By(validateWebURL)),
+		validation.Field(&req.Url, validation.Required, validation.Length(0, embedLinkMaxURL), validation.By(validateWebURL)),
+		validation.Field(&req.ThemeColor, validation.Length(0, embedLinkMaxShort)),
+		validation.Field(&req.OgTitle, validation.RuneLength(0, embedLinkMaxText)),
+		validation.Field(&req.OgSiteName, validation.RuneLength(0, embedLinkMaxText)),
+		validation.Field(&req.OgDescription, validation.RuneLength(0, embedLinkMaxDesc)),
+		validation.Field(&req.OgImage, validation.Length(0, embedLinkMaxURL)),
+		validation.Field(&req.OeType, validation.Length(0, embedLinkMaxShort)),
+		validation.Field(&req.OeAuthorName, validation.RuneLength(0, embedLinkMaxText)),
+		validation.Field(&req.OeAuthorUrl, validation.Length(0, embedLinkMaxURL)),
+		validation.Field(&req.OeProviderName, validation.RuneLength(0, embedLinkMaxText)),
+		validation.Field(&req.OeProviderUrl, validation.Length(0, embedLinkMaxURL)),
+		validation.Field(&req.TwCard, validation.Length(0, embedLinkMaxShort)),
 	)
 }
 
