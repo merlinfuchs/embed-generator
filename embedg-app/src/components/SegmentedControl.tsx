@@ -6,14 +6,22 @@ interface Props<T extends string> {
   onChange: (value: T) => void;
 }
 
-// Picks one of a few options, like the modes of a form.
+// Picks one of a few options, like the modes of a form. Four or more don't fit in a row on phones,
+// so they stack there.
 export default function SegmentedControl<T extends string>({
   options,
   value,
   onChange,
 }: Props<T>) {
   return (
-    <div className="flex bg-ink-900 p-1 rounded-lg text-white w-fit">
+    <div
+      className={clsx(
+        "bg-ink-900 p-1 rounded-lg text-white",
+        options.length > 3
+          ? "flex flex-col w-full md:flex-row md:w-fit"
+          : "flex w-fit",
+      )}
+    >
       {options.map((o) => (
         <button
           key={o.value}

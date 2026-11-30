@@ -40,6 +40,7 @@ Features (feature | what it means for the user | free or paid):
 - AI assistant | describe the message and it builds it in the editor | 5 prompts a month free, more on paid plans
 - Custom bot | replies to buttons and custom commands use your bot's name and avatar | paid
 - Custom commands | slash commands for your members that reply with your messages | paid
+- Server access settings: pick who can use Embed Generator for a server by one permission (Manage Webhooks, Manage Messages, Manage Server, or Administrator only) and for up to 5 roles and members. Owner and administrators always have access and are the only ones who can change it. Default is Manage Webhooks | give the dashboard to a staff role without handing out Manage Webhooks, or lock it down to admins | free
 - Restore and edit sent messages | fix a typo in a message that's already posted | free
 - Polls | a question with up to 10 answers that members vote on, shown below the embeds | free
 - Import Discohook JSON, backups, and ?data= links | bring existing messages over without rebuilding them | free
@@ -96,7 +97,7 @@ Exact names of commands, settings, and pages users see:
 - /help, /invite, /website
 - Message context menu: Restore Message, Dump Message. User context menu: Avatar Url, Format Mention.
 - Send modes: Webhook and Channel.
-- App pages: Message Editor, Saved Messages, Scheduled Messages, Forms, Commands, Utility Tools (Colored Text Generator, Timestamp Generator, Embed Links, Snowflake Decoder, Webhook Info), Premium, Server Settings (the custom bot), App Settings (in the account menu, saved in the browser). The editor is at message.style/app/editor.
+- App pages: Message Editor, Saved Messages, Scheduled Messages, Forms, Commands, Utility Tools (Colored Text Generator, Timestamp Generator, Embed Links, Snowflake Decoder, Webhook Info), Premium, Server Settings (Access, Custom Bot), App Settings (in the account menu, saved in the browser). The editor is at message.style/app/editor.
 - Plans: Free, Premium, and Ultimate.
 - Buttons on the Premium page: Get Premium, Get Ultimate, Upgrade to Ultimate, Pay once instead, Buy in Discord, Change payment method, Cancel subscription, Keep my subscription, Switch to Premium.
 - Links: message.style/premium, /invite, /discord (support server), /source (GitHub), status.message.style.

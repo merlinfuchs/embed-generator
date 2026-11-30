@@ -47,7 +47,7 @@ func (h *FormsHandler) HandleListForms(c *fiber.Ctx) error {
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityForms); err != nil {
 		return err
 	}
 
@@ -73,7 +73,7 @@ func (h *FormsHandler) HandleGetForm(c *fiber.Ctx) error {
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityForms); err != nil {
 		return err
 	}
 
@@ -100,7 +100,7 @@ func (h *FormsHandler) HandleCreateForm(c *fiber.Ctx, req wire.FormSaveRequestWi
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityForms); err != nil {
 		return err
 	}
 
@@ -154,7 +154,7 @@ func (h *FormsHandler) HandleUpdateForm(c *fiber.Ctx, req wire.FormSaveRequestWi
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityForms); err != nil {
 		return err
 	}
 
@@ -198,7 +198,7 @@ func (h *FormsHandler) HandleDeleteForm(c *fiber.Ctx) error {
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityForms); err != nil {
 		return err
 	}
 
