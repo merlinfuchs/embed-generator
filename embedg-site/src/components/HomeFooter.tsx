@@ -46,6 +46,7 @@ const columns = [
     links: [
       { label: "Terms of Service", href: "/terms" },
       { label: "Privacy Policy", href: "/privacy" },
+      { label: "Refund Policy", href: "/refund" },
       { label: "Cookies", href: "/cookies" },
       { label: "Imprint", href: "/imprint" },
     ],

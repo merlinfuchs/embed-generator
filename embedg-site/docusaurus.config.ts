@@ -106,6 +106,7 @@ const config: Config = {
             "/cookies",
             "/imprint",
             "/privacy",
+            "/refund",
             "/terms",
           ],
         },
@@ -237,16 +238,16 @@ const config: Config = {
                 to: "/privacy",
               },
               {
+                label: "Refund Policy",
+                to: "/refund",
+              },
+              {
                 label: "Cookies",
                 to: "/cookies",
               },
               {
                 label: "Imprint",
                 to: "/imprint",
-              },
-              {
-                label: "Cookies",
-                to: "/cookies",
               },
             ],
           },

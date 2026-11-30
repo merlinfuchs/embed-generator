@@ -20,13 +20,15 @@ We collect personal information that you provide to us when you register, use th
 - usernames
 - names
 - billing addresses
-- payment card details
 - contact preferences
 - contact or authentication data
 
 We do not process sensitive personal information.
 
-**Payment data.** If you make a purchase, we collect the data necessary to process your payment. All payment data is stored by [Stripe](https://stripe.com/privacy), we never store your card details ourselves.
+**Payment data.** We never receive or store your card details. Payments are handled by one of two providers, depending on where you buy:
+
+- **Paddle.** Purchases on our website are processed by Paddle.com, which acts as the Merchant of Record and collects your payment and billing details itself. We and Paddle exchange the order details needed to give you the plan, such as your email address, country, the plan you bought, and the server it's for. See [Paddle's privacy notice](https://www.paddle.com/legal/privacy).
+- **Discord.** Purchases in Discord's store are processed by Discord. Discord tells us which plan your account or server has. See [Discord's privacy policy](https://discord.com/privacy).
 
 **Discord login data.** You register and log in with your Discord account. Discord provides us with profile information such as your user ID, username, avatar, email address, and the servers you have access to. See [How We Handle Your Discord Login](#how-we-handle-your-discord-login) below.
 
@@ -71,7 +73,7 @@ If you are located in Canada, we process your information based on your express 
 
 We do not sell your personal information and we do not share it for advertising purposes.
 
-We share information with the service providers that run the Services on our behalf, such as our payment provider and our hosting and infrastructure providers, under a contract that obliges them to protect it. We may also share or transfer your information in connection with, or during negotiations of, a merger, a sale of company assets, financing, or an acquisition of all or part of our business.
+We share information with the service providers that run the Services on our behalf, such as our hosting and infrastructure providers, under a contract that obliges them to protect it. When you buy a plan, we share the details needed for the order with Paddle or Discord, as described under Payment data above. We may also share or transfer your information in connection with, or during negotiations of, a merger, a sale of company assets, financing, or an acquisition of all or part of our business.
 
 ## Cookies and Tracking Technologies
 

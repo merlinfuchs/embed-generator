@@ -72,10 +72,12 @@ Paid plans:
 - A plan belongs to one server, not to your account. The one-time removal of the embed link line is the exception.
 - Prices are set in Discord's store, not in the config, read from a screenshot of the store on 2026-11-02. The store lists the plans as Premium Server, Ultimate Server, Premium Server Lifetime, and Ultimate Server Lifetime.
 - Payment runs through Discord's app subscriptions. message.style/premium opens the Embed Generator store page in Discord.
+- Checkout on the website through Paddle is being set up and isn't live yet. Paddle will be the main way to buy and Discord's store stays as a second option, so copy has to work for both. Website prices are in dollars, lifetime included. Paddle is the Merchant of Record for website orders, which the terms and refund policy say.
 Trial, refunds, cancellation:
 - No trial. The free plan has no time limit and needs no payment details.
-- Discord handles refunds under its own rules, because it takes the payment. Point people to Discord support.
-- Cancel any time. The subscription is managed in Discord, and "Manage Subscription" on /premium leads there.
+- Bought on the website: full refund within 14 days of any payment, including renewals and lifetime purchases. 14 days is the shortest window Paddle allows. Refunds are requested at paddle.net or through contact@message.style. The rules are on message.style/refund.
+- Bought in Discord's store: Discord handles refunds under its own rules, because it takes the payment. Point people to Discord support.
+- Cancel any time. A website subscription is canceled on the website. A Discord subscription is managed in Discord, and "Manage Subscription" on /premium leads there.
 
 Stats (number | what it counts | source | date checked):
 - 289,000 | servers the bot is in | guild_count in Discord's app directory | 2026-11-02
