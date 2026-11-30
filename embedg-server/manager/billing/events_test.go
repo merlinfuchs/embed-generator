@@ -15,6 +15,36 @@ import (
 type fakePaddle struct {
 	transactions map[string][]paddle.Transaction
 	created      []paddle.CreateTransactionRequest
+	updated      []paddle.UpdateSubscriptionRequest
+	// subscription is what the subscription calls return.
+	subscription paddle.Subscription
+}
+
+func (f *fakePaddle) UpdateSubscription(_ context.Context, _ string, req paddle.UpdateSubscriptionRequest) (*paddle.Subscription, error) {
+	f.updated = append(f.updated, req)
+	sub := f.subscription
+	sub.Items = items(req.Items[0].PriceID)
+	return &sub, nil
+}
+
+func (f *fakePaddle) PreviewSubscriptionUpdate(context.Context, string, paddle.UpdateSubscriptionRequest) (*paddle.SubscriptionPreview, error) {
+	return &paddle.SubscriptionPreview{}, nil
+}
+
+func (f *fakePaddle) CancelSubscription(context.Context, string) (*paddle.Subscription, error) {
+	sub := f.subscription
+	sub.ScheduledChange = &paddle.ScheduledChange{Action: paddle.ScheduledChangeCancel, EffectiveAt: periodE}
+	return &sub, nil
+}
+
+func (f *fakePaddle) RemoveScheduledChange(context.Context, string) (*paddle.Subscription, error) {
+	sub := f.subscription
+	sub.ScheduledChange = nil
+	return &sub, nil
+}
+
+func (f *fakePaddle) GetUpdatePaymentMethodTransaction(context.Context, string) (*paddle.Transaction, error) {
+	return &paddle.Transaction{ID: "txn_card"}, nil
 }
 
 func (f *fakePaddle) CreateTransaction(_ context.Context, req paddle.CreateTransactionRequest) (*paddle.Transaction, error) {

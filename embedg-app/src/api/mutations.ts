@@ -6,6 +6,9 @@ import type {
   ConsumeEntitlementResponseWire,
   CreateCheckoutRequestWire,
   CreateCheckoutResponseWire,
+  SubscriptionActionResponseWire,
+  SubscriptionChangePlanPreviewResponseWire,
+  SubscriptionChangePlanRequestWire,
   CustomBotConfigureRequestWire,
   CustomBotConfigureResponseWire,
   CustomBotDisableResponseWire,
@@ -729,5 +732,96 @@ export function useCreateCheckoutMutation() {
         handleApiResponse<CreateCheckoutResponseWire>(res.json()),
       );
     },
+  });
+}
+
+function postSubscription<R extends APIResponse<unknown>>(
+  id: string,
+  action: string,
+  req?: object,
+) {
+  return fetch(`/api/premium/subscriptions/${id}/${action}`, {
+    method: "POST",
+    body: req ? JSON.stringify(req) : undefined,
+    headers: req ? { "Content-Type": "application/json" } : undefined,
+  }).then((res) => handleApiResponse<R>(res.json()));
+}
+
+export function useSubscriptionPlanPreviewMutation() {
+  return useMutation({
+    mutationFn: ({
+      subscriptionId,
+      req,
+    }: {
+      subscriptionId: string;
+      req: SubscriptionChangePlanRequestWire;
+    }) =>
+      postSubscription<SubscriptionChangePlanPreviewResponseWire>(
+        subscriptionId,
+        "change-plan/preview",
+        req,
+      ),
+  });
+}
+
+export function useSubscriptionChangePlanMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      subscriptionId,
+      req,
+    }: {
+      subscriptionId: string;
+      req: SubscriptionChangePlanRequestWire;
+    }) =>
+      postSubscription<SubscriptionActionResponseWire>(
+        subscriptionId,
+        "change-plan",
+        req,
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["premium"] });
+    },
+  });
+}
+
+export function useSubscriptionCancelMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (subscriptionId: string) =>
+      postSubscription<SubscriptionActionResponseWire>(
+        subscriptionId,
+        "cancel",
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["premium"] });
+    },
+  });
+}
+
+export function useSubscriptionResumeMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (subscriptionId: string) =>
+      postSubscription<SubscriptionActionResponseWire>(
+        subscriptionId,
+        "resume",
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["premium"] });
+    },
+  });
+}
+
+export function useSubscriptionPaymentMethodMutation() {
+  return useMutation({
+    mutationFn: (subscriptionId: string) =>
+      postSubscription<CreateCheckoutResponseWire>(
+        subscriptionId,
+        "payment-method",
+      ),
   });
 }

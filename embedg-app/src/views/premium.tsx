@@ -4,7 +4,10 @@ import LogginSuggest from "../components/LoginSuggest";
 import PremiumFeatures from "../components/PremiumFeatures";
 import PremiumSuggest from "../components/PremiumSuggest";
 import UltimateFeatures from "../components/UltimateFeatures";
+import SubscriptionManage from "../components/SubscriptionManage";
 import UltimateSuggest from "../components/UltimateSuggest";
+import { useSendSettingsStore } from "../state/sendSettings";
+import { useGuildSubscription } from "../util/checkout";
 import { PREMIUM_PLAN, ULTIMATE_PLAN, usePlans } from "../util/plans";
 import { usePremiumGuildFeatures } from "../util/premium";
 
@@ -12,6 +15,8 @@ export default function PremiumView() {
   const { data: user } = useUserQuery();
 
   const features = usePremiumGuildFeatures();
+  const guildId = useSendSettingsStore((s) => s.guildId);
+  const subscription = useGuildSubscription(guildId);
   const isUltimate = features?.plan === ULTIMATE_PLAN;
   const planName = features?.plan || PREMIUM_PLAN;
 
@@ -41,15 +46,21 @@ export default function PremiumView() {
             {features?.is_premium ? (
               <div className="select-none">
                 {isUltimate ? <UltimateFeatures /> : <PremiumFeatures />}
-                <div className="flex pt-5">
-                  <a
-                    className="px-3 py-2 rounded-lg border-2 border-white/15 text-mist-100 hover:bg-white/5 hover:border-white/30 transition-colors cursor-pointer"
-                    href="/premium"
-                    target="_blank"
-                    rel="noopener"
-                  >
-                    <div>Manage Subscription</div>
-                  </a>
+                <div className="pt-5">
+                  {subscription ? (
+                    <SubscriptionManage subscription={subscription} />
+                  ) : (
+                    <div className="flex">
+                      <a
+                        className="px-3 py-2 rounded-lg border-2 border-white/15 text-mist-100 hover:bg-white/5 hover:border-white/30 transition-colors cursor-pointer"
+                        href="/premium"
+                        target="_blank"
+                        rel="noopener"
+                      >
+                        <div>Manage Subscription</div>
+                      </a>
+                    </div>
+                  )}
                 </div>
               </div>
             ) : (

@@ -15,6 +15,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/billing"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
+	"github.com/merlinfuchs/embed-generator/embedg-server/paddle"
 	"github.com/merlinfuchs/embed-generator/embedg-server/store"
 )
 
@@ -326,4 +327,130 @@ func (h *PremiumHandler) planRank(name string) int {
 		}
 	}
 	return -1
+}
+
+func (h *PremiumHandler) HandleListSubscriptions(c *fiber.Ctx) error {
+	session := c.Locals("session").(*session.Session)
+
+	res := []wire.PremiumSubscriptionWire{}
+	if h.billing != nil {
+		subs, err := h.billing.GetSubscriptionsForUser(c.UserContext(), session.UserID)
+		if err != nil {
+			return err
+		}
+		for _, sub := range subs {
+			var planName string
+			if plan := h.planStore.GetPlanByPaddlePriceID(sub.PriceID); plan != nil {
+				planName = plan.Name
+			}
+			res = append(res, wire.PremiumSubscriptionWire{
+				ID:                  sub.ID,
+				GuildID:             sub.GuildID,
+				Plan:                planName,
+				PriceID:             sub.PriceID,
+				Status:              sub.Status,
+				CurrentPeriodEndsAt: sub.CurrentPeriodEndsAt,
+				CanceledAt:          sub.CanceledAt,
+			})
+		}
+	}
+
+	return c.JSON(wire.ListPremiumSubscriptionsResponseWire{
+		Success: true,
+		Data:    res,
+	})
+}
+
+func (h *PremiumHandler) HandlePreviewPlanChange(c *fiber.Ctx, req wire.SubscriptionChangePlanRequestWire) error {
+	session := c.Locals("session").(*session.Session)
+	if h.billing == nil {
+		return subscriptionError(billing.ErrSubscriptionNotFound)
+	}
+
+	preview, err := h.billing.PreviewPlanChange(c.UserContext(), session.UserID, c.Params("subscriptionID"), req.PriceID)
+	if err != nil {
+		return subscriptionError(err)
+	}
+
+	return c.JSON(wire.SubscriptionChangePlanPreviewResponseWire{
+		Success: true,
+		Data: wire.SubscriptionChangePlanPreviewWire{
+			Action:       preview.Action,
+			Amount:       preview.Amount,
+			CurrencyCode: preview.CurrencyCode,
+		},
+	})
+}
+
+func (h *PremiumHandler) HandleChangePlan(c *fiber.Ctx, req wire.SubscriptionChangePlanRequestWire) error {
+	session := c.Locals("session").(*session.Session)
+	if h.billing == nil {
+		return subscriptionError(billing.ErrSubscriptionNotFound)
+	}
+
+	if err := h.billing.ChangePlan(c.UserContext(), session.UserID, c.Params("subscriptionID"), req.PriceID); err != nil {
+		return subscriptionError(err)
+	}
+	return c.JSON(wire.SubscriptionActionResponseWire{Success: true})
+}
+
+func (h *PremiumHandler) HandleCancelSubscription(c *fiber.Ctx) error {
+	session := c.Locals("session").(*session.Session)
+	if h.billing == nil {
+		return subscriptionError(billing.ErrSubscriptionNotFound)
+	}
+
+	if err := h.billing.CancelSubscription(c.UserContext(), session.UserID, c.Params("subscriptionID")); err != nil {
+		return subscriptionError(err)
+	}
+	return c.JSON(wire.SubscriptionActionResponseWire{Success: true})
+}
+
+func (h *PremiumHandler) HandleResumeSubscription(c *fiber.Ctx) error {
+	session := c.Locals("session").(*session.Session)
+	if h.billing == nil {
+		return subscriptionError(billing.ErrSubscriptionNotFound)
+	}
+
+	if err := h.billing.ResumeSubscription(c.UserContext(), session.UserID, c.Params("subscriptionID")); err != nil {
+		return subscriptionError(err)
+	}
+	return c.JSON(wire.SubscriptionActionResponseWire{Success: true})
+}
+
+func (h *PremiumHandler) HandleUpdatePaymentMethod(c *fiber.Ctx) error {
+	session := c.Locals("session").(*session.Session)
+	if h.billing == nil {
+		return subscriptionError(billing.ErrSubscriptionNotFound)
+	}
+
+	txnID, err := h.billing.PaymentMethodTransaction(c.UserContext(), session.UserID, c.Params("subscriptionID"))
+	if err != nil {
+		return subscriptionError(err)
+	}
+	return c.JSON(wire.CreateCheckoutResponseWire{
+		Success: true,
+		Data:    wire.CreateCheckoutResponseDataWire{TransactionID: txnID},
+	})
+}
+
+// subscriptionError turns the billing manager's errors into what the user sees.
+func subscriptionError(err error) error {
+	switch {
+	case errors.Is(err, billing.ErrSubscriptionNotFound):
+		return handlers.NotFound("subscription_not_found", "Subscription not found.")
+	case errors.Is(err, billing.ErrSubscriptionNotChangeable):
+		return handlers.BadRequest("subscription_not_changeable", "This subscription can't be changed right now. If it's going to end, keep it first. If a payment failed, update the payment method.")
+	case errors.Is(err, billing.ErrSamePlan):
+		return handlers.BadRequest("same_plan", "The subscription already has this plan.")
+	case errors.Is(err, billing.ErrNotAPlan):
+		return handlers.BadRequest("unknown_price", "The subscription can't be changed to this plan.")
+	}
+
+	var apiErr *paddle.APIError
+	if errors.As(err, &apiErr) && apiErr.Status < 500 {
+		slog.Warn("Paddle refused a subscription change", slog.String("code", apiErr.Code), slog.String("detail", apiErr.Detail))
+		return handlers.BadRequest("paddle_refused", "Paddle couldn't make this change right now. Try again in a few minutes.")
+	}
+	return err
 }
