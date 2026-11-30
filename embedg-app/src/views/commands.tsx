@@ -13,6 +13,7 @@ import { AutoAnimate } from "../util/autoAnimate";
 import { useToasts } from "../util/toasts";
 import PremiumSuggest from "../components/PremiumSuggest";
 import LimitButton from "../components/LimitButton";
+import PageHeader from "../components/PageHeader";
 
 export default function CommandsView() {
   const { data: user } = useUserQuery();
@@ -68,21 +69,16 @@ export default function CommandsView() {
 
   return (
     <div className="overflow-y-auto w-full">
-      <div className="flex flex-col max-w-5xl mx-auto px-4 w-full my-5 lg:my-20">
-        <div className="mb-10">
-          <div className="text-white font-medium mb-3 flex items-center space-x-3">
-            <SparklesIcon className="h-7 w-7 text-amber-300" />
-            <div className="text-2xl">Custom Commands</div>
-            <div className="font-light italic text-mist-400 flex-none">
-              {commandCount} / {maxCommands}
-            </div>
-          </div>
-          <div className="text-mist-400 font-light text-sm">
-            You can create custom commands to add more functionality to your
-            custom bot. You need to configure a custom bot first which is
-            available to servers with premium in the settings.
-          </div>
-        </div>
+      <div className="flex flex-col max-w-5xl mx-auto px-4 w-full my-5 lg:my-10">
+        <PageHeader
+          title="Custom Commands"
+          icon={<SparklesIcon className="h-5 w-5 text-amber-300" />}
+          count={`${commandCount} / ${maxCommands}`}
+        >
+          You can create custom commands to add more functionality to your
+          custom bot. You need to configure a custom bot first which is
+          available to servers with premium in Server Settings.
+        </PageHeader>
         {user?.success ? (
           features?.max_custom_commands ? (
             <div className="space-y-5 mb-8">

@@ -6,7 +6,7 @@ import {
   Cog6ToothIcon,
   ArrowLeftOnRectangleIcon,
   ChevronDoubleRightIcon,
-  ChevronDownIcon,
+  ChevronUpDownIcon,
   ChevronDoubleLeftIcon,
   PlusCircleIcon,
   ArrowRightOnRectangleIcon,
@@ -16,280 +16,404 @@ import {
   WrenchScrewdriverIcon,
   QuestionMarkCircleIcon,
   BookOpenIcon,
+  EllipsisHorizontalIcon,
+  AdjustmentsHorizontalIcon,
 } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import logo from "../assets/logo.svg";
-import { useEffect, useMemo, useState } from "react";
-import { NavLink } from "react-router-dom";
+import { type ComponentType, useEffect, useMemo, useState } from "react";
+import { Link, NavLink, useLocation, useMatch } from "react-router-dom";
 import ClickOutsideHandler from "./ClickOutsideHandler";
 import { useGuildsQuery, useUserQuery } from "../api/queries";
-import { guildIconUrl } from "../discord/cdn";
+import type { UserWire } from "../api/wire";
+import { guildIconUrl, userAvatarUrl } from "../discord/cdn";
 import { useSendSettingsStore } from "../state/sendSettings";
 import { useDefaultGuild } from "../util/guilds";
+import { usePremiumGuildFeatures } from "../util/premium";
 import LoginLink from "./LoginLink";
 import LogoutLink from "./LogoutLink";
+import Tooltip from "./Tooltip";
 import { useSettingsStore } from "../state/settings";
 
-const collapsedBreakpoint = 1680;
+// The sidebar starts expanded from this width, except in the editor, which
+// needs the room for the preview.
+const expandedQuery = "(min-width: 1280px)";
+
+type Icon = ComponentType<{ className?: string }>;
+
+function useWideScreen() {
+  const [wide, setWide] = useState(() => matchMedia(expandedQuery).matches);
+
+  useEffect(() => {
+    const query = matchMedia(expandedQuery);
+    const onChange = () => setWide(query.matches);
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
+
+  return wide;
+}
 
 export default function SideNav() {
   const alwaysCollapseSidebar = useSettingsStore(
     (s) => s.alwaysCollapseSidebar,
   );
+  const wide = useWideScreen();
+  const onEditor = !!useMatch("/editor/*");
 
-  const [collapsed, setCollapsed] = useState(
-    alwaysCollapseSidebar || document.body.clientWidth < collapsedBreakpoint,
-  );
+  // Toggling it in the editor doesn't change it on the other pages, and the
+  // other way around.
+  const [toggled, setToggled] = useState<{
+    editor?: boolean;
+    pages?: boolean;
+  }>({});
+  useEffect(() => setToggled({}), [alwaysCollapseSidebar]);
+
+  const page = onEditor ? "editor" : "pages";
+  const collapsed =
+    toggled[page] ?? (onEditor || alwaysCollapseSidebar || !wide);
 
   const { data: user } = useUserQuery();
-
-  useEffect(() => {
-    if (alwaysCollapseSidebar) {
-      setCollapsed(true);
-    } else {
-      setCollapsed(document.body.clientWidth < collapsedBreakpoint);
-    }
-  }, [alwaysCollapseSidebar]);
+  const loggedIn = !!user?.success;
 
   return (
-    <div
+    <nav
+      aria-label="Main"
       className={clsx(
-        "hidden lg:block relative h-dvh bg-ink-900 border-r border-white/5 flex-none transition-all z-30",
-        collapsed ? "w-16" : "w-64",
+        "hidden lg:flex flex-col relative h-dvh bg-ink-900 border-r border-white/5 flex-none transition-[width] z-30",
+        collapsed ? "w-16" : "w-60",
       )}
     >
-      <div className="flex flex-col h-full">
+      <div className="flex-none">
         <div
-          className={clsx("flex flex-col pt-5", collapsed && "items-center")}
+          className={clsx(
+            "flex items-center border-b border-white/5",
+            collapsed ? "flex-col gap-3 py-3" : "h-14 justify-between px-4",
+          )}
         >
-          <div
-            className={clsx(
-              "flex items-center mb-6 px-3",
-              collapsed ? "flex-col gap-3" : "justify-between",
+          <a href="/" className="flex items-center gap-2.5 min-w-0">
+            <img src={logo} alt="" className="h-8 w-8 rounded-lg flex-none" />
+            {!collapsed && (
+              <span className="font-semibold tracking-tight text-mist-100 truncate">
+                Embed Generator
+              </span>
             )}
+          </a>
+          <button
+            type="button"
+            className="flex-none rounded-md p-1 text-mist-500 hover:bg-white/5 hover:text-mist-100 transition-colors"
+            onClick={() => setToggled((t) => ({ ...t, [page]: !collapsed }))}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
-            <a href="/" className="flex items-center gap-3 min-w-0">
-              <img src={logo} alt="" className="h-9 w-9 rounded-xl flex-none" />
-              {!collapsed && (
-                <span className="font-semibold tracking-tight text-mist-100 truncate">
-                  Embed Generator
-                </span>
-              )}
-            </a>
-            <button
-              type="button"
-              className="flex-none rounded-md p-1 text-mist-500 hover:bg-white/5 hover:text-mist-100 transition-colors"
-              onClick={() => setCollapsed((h) => !h)}
-              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            >
-              {collapsed ? (
-                <ChevronDoubleRightIcon className="h-5 w-5" />
-              ) : (
-                <ChevronDoubleLeftIcon className="h-5 w-5" />
-              )}
-            </button>
-          </div>
-          <div className="mb-7">
-            {user && user.success ? (
-              <NavigationGuildSelect collapsed={collapsed} />
+            {collapsed ? (
+              <ChevronDoubleRightIcon className="h-5 w-5" />
             ) : (
-              <LoginLink
-                className={clsx(
-                  "bg-ink-800 border border-white/5 flex items-center mx-3 group transition-colors hover:border-white/15",
-                  collapsed ? "rounded-full p-2" : "rounded-xl p-3",
-                )}
-              >
-                <ArrowRightOnRectangleIcon className="h-7 w-7 flex-none text-azure-400" />
-                {!collapsed && (
-                  <div className="ml-4">
-                    <div className="text-sm font-medium text-mist-100 mb-0.5">
-                      Login
-                    </div>
-                    <div className="text-xs text-mist-500">
-                      Many features are only available after loggin in with your
-                      Discord account!
-                    </div>
-                  </div>
-                )}
-              </LoginLink>
+              <ChevronDoubleLeftIcon className="h-5 w-5" />
             )}
-          </div>
-          <div
-            className={clsx(
-              "h-px bg-white/5 mb-5",
-              collapsed ? "w-10" : "mx-3",
-            )}
-          ></div>
+          </button>
         </div>
-        <div className="flex flex-col flex-1 min-h-0 justify-between overflow-y-auto overflow-x-hidden overscroll-contain thin-scrollbar">
-          <div className="flex flex-col space-y-4 pb-5">
-            <NavigationButton
-              href="/editor"
-              label="Message Editor"
-              icon={PencilSquareIcon}
-              collapsed={collapsed}
-            />
-            <NavigationButton
-              href="/messages"
-              label="Saved Messages"
-              icon={RectangleStackIcon}
-              collapsed={collapsed}
-            />
-            <NavigationButton
-              href="/scheduled"
-              label="Scheduled Messages"
-              icon={CalendarDaysIcon}
-              collapsed={collapsed}
-            />
-            <NavigationButton
-              href="/forms"
-              label="Forms"
-              icon={ClipboardDocumentListIcon}
-              collapsed={collapsed}
-            />
-            <NavigationButton
-              href="/commands"
-              label="Commands"
-              icon={CommandLineIcon}
-              collapsed={collapsed}
-            />
-            <NavigationButton
-              href="/tools"
-              label="Utility Tools"
-              icon={WrenchScrewdriverIcon}
-              collapsed={collapsed}
-            />
-            <NavigationButton
-              href="/premium"
-              label="Premium"
-              icon={StarIcon}
-              collapsed={collapsed}
-            />
-          </div>
-          <div className="flex flex-col items-center py-5 space-y-7">
-            <ExternalNavigationLink
-              href="/docs"
-              label="Documentation"
-              icon={BookOpenIcon}
-              collapsed={collapsed}
-            />
-            <ExternalNavigationLink
-              href="/discord"
-              label="Help & Support"
-              icon={QuestionMarkCircleIcon}
-              collapsed={collapsed}
-            />
-            {user && user.success && (
-              <LogoutLink
-                className={clsx(
-                  "flex w-full items-center group",
-                  collapsed ? "px-4" : "px-5",
-                )}
-              >
-                <ArrowLeftOnRectangleIcon className="h-8 w-8 flex-none text-mist-400 group-hover:text-mist-100" />
-                {!collapsed && (
-                  <div className="ml-5 text-mist-400 group-hover:text-mist-100">
-                    Logout
-                  </div>
-                )}
-              </LogoutLink>
-            )}
-
-            <NavigationButton
-              href="/settings"
-              label="Settings"
-              icon={Cog6ToothIcon}
-              collapsed={collapsed}
-            />
-          </div>
+        <div className={clsx("pt-4 pb-3", collapsed ? "px-2" : "px-3")}>
+          {loggedIn ? (
+            <NavigationGuildSelect collapsed={collapsed} />
+          ) : (
+            <LoginCard collapsed={collapsed} />
+          )}
         </div>
       </div>
-    </div>
-  );
-}
 
-function NavigationButton({
-  href,
-  label,
-  icon,
-  collapsed,
-}: {
-  href: string;
-  label: string;
-  collapsed: boolean;
-  icon: any;
-}) {
-  const Icon = icon;
-
-  return (
-    <NavLink className="flex w-full items-center pr-4 group" to={href}>
-      {({ isActive }) => (
-        <>
-          <div
-            className={clsx(
-              "w-1 rounded-r-lg h-12",
-              isActive && "bg-azure-500",
-              collapsed ? "mr-3" : "mr-4",
-            )}
-          ></div>
-          <Icon
-            className={clsx(
-              "h-8 w-8 flex-none",
-              isActive
-                ? "text-azure-400"
-                : "text-mist-400 group-hover:text-mist-100",
-            )}
-            aria-label={label}
-            title={label}
+      <div
+        className={clsx(
+          "flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain thin-scrollbar pb-3",
+          collapsed ? "px-2" : "px-3",
+        )}
+      >
+        <div className="space-y-0.5">
+          <NavigationItem
+            href="/editor"
+            label="Message Editor"
+            icon={PencilSquareIcon}
+            collapsed={collapsed}
           />
-          {!collapsed && (
-            <div
-              className={clsx(
-                "ml-5 truncate",
-                isActive
-                  ? "text-azure-400"
-                  : "text-mist-400 group-hover:text-mist-100",
-              )}
-            >
-              {label}
-            </div>
+          <NavigationItem
+            href="/messages"
+            label="Saved Messages"
+            icon={RectangleStackIcon}
+            collapsed={collapsed}
+          />
+          <NavigationItem
+            href="/tools"
+            label="Utility Tools"
+            icon={WrenchScrewdriverIcon}
+            collapsed={collapsed}
+          />
+        </div>
+
+        {collapsed ? (
+          <div className="h-px w-6 mx-auto bg-white/10 my-3" />
+        ) : (
+          <div className="px-2.5 mt-6 mb-2 text-xs font-semibold uppercase tracking-wider text-mist-500">
+            Server
+          </div>
+        )}
+
+        <div className="space-y-0.5">
+          <NavigationItem
+            href="/scheduled"
+            label="Scheduled Messages"
+            icon={CalendarDaysIcon}
+            collapsed={collapsed}
+          />
+          <NavigationItem
+            href="/forms"
+            label="Forms"
+            icon={ClipboardDocumentListIcon}
+            collapsed={collapsed}
+          />
+          <NavigationItem
+            href="/commands"
+            label="Commands"
+            icon={CommandLineIcon}
+            collapsed={collapsed}
+          />
+          <NavigationItem
+            href="/settings"
+            label="Server Settings"
+            icon={Cog6ToothIcon}
+            collapsed={collapsed}
+          />
+        </div>
+      </div>
+
+      <div
+        className={clsx(
+          "flex-none border-t border-white/5 pt-3 pb-2",
+          collapsed ? "px-2" : "px-3",
+        )}
+      >
+        <PlanCard collapsed={collapsed} />
+        <div
+          className={clsx(
+            "mt-2",
+            collapsed ? "space-y-0.5" : "grid grid-cols-2 gap-0.5",
           )}
-        </>
-      )}
-    </NavLink>
+        >
+          <NavigationItem
+            href="/docs"
+            label="Docs"
+            icon={BookOpenIcon}
+            collapsed={collapsed}
+            external
+            compact
+          />
+          <NavigationItem
+            href="/discord"
+            label="Support"
+            icon={QuestionMarkCircleIcon}
+            collapsed={collapsed}
+            external
+            compact
+          />
+        </div>
+        {loggedIn && (
+          <div className="mt-2 pt-2 border-t border-white/5">
+            <UserMenu user={user.data} collapsed={collapsed} />
+          </div>
+        )}
+      </div>
+    </nav>
   );
 }
 
-function ExternalNavigationLink({
+function itemClasses(active: boolean, collapsed: boolean, compact?: boolean) {
+  return clsx(
+    "flex items-center rounded-lg transition-colors",
+    compact ? "gap-2 h-9 text-sm" : "gap-3 h-10 text-[15px]",
+    collapsed ? "w-10 mx-auto justify-center" : "px-2.5",
+    active
+      ? "bg-azure-500/15 text-mist-100"
+      : "text-mist-400 hover:bg-white/5 hover:text-mist-100",
+  );
+}
+
+function NavigationItem({
   href,
   label,
   icon: Icon,
   collapsed,
+  external,
+  compact,
 }: {
   href: string;
   label: string;
-  icon: any;
+  icon: Icon;
   collapsed: boolean;
+  external?: boolean;
+  /** Smaller, for the links side by side at the bottom. */
+  compact?: boolean;
 }) {
-  return (
+  const content = (active: boolean) => (
+    <>
+      <Icon className={clsx("h-5 w-5 flex-none", active && "text-azure-400")} />
+      {!collapsed && <span className="truncate">{label}</span>}
+    </>
+  );
+
+  const link = external ? (
     <a
       href={href}
       target="_blank"
       rel="noopener"
-      aria-label={label}
-      title={label}
-      className={clsx(
-        "flex w-full items-center group",
-        collapsed ? "px-4" : "px-5",
-      )}
+      aria-label={collapsed ? label : undefined}
+      className={itemClasses(false, collapsed, compact)}
     >
-      <Icon className="h-8 w-8 flex-none text-mist-400 group-hover:text-mist-100" />
-      {!collapsed && (
-        <div className="ml-5 text-mist-400 group-hover:text-mist-100">
-          {label}
+      {content(false)}
+    </a>
+  ) : (
+    <NavLink
+      to={href}
+      aria-label={collapsed ? label : undefined}
+      className={({ isActive }) => itemClasses(isActive, collapsed, compact)}
+    >
+      {({ isActive }) => content(isActive)}
+    </NavLink>
+  );
+
+  return collapsed ? (
+    <Tooltip text={label} side="right">
+      {link}
+    </Tooltip>
+  ) : (
+    link
+  );
+}
+
+function LoginCard({ collapsed }: { collapsed: boolean }) {
+  if (collapsed) {
+    return (
+      <Tooltip text="Log in with Discord" side="right">
+        <LoginLink
+          aria-label="Log in with Discord"
+          className="flex h-10 w-10 mx-auto items-center justify-center rounded-full bg-ink-800 border border-white/5 hover:border-white/15 transition-colors"
+        >
+          <ArrowRightOnRectangleIcon className="h-5 w-5 text-azure-400" />
+        </LoginLink>
+      </Tooltip>
+    );
+  }
+
+  return (
+    <LoginLink className="flex items-start gap-3 rounded-xl bg-ink-800 border border-white/5 p-3 hover:border-white/15 transition-colors">
+      <ArrowRightOnRectangleIcon className="h-5 w-5 flex-none text-azure-400 mt-0.5" />
+      <div>
+        <div className="text-sm font-medium text-mist-100 mb-0.5">
+          Log in with Discord
+        </div>
+        <div className="text-xs text-mist-500">
+          Log in to pick a server and save your messages.
+        </div>
+      </div>
+    </LoginLink>
+  );
+}
+
+function PlanCard({ collapsed }: { collapsed: boolean }) {
+  const features = usePremiumGuildFeatures();
+
+  if (collapsed || !features) {
+    return (
+      <NavigationItem
+        href="/premium"
+        label={features?.is_premium ? features.plan : "Premium"}
+        icon={StarIcon}
+        collapsed={collapsed}
+      />
+    );
+  }
+
+  return (
+    <NavLink
+      to="/premium"
+      className={({ isActive }) =>
+        clsx(
+          "block rounded-xl border p-3 transition-colors",
+          isActive
+            ? "border-azure-500/40 bg-azure-500/10"
+            : "border-white/5 bg-ink-800 hover:border-white/15",
+        )
+      }
+    >
+      <div className="flex items-center gap-2 text-[15px] font-medium text-mist-100">
+        <StarIcon className="h-4 w-4 flex-none text-azure-400" />
+        {features.is_premium ? features.plan : "Free plan"}
+      </div>
+      <div className="text-sm text-mist-500 mt-1">
+        {features.is_premium
+          ? "Active on this server"
+          : "Get Premium for a custom bot and higher limits"}
+      </div>
+    </NavLink>
+  );
+}
+
+function UserMenu({ user, collapsed }: { user: UserWire; collapsed: boolean }) {
+  const [open, setOpen] = useState(false);
+
+  const location = useLocation();
+  useEffect(() => {
+    setOpen(false);
+  }, [location.pathname]);
+
+  const menuItem =
+    "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-mist-300 hover:bg-white/5 hover:text-mist-100";
+
+  return (
+    <ClickOutsideHandler
+      onClickOutside={() => setOpen(false)}
+      className="relative"
+    >
+      <button
+        type="button"
+        aria-label="Account"
+        aria-expanded={open}
+        className={clsx(
+          "flex items-center gap-2.5 w-full rounded-lg hover:bg-white/5 transition-colors",
+          collapsed ? "justify-center p-1.5" : "px-2 py-1.5",
+        )}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <img
+          src={userAvatarUrl(user, 64)}
+          alt=""
+          className="h-7 w-7 rounded-full flex-none"
+        />
+        {!collapsed && (
+          <>
+            <span className="flex-auto truncate text-left text-[15px] text-mist-300">
+              {user.name}
+            </span>
+            <EllipsisHorizontalIcon className="h-5 w-5 flex-none text-mist-500" />
+          </>
+        )}
+      </button>
+
+      {open && (
+        <div
+          className={clsx(
+            "absolute bottom-full mb-2 rounded-xl border border-white/10 bg-ink-800 p-1 shadow-card z-10",
+            collapsed ? "left-0 w-52" : "inset-x-0",
+          )}
+        >
+          <Link to="/app-settings" className={menuItem}>
+            <AdjustmentsHorizontalIcon className="h-5 w-5 flex-none text-mist-400" />
+            App Settings
+          </Link>
+          <LogoutLink className={menuItem}>
+            <ArrowLeftOnRectangleIcon className="h-5 w-5 flex-none text-mist-400" />
+            Log out
+          </LogoutLink>
         </div>
       )}
-    </a>
+    </ClickOutsideHandler>
   );
 }
 
@@ -317,15 +441,18 @@ function NavigationGuildSelect({ collapsed }: { collapsed: boolean }) {
   return (
     <ClickOutsideHandler
       onClickOutside={() => setOpen(false)}
-      className={clsx("relative", !collapsed && "px-3")}
+      className="relative"
     >
       <button
         type="button"
+        aria-label={guild ? `Server: ${guild.name}` : "Select a server"}
+        aria-expanded={open}
+        title={collapsed && guild ? guild.name : undefined}
         className={clsx(
-          "relative flex items-center cursor-pointer w-full text-left",
+          "relative flex items-center cursor-pointer w-full text-left group",
           collapsed
-            ? "group"
-            : "bg-ink-800 border border-white/5 hover:border-white/15 transition-colors rounded-xl px-2 py-1.5",
+            ? "justify-center"
+            : "gap-2.5 bg-ink-800 border border-white/5 hover:border-white/15 transition-colors rounded-xl px-2 py-1.5",
         )}
         onClick={() => setOpen((prev) => !prev)}
       >
@@ -334,33 +461,26 @@ function NavigationGuildSelect({ collapsed }: { collapsed: boolean }) {
             src={guildIconUrl(guild)}
             className={clsx(
               "rounded-full flex-none",
-              collapsed ? "h-12 w-12 border border-white/10" : "h-10 w-10",
+              collapsed ? "h-10 w-10 border border-white/10" : "h-8 w-8",
             )}
             alt=""
           />
         ) : collapsed ? (
-          <div
-            className={clsx(
-              "rounded-full flex-none flex items-center justify-center",
-              collapsed
-                ? "h-12 w-12 border border-white/10 bg-ink-800"
-                : "h-10 w-10",
-            )}
-          >
-            <ChevronDownIcon className="text-mist-300 h-8 w-8 flex-none" />
+          <div className="h-10 w-10 rounded-full flex-none flex items-center justify-center border border-white/10 bg-ink-800">
+            <ChevronUpDownIcon className="text-mist-300 h-5 w-5" />
           </div>
         ) : null}
         {!collapsed && (
           <>
-            <div className="ml-3 text-mist-300 truncate flex-auto">
+            <div className="text-[15px] font-medium text-mist-100 truncate flex-auto">
               {guild ? guild.name : "Select a server"}
             </div>
-            <ChevronDownIcon className="text-mist-300 h-5 w-5 flex-none ml-2" />
+            <ChevronUpDownIcon className="text-mist-500 h-5 w-5 flex-none" />
           </>
         )}
-        {collapsed && (
-          <div className="hidden group-hover:flex absolute cursor-pointer inset-0 bg-black/30 rounded-full items-center justify-center">
-            <ChevronDownIcon className="text-mist-300 h-8 w-8" />
+        {collapsed && guild && (
+          <div className="hidden group-hover:flex absolute inset-0 m-auto h-10 w-10 bg-black/40 rounded-full items-center justify-center">
+            <ChevronUpDownIcon className="text-mist-100 h-5 w-5" />
           </div>
         )}
       </button>
@@ -368,8 +488,8 @@ function NavigationGuildSelect({ collapsed }: { collapsed: boolean }) {
       {open && (
         <div
           className={clsx(
-            "absolute bg-ink-800 rounded-xl shadow-card w-64 max-h-128 overflow-y-auto border border-white/10 p-1 z-10",
-            collapsed ? "top-14 left-0" : "top-16 left-3",
+            "absolute top-full mt-2 bg-ink-800 rounded-xl shadow-card w-64 max-h-128 overflow-y-auto border border-white/10 p-1 z-10",
+            collapsed ? "left-0" : "inset-x-0 w-auto",
           )}
         >
           {guilds?.success &&
@@ -377,23 +497,26 @@ function NavigationGuildSelect({ collapsed }: { collapsed: boolean }) {
               <button
                 type="button"
                 key={g.id}
-                className="py-2 flex space-x-2 items-center rounded-lg px-3 hover:bg-ink-800 cursor-pointer w-full text-left"
+                className={clsx(
+                  "py-2 flex gap-2.5 items-center rounded-lg px-2.5 cursor-pointer w-full text-left",
+                  g.id === guildId ? "bg-white/5" : "hover:bg-white/5",
+                )}
                 onClick={() => selectGuild(g.id)}
               >
                 <img
                   src={guildIconUrl(g)}
-                  alt="icon"
+                  alt=""
                   className="h-7 w-7 rounded-full flex-none"
                 />
-                <div className="text-mist-300 truncate">{g.name}</div>
+                <div className="text-sm text-mist-300 truncate">{g.name}</div>
               </button>
             ))}
           <a
-            className="py-2 flex space-x-2 items-center hover:bg-ink-800 rounded-lg cursor-pointer px-3"
+            className="py-2 flex gap-2.5 items-center hover:bg-white/5 rounded-lg cursor-pointer px-2.5"
             href="/invite"
           >
-            <PlusCircleIcon className="w-7 h-7 text-mist-300" />
-            <div className="text-mist-300">Invite the bot</div>
+            <PlusCircleIcon className="w-7 h-7 text-mist-400" />
+            <div className="text-sm text-mist-300">Invite the bot</div>
           </a>
         </div>
       )}

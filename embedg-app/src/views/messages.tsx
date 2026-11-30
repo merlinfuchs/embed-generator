@@ -16,6 +16,7 @@ import SavedMessage from "../components/SavedMessage";
 import { MAX_SAVED_MESSAGE_NAME_LENGTH } from "../api/limits";
 import { getCurrentMessage } from "../state/currentMessage";
 import LimitButton from "../components/LimitButton";
+import PageHeader from "../components/PageHeader";
 
 export default function MessagesView() {
   const selectedGuildId = useSendSettingsStore((s) => s.guildId);
@@ -80,20 +81,15 @@ export default function MessagesView() {
 
   return (
     <div className="overflow-y-auto w-full">
-      <div className="flex flex-col max-w-5xl mx-auto px-4 w-full my-5 lg:my-20">
-        <div className="mb-10">
-          <div className="flex space-x-4 items-center mb-3">
-            <div className="text-white text-2xl">Saved Messages</div>
-            <div className="font-light italic text-mist-400">
-              {messageCount} / {maxMessages}
-            </div>
-          </div>
-          <div className="text-mist-400 font-light text-sm">
-            You can save the message that you are currently working on in the
-            editor to continue working on it later. Saved Messages are stored in
-            the cloud and can be accessed from any device.
-          </div>
-        </div>
+      <div className="flex flex-col max-w-5xl mx-auto px-4 w-full my-5 lg:my-10">
+        <PageHeader
+          title="Saved Messages"
+          count={`${messageCount} / ${maxMessages}`}
+        >
+          You can save the message that you are currently working on in the
+          editor to continue working on it later. Saved Messages are stored in
+          the cloud and can be accessed from any device.
+        </PageHeader>
         {user?.success ? (
           <>
             <div className="mb-8">

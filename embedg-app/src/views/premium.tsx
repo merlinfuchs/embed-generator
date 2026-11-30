@@ -22,7 +22,7 @@ export default function PremiumView() {
 
   return (
     <div className="overflow-y-auto w-full">
-      <div className="px-4 max-w-5xl mx-auto mb-20 mt-5 lg:mt-20 w-full">
+      <div className="px-4 max-w-5xl mx-auto mb-20 mt-5 lg:mt-10 w-full">
         <div className="flex items-center px-3 py-3 space-x-3 mb-10">
           <StarIcon className="text-amber-300 h-14 w-14 flex-none" />
           <div className="flex-auto">
