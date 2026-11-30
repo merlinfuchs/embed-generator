@@ -618,6 +618,11 @@ export type ScheduledMessageTestResponseWire = APIResponse<{
 //////////
 // source: shared_message.go
 
+/**
+ * MaxSharedMessageDataBytes caps a shared message's data. Sharing needs no login, so without a cap
+ * anyone could fill the database. A whole editor message stays well under it.
+ */
+export const MaxSharedMessageDataBytes = 1024 * 1024;
 export interface SharedMessageWire {
   id: string;
   created_at: string /* RFC3339 */;
