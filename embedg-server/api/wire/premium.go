@@ -48,6 +48,9 @@ type CheckoutConfigWire struct {
 	Enabled     bool   `json:"enabled"`
 	Environment string `json:"environment"`
 	ClientToken string `json:"client_token"`
+	// EmbedLinkAttributionPriceID buys the removal of the embed link attribution line. Empty when
+	// it's only sold in Discord's store.
+	EmbedLinkAttributionPriceID string `json:"embed_link_attribution_price_id"`
 }
 
 type GetCheckoutConfigResponseWire APIResponse[CheckoutConfigWire]

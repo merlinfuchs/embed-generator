@@ -527,6 +527,11 @@ export interface CheckoutConfigWire {
   enabled: boolean;
   environment: string;
   client_token: string;
+  /**
+   * EmbedLinkAttributionPriceID buys the removal of the embed link attribution line. Empty when
+   * it's only sold in Discord's store.
+   */
+  embed_link_attribution_price_id: string;
 }
 export type GetCheckoutConfigResponseWire = APIResponse<CheckoutConfigWire>;
 export interface CreateCheckoutRequestWire {
