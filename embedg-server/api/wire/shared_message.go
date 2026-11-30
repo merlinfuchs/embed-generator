@@ -1,7 +1,6 @@
 package wire
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"time"
@@ -10,10 +9,8 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/actions"
 )
 
-// MaxSharedMessageDataBytes caps the size of a shared message's data. A shared message holds a
-// whole editor document (content, embeds, components and actions), which stays well under this even
-// with every field filled. The endpoint is unauthenticated, so without a cap anyone could store
-// arbitrary megabytes until the database fills up.
+// MaxSharedMessageDataBytes caps a shared message's data. Sharing needs no login, so without a cap
+// anyone could fill the database. A whole editor message stays well under it.
 const MaxSharedMessageDataBytes = 1024 * 1024
 
 type SharedMessageWire struct {
@@ -42,16 +39,12 @@ func (req SharedMessageCreateRequestWire) Validate() error {
 // produced, rather than an arbitrary JSON blob. It doesn't enforce Discord's own field limits;
 // those are checked when the message is actually sent.
 func validateSharedMessageData(value any) error {
-	raw, ok := value.(json.RawMessage)
-	if !ok {
-		return errors.New("must be a message object")
+	var msg *actions.MessageWithActions
+	if err := json.Unmarshal(value.(json.RawMessage), &msg); err != nil {
+		return err
 	}
-	trimmed := bytes.TrimSpace(raw)
-	if len(trimmed) == 0 || trimmed[0] != '{' {
-		return errors.New("must be a message object")
-	}
-	if err := json.Unmarshal(raw, &actions.MessageWithActions{}); err != nil {
-		return errors.New("must be a valid message")
+	if msg == nil {
+		return errors.New("the message must be a JSON object, got null")
 	}
 	return nil
 }

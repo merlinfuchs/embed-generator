@@ -619,10 +619,8 @@ export type ScheduledMessageTestResponseWire = APIResponse<{
 // source: shared_message.go
 
 /**
- * MaxSharedMessageDataBytes caps the size of a shared message's data. A shared message holds a
- * whole editor document (content, embeds, components and actions), which stays well under this even
- * with every field filled. The endpoint is unauthenticated, so without a cap anyone could store
- * arbitrary megabytes until the database fills up.
+ * MaxSharedMessageDataBytes caps a shared message's data. Sharing needs no login, so without a cap
+ * anyone could fill the database. A whole editor message stays well under it.
  */
 export const MaxSharedMessageDataBytes = 1024 * 1024;
 export interface SharedMessageWire {

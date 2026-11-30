@@ -25,11 +25,7 @@ func TestSharedMessageCreateRequestValidate(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			var data json.RawMessage
-			if tt.data != "" {
-				data = json.RawMessage(tt.data)
-			}
-			err := SharedMessageCreateRequestWire{Data: data}.Validate()
+			err := SharedMessageCreateRequestWire{Data: json.RawMessage(tt.data)}.Validate()
 			if (err == nil) != tt.ok {
 				t.Fatalf("Validate() ok = %v, want %v (err: %v)", err == nil, tt.ok, err)
 			}
