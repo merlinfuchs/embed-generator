@@ -35,9 +35,9 @@ func (req SharedMessageCreateRequestWire) Validate() error {
 	)
 }
 
-// validateSharedMessageData checks that the data is a message object the editor could have
-// produced, rather than an arbitrary JSON blob. It doesn't enforce Discord's own field limits;
-// those are checked when the message is actually sent.
+// validateSharedMessageData checks that the data is a JSON object whose known message fields have
+// the right types. Unknown fields are kept, as the editor saves some the server doesn't model. It
+// doesn't enforce Discord's own field limits; those are checked when the message is actually sent.
 func validateSharedMessageData(value any) error {
 	var msg *actions.MessageWithActions
 	if err := json.Unmarshal(value.(json.RawMessage), &msg); err != nil {
