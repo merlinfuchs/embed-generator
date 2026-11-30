@@ -2,6 +2,50 @@
 import {APIResponse} from "./base"
 
 //////////
+// source: access.go
+
+export interface AccessGrantWire {
+  /**
+   * Type is "permission", "role" or "user".
+   */
+  type: string;
+  /**
+   * TargetID is the permission bit for permission grants, otherwise the role or user id.
+   */
+  target_id: string;
+  /**
+   * UserName and UserAvatar describe the user of a user grant. They're null when Discord no
+   * longer knows the user as a member of the server.
+   */
+  user_name: null | string;
+  user_avatar: null | string;
+}
+/**
+ * MaxRoleAndUserAccessGrants is how many roles and users a server can give access to.
+ */
+export const MaxRoleAndUserAccessGrants = 5;
+export interface AccessPolicyWire {
+  /**
+   * Grants holds the default grant until someone saves the server's access settings.
+   */
+  grants: AccessGrantWire[];
+  /**
+   * CanEdit is whether the user can change the settings, which only the owner and
+   * administrators can.
+   */
+  can_edit: boolean;
+}
+export type GetAccessPolicyResponseWire = APIResponse<AccessPolicyWire>;
+export interface AccessGrantRequestWire {
+  type: string;
+  target_id: string;
+}
+export interface UpdateAccessPolicyRequestWire {
+  grants: AccessGrantRequestWire[];
+}
+export type UpdateAccessPolicyResponseWire = APIResponse<AccessPolicyWire>;
+
+//////////
 // source: assistant.go
 
 export interface AssistantChatMessageWire {

@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type {
   AssistantUsageResponseWire,
+  GetAccessPolicyResponseWire,
   CustomBotGetResponseWire,
   GetPremiumPlanFeaturesResponseWire,
   ListChannelsResponseWire,
@@ -123,6 +124,17 @@ export function useGuildRolesQuery(guildId: string | null) {
         .then((res) => handleApiResponse(res.json()))
         .then((res) => sorted(res, byRolePosition));
     },
+    enabled: !!guildId,
+  });
+}
+
+export function useAccessPolicyQuery(guildId: string | null) {
+  return useQuery<GetAccessPolicyResponseWire>({
+    queryKey: ["guild", guildId, "access"],
+    queryFn: () =>
+      fetch(`/api/guilds/${guildId}/access`).then((res) =>
+        handleApiResponse(res.json()),
+      ),
     enabled: !!guildId,
   });
 }

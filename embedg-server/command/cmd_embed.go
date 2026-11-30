@@ -1,14 +1,53 @@
 package command
 
 import (
+	"context"
 	"fmt"
 	"strconv"
 
 	"github.com/disgoorg/disgo/discord"
+	"github.com/disgoorg/disgo/events"
 	"github.com/disgoorg/disgo/handler"
+	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 )
 
+// embedAccessDenied says why the member can't send with /embed in this channel, or "" if they can.
+// Discord only shows the command to members with Manage Webhooks unless the server changes that,
+// so this is for servers whose access settings ask for more, or that let others use the command.
+func (g *CommandHandler) embedAccessDenied(ctx context.Context, i discord.Interaction) (string, error) {
+	guildID := i.GuildID()
+	member := i.Member()
+	if guildID == nil || member == nil {
+		return "This command can only be used in a server.", nil
+	}
+
+	capabilities, err := g.accessManager.CapabilitiesForInteraction(ctx, *guildID, i.Channel().MessageChannel, *member)
+	if err != nil {
+		return "", err
+	}
+	if !capabilities.Has(model.CapabilitySendMessages) {
+		return "You can't send messages with Embed Generator in this channel. A server admin can give you access in Server Settings on message.style.", nil
+	}
+	return "", nil
+}
+
+// respondIfEmbedAccessDenied tells the member why they can't use /embed and reports whether it did.
+func (g *CommandHandler) respondIfEmbedAccessDenied(ctx context.Context, i discord.Interaction, respond events.InteractionResponderFunc) (bool, error) {
+	denied, err := g.embedAccessDenied(ctx, i)
+	if err != nil || denied == "" {
+		return false, err
+	}
+	return true, respond(discord.InteractionResponseTypeCreateMessage, discord.MessageCreate{
+		Content: denied,
+		Flags:   discord.MessageFlagEphemeral,
+	})
+}
+
 func (g *CommandHandler) handleEmbedCommand(e *handler.CommandEvent) error {
+	if denied, err := g.respondIfEmbedAccessDenied(e.Ctx, e.ApplicationCommandInteraction, e.Respond); denied || err != nil {
+		return err
+	}
+
 	return e.Respond(discord.InteractionResponseTypeCreateMessage, discord.MessageCreate{
 		Content:    "If you want to have more options to customize your message go to [message.style](<https://message.style/app/editor>)!",
 		Components: embedEditComponents(),
@@ -340,6 +379,10 @@ func (g *CommandHandler) handleEmbedUpdateModal(e *handler.ModalEvent) error {
 }
 
 func (g *CommandHandler) handleEmbedSendModal(e *handler.ModalEvent) error {
+	if denied, err := g.respondIfEmbedAccessDenied(e.Ctx, e.ModalSubmitInteraction, e.Respond); denied || err != nil {
+		return err
+	}
+
 	message := e.Message
 	if message == nil || len(message.Embeds) == 0 {
 		return e.Respond(discord.InteractionResponseTypeCreateMessage, discord.MessageCreate{
