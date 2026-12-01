@@ -183,9 +183,9 @@ func TestConcurrentDownloadsShareOne(t *testing.T) {
 
 func TestEvictsLeastRecentlyUsed(t *testing.T) {
 	s := newFakeStore()
-	// Each file is 1 byte of content type, a newline and 98 bytes of content.
+	// Each file is the 5 byte header "95 x\n" and 95 bytes of content.
 	c, dir := newTestCache(t, s, 1000)
-	body := make([]byte, 98)
+	body := make([]byte, 95)
 
 	old := time.Now().Add(-48 * time.Hour)
 	for i, name := range []string{"f0", "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8"} {
@@ -211,14 +211,17 @@ func TestEvictsLeastRecentlyUsed(t *testing.T) {
 
 func TestNewCountsExistingFilesAndRemovesTemp(t *testing.T) {
 	dir := t.TempDir()
-	os.WriteFile(filepath.Join(dir, "e.png"), []byte("image/png\npng"), 0o640)
+	os.WriteFile(filepath.Join(dir, "e.png"), []byte("3 image/png\npng"), 0o640)
 	os.WriteFile(filepath.Join(dir, tempPrefix+"123"), []byte("half"), 0o640)
 
 	c, err := New(newFakeStore(), dir, 1<<20)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := c.size.Load(); got != int64(len("image/png\npng")) {
+	if file := c.get("e.png"); file == nil || file.ContentType != "image/png" || string(file.Body) != "png" {
+		t.Errorf("get(e.png) = %+v, want the existing file", file)
+	}
+	if got := c.size.Load(); got != int64(len("3 image/png\npng")) {
 		t.Errorf("size = %d, want the existing file", got)
 	}
 	if _, err := os.Stat(filepath.Join(dir, tempPrefix+"123")); !os.IsNotExist(err) {
@@ -234,5 +237,23 @@ func waitForEviction(t *testing.T, c *Cache) {
 			t.Fatal("eviction didn't finish")
 		}
 		time.Sleep(5 * time.Millisecond)
+	}
+}
+
+func TestBrokenFileIsReplaced(t *testing.T) {
+	s := newFakeStore()
+	s.files["g.png"] = model.File{FileName: "g.png", ContentType: "image/png", Body: []byte("full image")}
+	c, dir := newTestCache(t, s, 1<<20)
+
+	// What a crash in the middle of a write can leave behind.
+	path := filepath.Join(dir, "g.png")
+	os.WriteFile(path, []byte("10 image/png\nfull"), 0o640)
+
+	file, err := c.DownloadFile(context.Background(), "g.png")
+	if err != nil || string(file.Body) != "full image" {
+		t.Fatalf("DownloadFile() = %v, %v, want the image from the store", file, err)
+	}
+	if data, _ := os.ReadFile(path); string(data) != "10 image/png\nfull image" {
+		t.Errorf("cached file = %q, want it written again", data)
 	}
 }

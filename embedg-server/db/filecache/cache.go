@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -63,8 +64,10 @@ func New(fileStore store.FileStore, dir string, maxSize int64) (*Cache, error) {
 	}
 
 	c := &Cache{FileStore: fileStore, dir: dir, maxSize: maxSize}
-	// Counts what's on disk and trims it if the limit was lowered.
-	c.evict()
+	// Counts what's on disk and trims it if the limit was lowered. Nothing writes yet, so the
+	// count can replace the counter.
+	total, _ := c.evict()
+	c.size.Store(total)
 	return c, nil
 }
 
@@ -103,7 +106,8 @@ func (c *Cache) DownloadFile(ctx context.Context, fileName string) (*model.File,
 	return res.(*model.File), nil
 }
 
-// A cached file is its content type on the first line, followed by the content.
+// A cached file starts with a line of the content's length and type, like "1234 image/png",
+// followed by the content. The length catches files that a crash cut short.
 func (c *Cache) get(fileName string) *model.File {
 	path := filepath.Join(c.dir, fileName)
 	f, err := os.Open(path)
@@ -125,8 +129,11 @@ func (c *Cache) get(fileName string) *model.File {
 		return nil
 	}
 
-	contentType, body, ok := bytes.Cut(data, []byte("\n"))
-	if !ok {
+	header, body, _ := bytes.Cut(data, []byte("\n"))
+	length, contentType, _ := strings.Cut(string(header), " ")
+	if n, err := strconv.Atoi(length); err != nil || n != len(body) {
+		// Downloaded again on this miss and written back, which put skips while this is there.
+		os.Remove(path)
 		return nil
 	}
 
@@ -135,14 +142,15 @@ func (c *Cache) get(fileName string) *model.File {
 		os.Chtimes(path, now, now)
 	}
 
-	return &model.File{FileName: fileName, ContentType: string(contentType), Body: body}
+	return &model.File{FileName: fileName, ContentType: contentType, Body: body}
 }
 
 func (c *Cache) put(file model.File) {
 	if !validName.MatchString(file.FileName) || strings.ContainsAny(file.ContentType, "\r\n") {
 		return
 	}
-	size := int64(len(file.ContentType) + 1 + len(file.Body))
+	header := fmt.Sprintf("%d %s\n", len(file.Body), file.ContentType)
+	size := int64(len(header) + len(file.Body))
 	if size > c.maxSize/10 {
 		return
 	}
@@ -151,7 +159,7 @@ func (c *Cache) put(file model.File) {
 	if _, err := os.Stat(path); err == nil {
 		return
 	}
-	if err := c.writeFile(path, file); err != nil {
+	if err := c.writeFile(path, header, file.Body); err != nil {
 		slog.Warn("Failed to cache file", slog.String("file", file.FileName), slog.Any("error", err))
 		return
 	}
@@ -159,14 +167,16 @@ func (c *Cache) put(file model.File) {
 	if c.size.Add(size) > c.maxSize && c.evicting.CompareAndSwap(false, true) {
 		go func() {
 			defer c.evicting.Store(false)
-			c.evict()
+			// Only what it removed, since files can be added while it runs.
+			_, removed := c.evict()
+			c.size.Add(-removed)
 		}()
 	}
 }
 
-// writeFile writes next to the final name and renames into place, so a reader never sees half a
-// file.
-func (c *Cache) writeFile(path string, file model.File) error {
+// writeFile writes next to the final name, syncs and renames into place, so neither a reader nor
+// a crash leaves half a file under the name.
+func (c *Cache) writeFile(path, header string, body []byte) error {
 	tmp, err := os.CreateTemp(c.dir, tempPrefix+"*")
 	if err != nil {
 		return err
@@ -174,11 +184,15 @@ func (c *Cache) writeFile(path string, file model.File) error {
 	// Does nothing once the rename moved the file.
 	defer os.Remove(tmp.Name())
 
-	if _, err := fmt.Fprintf(tmp, "%s\n", file.ContentType); err != nil {
+	if _, err := tmp.WriteString(header); err != nil {
 		tmp.Close()
 		return err
 	}
-	if _, err := tmp.Write(file.Body); err != nil {
+	if _, err := tmp.Write(body); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Sync(); err != nil {
 		tmp.Close()
 		return err
 	}
@@ -189,12 +203,13 @@ func (c *Cache) writeFile(path string, file model.File) error {
 }
 
 // evict counts the cached files and, if they're over the limit, deletes the least recently used
-// down to 90% of it so it doesn't run again on the next file.
-func (c *Cache) evict() {
+// down to 90% of it so it doesn't run again on the next file. It returns the bytes left and the
+// bytes it removed.
+func (c *Cache) evict() (total, removed int64) {
 	entries, err := os.ReadDir(c.dir)
 	if err != nil {
 		slog.Warn("Failed to list cached files", slog.Any("error", err))
-		return
+		return c.size.Load(), 0
 	}
 
 	type cached struct {
@@ -203,7 +218,6 @@ func (c *Cache) evict() {
 		modTime time.Time
 	}
 	files := make([]cached, 0, len(entries))
-	var total int64
 	for _, entry := range entries {
 		if entry.IsDir() || strings.HasPrefix(entry.Name(), tempPrefix) {
 			continue
@@ -225,8 +239,9 @@ func (c *Cache) evict() {
 			}
 			if err := os.Remove(filepath.Join(c.dir, f.name)); err == nil || os.IsNotExist(err) {
 				total -= f.size
+				removed += f.size
 			}
 		}
 	}
-	c.size.Store(total)
+	return total, removed
 }

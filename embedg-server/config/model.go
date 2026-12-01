@@ -58,7 +58,7 @@ type CDNConfig struct {
 	CacheDir string `toml:"cache_dir"`
 	// CacheMaxSizeMB is how large the cache gets before the least recently used images are
 	// deleted.
-	CacheMaxSizeMB int `toml:"cache_max_size_mb" validate:"min=0"`
+	CacheMaxSizeMB int `toml:"cache_max_size_mb" validate:"required_with=CacheDir,min=0"`
 }
 
 type AppConfig struct {

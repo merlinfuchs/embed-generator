@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http/httptest"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/wire"
@@ -45,5 +47,30 @@ func TestDownloadImageWhileStorageIsDown(t *testing.T) {
 	}
 	if got := res.Header.Get("Cache-Control"); got != "" {
 		t.Errorf("Cache-Control = %q, want none so the error isn't cached", got)
+	}
+}
+
+func TestFailureLogCountsEveryFailure(t *testing.T) {
+	var mu sync.Mutex
+	var logged []int
+	l := &failureLog{interval: 20 * time.Millisecond, log: func(failures int, _ error) {
+		mu.Lock()
+		defer mu.Unlock()
+		logged = append(logged, failures)
+	}}
+
+	for range 5 {
+		l.record(errors.New("down"))
+	}
+	time.Sleep(100 * time.Millisecond)
+
+	mu.Lock()
+	defer mu.Unlock()
+	total := 0
+	for _, n := range logged {
+		total += n
+	}
+	if len(logged) != 2 || logged[0] != 1 || total != 5 {
+		t.Errorf("logged %v, want the first failure right away and the other 4 in one line", logged)
 	}
 }
