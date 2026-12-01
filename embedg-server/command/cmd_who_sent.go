@@ -9,7 +9,6 @@ import (
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
-	"github.com/merlinfuchs/embed-generator/embedg-server/audit"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/webhook"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
@@ -87,7 +86,7 @@ func (g *CommandHandler) whoSent(ctx context.Context, guildID common.ID, message
 	if err != nil {
 		return "", settingsTab{}, err
 	}
-	since := time.Now().UTC().AddDate(0, 0, -audit.VisibleDays(features))
+	since := time.Now().UTC().AddDate(0, 0, -features.AuditLogVisibleDays())
 	entries, err := g.auditLogStore.ListMessageAuditLogEntries(ctx, guildID, message.ID, since)
 	if err != nil {
 		return "", settingsTab{}, err
