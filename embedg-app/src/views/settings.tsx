@@ -36,14 +36,16 @@ export default function SettingsView() {
         </PageHeader>
         {user?.success ? (
           <>
-            <nav className="flex gap-1 mb-5 overflow-x-auto border-b border-ink-600">
+            {/* The line under the tabs is an inset shadow, so the active tab's border can cover it
+                without overflowing the bar, which scrolls sideways on phones. */}
+            <nav className="flex gap-1 mb-5 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--color-ink-600)]">
               {TABS.map((t) => (
                 <NavLink
                   key={t.path}
                   to={`/settings/${t.path}`}
                   className={({ isActive }) =>
                     clsx(
-                      "px-3 py-2 -mb-px border-b-2 whitespace-nowrap transition-colors",
+                      "px-3 py-2 border-b-2 whitespace-nowrap transition-colors",
                       isActive
                         ? "border-azure-400 text-mist-100"
                         : "border-transparent text-mist-400 hover:text-mist-100",
