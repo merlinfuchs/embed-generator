@@ -38,8 +38,13 @@ func (n *NullID) UnmarshalJSON(data []byte) error {
 	return json.Unmarshal(data, &n.ID)
 }
 
+const (
+	internalIDAlphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+	internalIDLength   = 8
+)
+
 func InternalID() string {
-	id, _ := gonanoid.Generate("abcdefghijklmnopqrstuvwxyzAPCDEFGHIJKLMNOPQRSTUVWXYZ1234567890", 8)
+	id, _ := gonanoid.Generate(internalIDAlphabet, internalIDLength)
 	return id
 }
 
