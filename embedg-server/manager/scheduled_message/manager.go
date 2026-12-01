@@ -97,8 +97,7 @@ func (m *ScheduledMessageManager) Run(ctx context.Context) {
 // of workers and returns once all of them are done. The next tick only starts after that, otherwise
 // a message that is still sending would be due again and sent twice.
 func (m *ScheduledMessageManager) processDueScheduledMessages(ctx context.Context) {
-	// The query only returns guilds on our shards, other instances send the rest.
-	scheduledMessages, err := m.scheduledMessageStore.GetDueScheduledMessages(ctx, time.Now().UTC(), m.shards)
+	dueMessages, err := m.scheduledMessageStore.GetDueScheduledMessages(ctx, time.Now().UTC())
 	if err != nil {
 		if ctx.Err() == nil {
 			slog.Error(
@@ -109,6 +108,13 @@ func (m *ScheduledMessageManager) processDueScheduledMessages(ctx context.Contex
 		return
 	}
 
+	// Another instance owns the shards of the other guilds and sends their messages.
+	var scheduledMessages []model.ScheduledMessage
+	for _, scheduledMessage := range dueMessages {
+		if m.shards.Owns(scheduledMessage.GuildID) {
+			scheduledMessages = append(scheduledMessages, scheduledMessage)
+		}
+	}
 	if len(scheduledMessages) == 0 {
 		return
 	}
@@ -121,7 +127,9 @@ func (m *ScheduledMessageManager) processDueScheduledMessages(ctx context.Contex
 		go func() {
 			defer wg.Done()
 			for scheduledMessage := range jobs {
-				err := m.processScheduledMessage(ctx, scheduledMessage)
+				// Shutting down only stops new sends. Canceling one Discord already got would
+				// leave it due, and it would go out again after the restart.
+				err := m.processScheduledMessage(context.WithoutCancel(ctx), scheduledMessage)
 				if err != nil {
 					slog.Error(
 						"Failed to process scheduled message",
@@ -146,7 +154,6 @@ feed:
 }
 
 func (m *ScheduledMessageManager) processScheduledMessage(ctx context.Context, scheduledMessage model.ScheduledMessage) error {
-	parent := ctx
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 
@@ -167,11 +174,6 @@ func (m *ScheduledMessageManager) processScheduledMessage(ctx context.Context, s
 	var failure null.String
 	messageID, sendErr := m.SendScheduledMessage(ctx, scheduledMessage)
 	if sendErr != nil {
-		// Shutting down interrupted the send, it stays due and the next start picks it up.
-		if parent.Err() != nil {
-			return nil
-		}
-
 		outcome, reason := classifyFailure(sendErr)
 		if outcome == outcomeRetry && now.Sub(scheduledMessage.NextAt) < sendRetryWindow {
 			slog.Warn(

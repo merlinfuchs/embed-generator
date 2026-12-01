@@ -16,22 +16,8 @@ import (
 
 var _ store.ScheduledMessageStore = (*Client)(nil)
 
-func (c *Client) GetDueScheduledMessages(ctx context.Context, now time.Time, shards common.Shards) ([]model.ScheduledMessage, error) {
-	// Owning no shards means owning no guilds, see Shards.Owns.
-	if shards.Count <= 0 || len(shards.IDs) == 0 {
-		return nil, nil
-	}
-
-	shardIDs := make([]int32, len(shards.IDs))
-	for i, id := range shards.IDs {
-		shardIDs[i] = int32(id)
-	}
-
-	rows, err := c.Q.GetDueScheduledMessages(ctx, pgmodel.GetDueScheduledMessagesParams{
-		Now:        pgtype.Timestamp{Time: now, Valid: true},
-		ShardCount: int32(shards.Count),
-		ShardIds:   shardIDs,
-	})
+func (c *Client) GetDueScheduledMessages(ctx context.Context, now time.Time) ([]model.ScheduledMessage, error) {
+	rows, err := c.Q.GetDueScheduledMessages(ctx, pgtype.Timestamp{Time: now, Valid: true})
 	if err != nil {
 		return nil, err
 	}

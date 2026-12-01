@@ -1,10 +1,5 @@
--- Due messages of the guilds on the given shards, oldest first. The shard of a guild is its id
--- shifted right by 22 bits modulo the shard count, same as disgo's sharding.ShardIDByGuild.
 -- name: GetDueScheduledMessages :many
-SELECT * FROM scheduled_messages
-WHERE next_at <= sqlc.arg(now) AND enabled = true
-  AND (guild_id::bigint >> 22) % sqlc.arg(shard_count)::int = ANY(sqlc.arg(shard_ids)::int[])
-ORDER BY next_at;
+SELECT * FROM scheduled_messages WHERE next_at <= $1 AND enabled = true;
 
 -- name: GetScheduledMessages :many
 SELECT * FROM scheduled_messages WHERE guild_id = $1 ORDER BY updated_at DESC;
