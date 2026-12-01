@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net/http"
 	"net/url"
 	"sync"
 	"time"
@@ -18,6 +19,15 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 	"github.com/merlinfuchs/embed-generator/embedg-server/store"
 )
+
+// The image types uploads accept, with the extension of the stored file.
+// SVG is left out because it can carry scripts.
+var imageExtensions = map[string]string{
+	"image/png":  ".png",
+	"image/jpeg": ".jpg",
+	"image/gif":  ".gif",
+	"image/webp": ".webp",
+}
 
 type ImagesHandlerConfig struct {
 	AppPublicURL string
@@ -149,10 +159,11 @@ func (h *ImagesHandler) HandleUploadImage(c *fiber.Ctx) error {
 		return fmt.Errorf("could not read file: %w", err)
 	}
 
-	// Never trust the Content-Type header sent by the client, sniff the actual bytes instead.
-	contentType, extension, ok := detectImageType(body)
+	// The Content-Type the browser sends can be anything, so check the bytes.
+	contentType := http.DetectContentType(body)
+	extension, ok := imageExtensions[contentType]
 	if !ok {
-		return handlers.BadRequest("invalid_file_type", "Invalid file type, only PNG, JPEG, GIF and WebP images are allowed")
+		return handlers.BadRequest("invalid_file_type", "This file type isn't supported. Upload a PNG, JPEG, GIF, or WebP image.")
 	}
 
 	fileHash := common.HashBytes(body)
