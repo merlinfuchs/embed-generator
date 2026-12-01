@@ -30,7 +30,7 @@ export default function HomePremium(): JSX.Element {
             <span className="text-mist-400">/ month, cancel anytime</span>
           </div>
           <a
-            href="/premium"
+            href="/app/premium"
             className="inline-flex rounded-lg bg-amber-400 px-5 py-3 text-base font-semibold text-ink-900 transition-colors hover:bg-amber-300 hover:text-ink-900 hover:no-underline"
           >
             Get Premium
