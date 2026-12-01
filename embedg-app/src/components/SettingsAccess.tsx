@@ -18,7 +18,7 @@ import SegmentedControl from "./SegmentedControl";
 // Administrators always have access, so this grant gives it to nobody else.
 const ADMINISTRATOR = permissionFlags.ADMINISTRATOR.toString();
 
-const PERMISSIONS = [
+export const PERMISSIONS = [
   {
     value: permissionFlags.MANAGE_WEBHOOKS.toString(),
     label: "Manage Webhooks",

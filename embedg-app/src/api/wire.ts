@@ -118,6 +118,82 @@ export interface AssistantFieldWire {
 }
 
 //////////
+// source: audit_log.go
+
+/**
+ * AuditLogPageSize is how many entries one page of the audit log holds.
+ */
+export const AuditLogPageSize = 50;
+export interface AuditLogGrantWire {
+  /**
+   * Type is "permission", "role" or "user".
+   */
+  type: string;
+  target_id: string;
+}
+export interface AuditLogEntryWire {
+  /**
+   * UserID is who did it, null when nobody is known, like for a deleted webhook.
+   */
+  user_id: null | string;
+  /**
+   * Entity is what the entry is about: "message", "saved_message", "scheduled_message", "form",
+   * "custom_bot", "custom_command", "access" or "webhook".
+   */
+  entity: string;
+  /**
+   * Action is what happened to it, like "sent" or "created".
+   */
+  action: string;
+  target_id: null | string;
+  channel_id: null | string;
+  message_id: null | string;
+  webhook_id: null | string;
+  /**
+   * Name is the name of what the entry is about, as it was then. Webhooks have their latest
+   * name.
+   */
+  name: null | string;
+  /**
+   * Source is where a sent or edited message came from: "dashboard", "embed_command",
+   * "scheduled_message" or "scheduled_test".
+   */
+  source: null | string;
+  /**
+   * Count is how many custom commands were deployed.
+   */
+  count: null | number;
+  added: AuditLogGrantWire[];
+  removed: AuditLogGrantWire[];
+  created_at: string /* RFC3339 */;
+}
+export interface AuditLogUserWire {
+  id: string;
+  name: string;
+  avatar_url: string;
+}
+export interface AuditLogWire {
+  entries: AuditLogEntryWire[];
+  /**
+   * Users are the users of the entries who logged in to Embed Generator before. The others
+   * can be looked up one at a time.
+   */
+  users: AuditLogUserWire[];
+  /**
+   * Days is how far back the server's plan shows the log, PremiumDays how far Premium does.
+   */
+  days: number /* int */;
+  premium_days: number /* int */;
+  /**
+   * NextCursor gets the next page of older entries when passed as cursor. It's null on the
+   * last page.
+   */
+  next_cursor: null | string;
+}
+export type ListAuditLogResponseWire = APIResponse<AuditLogWire>;
+export type GetAuditLogUserResponseWire = APIResponse<AuditLogUserWire>;
+
+//////////
 // source: custom_bots.go
 
 export interface CustomBotInfoWire {

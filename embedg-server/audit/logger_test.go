@@ -9,6 +9,7 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
+	"github.com/merlinfuchs/embed-generator/embedg-server/store"
 )
 
 type fakeStore struct {
@@ -25,6 +26,10 @@ func (f *fakeStore) InsertAuditLogEntry(ctx context.Context, entry model.AuditLo
 
 func (f *fakeStore) DeleteAuditLogEntriesBefore(context.Context, time.Time, int) (int64, error) {
 	return 0, nil
+}
+
+func (f *fakeStore) ListAuditLogEntries(context.Context, store.ListAuditLogEntriesParams) ([]model.AuditLogEntry, *store.AuditLogCursor, error) {
+	return nil, nil, nil
 }
 
 func TestLoggerLog(t *testing.T) {
@@ -79,5 +84,17 @@ func TestMessageEntry(t *testing.T) {
 	// A message the bot sent without a webhook, like a custom bot reply, has none.
 	if got := MessageEntry(1, 2, false, &discord.Message{ID: 10}, model.MessageSourceEmbedCommand); got.WebhookID.Valid || got.Action != model.AuditLogActionSent {
 		t.Errorf("MessageEntry() without webhook = %+v", got)
+	}
+}
+
+func TestVisibleDays(t *testing.T) {
+	if got := VisibleDays(model.PlanFeatures{}); got != 7 {
+		t.Errorf("VisibleDays(free) = %d, want 7", got)
+	}
+	if got := VisibleDays(model.PlanFeatures{IsPremium: true}); got != 30 {
+		t.Errorf("VisibleDays(premium) = %d, want 30", got)
+	}
+	if time.Duration(VisibleDays(model.PlanFeatures{IsPremium: true}))*24*time.Hour > retention {
+		t.Error("a plan shows more days than entries are kept")
 	}
 }

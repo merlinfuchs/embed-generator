@@ -24,6 +24,11 @@ export const changelog: ChangeDay[] = [
         text: "Premium and Ultimate can be bought on the Premium page in the app, monthly or once, with a card or PayPal. The price shows in your currency. The same page lets you switch between Premium and Ultimate, change the card, or cancel. Discord's store still works too.",
         href: "/docs/premium#subscribing-and-canceling",
       },
+      {
+        title: "See what people did in your server",
+        text: "The new Audit Log tab in Server Settings shows who sent, edited, or changed what in Embed Generator, plus webhooks created or deleted in Discord. The server owner and administrators can see the last 7 days, or 30 days with Premium.",
+        href: "/docs/guides/server-access#audit-log",
+      },
     ],
   },
   {

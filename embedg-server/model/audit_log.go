@@ -18,7 +18,19 @@ const (
 	AuditLogEntityCustomBot        AuditLogEntity = "custom_bot"
 	AuditLogEntityCustomCommand    AuditLogEntity = "custom_command"
 	AuditLogEntityAccess           AuditLogEntity = "access"
+	// AuditLogEntityWebhook entries aren't stored. They come from guild_webhooks when reading, for
+	// webhooks created and deleted outside the bot.
+	AuditLogEntityWebhook AuditLogEntity = "webhook"
 )
+
+func (e AuditLogEntity) Valid() bool {
+	switch e {
+	case AuditLogEntityMessage, AuditLogEntitySavedMessage, AuditLogEntityScheduledMessage, AuditLogEntityForm,
+		AuditLogEntityCustomBot, AuditLogEntityCustomCommand, AuditLogEntityAccess, AuditLogEntityWebhook:
+		return true
+	}
+	return false
+}
 
 // AuditLogAction is what happened to the entity.
 type AuditLogAction string
@@ -40,7 +52,8 @@ const (
 // holds message content.
 type AuditLogEntry struct {
 	GuildID common.ID
-	// UserID is who did it. For scheduled messages that's who created the schedule.
+	// UserID is who did it. For scheduled messages that's who created the schedule. It's 0 when
+	// nobody is known, like for a webhook's deletion.
 	UserID common.ID
 	Entity AuditLogEntity
 	Action AuditLogAction

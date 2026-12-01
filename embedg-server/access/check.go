@@ -25,6 +25,25 @@ func (m *AccessManager) CheckGuildAccessForRequest(c *fiber.Ctx, guildID common.
 	return access.Denied(need)
 }
 
+// CheckGuildAdminForRequest denies the request unless the user is the owner or an administrator,
+// by their own Discord permissions and never by grants, so a grant can't hand out more access.
+// what names what the others can't do, for the error message.
+func (m *AccessManager) CheckGuildAdminForRequest(c *fiber.Ctx, guildID common.ID, what string) (GuildAccess, error) {
+	session := c.Locals("session").(*session.Session)
+
+	access, err := m.GetGuildAccessForSession(c.UserContext(), session, guildID)
+	if err != nil {
+		return access, err
+	}
+	if err := access.Denied(model.CapabilityAny); err != nil {
+		return access, err
+	}
+	if !access.UserIsAdmin {
+		return access, handlers.Forbidden("missing_access", "Only the server owner and administrators can "+what+".")
+	}
+	return access, nil
+}
+
 // CheckChannelAccessForRequest denies the request unless the user may do need in the channel.
 func (m *AccessManager) CheckChannelAccessForRequest(c *fiber.Ctx, channelID common.ID, need model.Capabilities) error {
 	session := c.Locals("session").(*session.Session)

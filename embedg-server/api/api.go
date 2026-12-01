@@ -215,4 +215,5 @@ type Env struct {
 	AppContext              store.AppContext
 	EventDispatcher         store.EventDispatcher
 	AuditLogger             *audit.Logger
+	AuditLogStore           store.AuditLogStore
 }

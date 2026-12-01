@@ -37,6 +37,24 @@ func (c *Client) GetUser(ctx context.Context, userID snowflake.ID) (*model.User,
 	return rowToUser(row), nil
 }
 
+func (c *Client) GetUsers(ctx context.Context, userIDs []common.ID) ([]model.User, error) {
+	ids := make([]string, len(userIDs))
+	for i, id := range userIDs {
+		ids[i] = id.String()
+	}
+
+	rows, err := c.Q.GetUsersByIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+
+	users := make([]model.User, len(rows))
+	for i, row := range rows {
+		users[i] = *rowToUser(row)
+	}
+	return users, nil
+}
+
 func (c *Client) DeleteUser(ctx context.Context, userID snowflake.ID) error {
 	err := c.Q.DeleteUser(ctx, userID.String())
 	return err

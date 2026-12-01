@@ -1,7 +1,13 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+} from "@tanstack/react-query";
 import type {
   AssistantUsageResponseWire,
   GetAccessPolicyResponseWire,
+  GetAuditLogUserResponseWire,
+  ListAuditLogResponseWire,
   CustomBotGetResponseWire,
   GetCheckoutConfigResponseWire,
   GetPremiumPlanFeaturesResponseWire,
@@ -138,6 +144,39 @@ export function useAccessPolicyQuery(guildId: string | null) {
         handleApiResponse(res.json()),
       ),
     enabled: !!guildId,
+  });
+}
+
+export function useAuditLogQuery(guildId: string | null, entity: string) {
+  return useInfiniteQuery<ListAuditLogResponseWire>({
+    queryKey: ["guild", guildId, "audit-log", entity],
+    queryFn: ({ pageParam }) => {
+      const params = new URLSearchParams();
+      if (pageParam) params.set("cursor", pageParam as string);
+      if (entity) params.set("entity", entity);
+      return fetch(`/api/guilds/${guildId}/audit-log?${params}`).then((res) =>
+        handleApiResponse(res.json()),
+      );
+    },
+    initialPageParam: null,
+    getNextPageParam: (last) =>
+      (last.success && last.data.next_cursor) || undefined,
+    enabled: !!guildId,
+  });
+}
+
+// Never fetched on its own. Each lookup is a request to Discord, so it only runs when someone
+// clicks an ID and calls refetch. Rows showing the same user read the result from the cache.
+export function useAuditLogUserQuery(guildId: string | null, userId: string) {
+  return useQuery<GetAuditLogUserResponseWire>({
+    queryKey: ["guild", guildId, "audit-log", "users", userId],
+    queryFn: () =>
+      fetch(`/api/guilds/${guildId}/audit-log/users/${userId}`).then((res) =>
+        handleApiResponse(res.json()),
+      ),
+    enabled: false,
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
   });
 }
 
