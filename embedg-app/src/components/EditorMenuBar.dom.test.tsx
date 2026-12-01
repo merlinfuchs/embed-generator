@@ -104,3 +104,12 @@ test("the settings button also marks a silent message", () => {
     screen.getByRole("link", { name: "Message Settings (changed)" }),
   ).toBeInTheDocument();
 });
+
+test("the settings button also marks hidden link previews", () => {
+  loadMessage({ content: "", flags: 1 << 2 });
+  renderEditor(<EditorMenuBar />);
+
+  expect(
+    screen.getByRole("link", { name: "Message Settings (changed)" }),
+  ).toBeInTheDocument();
+});
