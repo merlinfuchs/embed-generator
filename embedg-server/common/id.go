@@ -40,10 +40,7 @@ func (n *NullID) UnmarshalJSON(data []byte) error {
 
 const (
 	internalIDAlphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
-
-	// 62^12 is about 3e21, so a collision between two IDs is practically impossible. The IDs are
-	// primary keys, and a collision would make the insert fail.
-	internalIDLength = 12
+	internalIDLength   = 8
 )
 
 func InternalID() string {
