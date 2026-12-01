@@ -40,6 +40,6 @@ Refunds depend on where you bought the plan. The [refund policy](/refund) has th
 
 Premium and Ultimate are also sold as a one-time purchase, on the website and in Discord's store. Premium Lifetime is $99.99 and Ultimate Lifetime is $199.99.
 
-On the website, choose Pay once instead on the Premium page, and the plan goes to the server you picked. If the server has a subscription from the website, cancel it first, or it would keep renewing next to the lifetime plan. In Discord, buy it in the store, then open [Premium in the app](https://message.style/app/premium), select the server, and activate it there. Either way, you can't move it to another server afterwards.
+On the website, choose Pay once instead on the Premium page, and the plan goes to the server you picked. If the server has a subscription from the website, cancel it first, or it would keep renewing next to the lifetime plan. In Discord, buy it in the store, then open [Premium in the app](https://message.style/app/premium), select the server, and activate it there. Either way, it stays on that server. To move it to another server later, email contact@message.style.
 
 -> [Get Premium](https://message.style/app/premium)

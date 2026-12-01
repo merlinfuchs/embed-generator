@@ -209,7 +209,7 @@ function PlanAction({ plan, upgrade }: { plan: string; upgrade: boolean }) {
         {activateModal && (
           <ConfirmModal
             title={`Activate lifetime ${plan} for this server?`}
-            subTitle={`This server keeps ${plan}. You can't move it to another server later.`}
+            subTitle={`This server keeps ${plan}. To move it to another server later, email contact@message.style.`}
             pending={pending}
             onClose={() => setActivateModal(false)}
             onConfirm={() => activate(() => setActivateModal(false))}

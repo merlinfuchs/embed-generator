@@ -30,7 +30,7 @@ We (Embed Generator or more specifically Merlin Fuchs) own and retain all rights
 
 ## Payments and Refunds
 
-Premium, Ultimate and their lifetime versions can be bought on our website or in Discord's store. A plan applies to the one server it was bought for. A lifetime purchase is activated on one server and can't be moved to another server afterwards.
+Premium, Ultimate and their lifetime versions can be bought on our website or in Discord's store. A plan applies to the one server it was bought for. A lifetime purchase is activated on one server. We can move it to another server on request.
 
 ### Purchases on our website
 

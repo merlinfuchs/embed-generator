@@ -63,7 +63,7 @@ export default function PremiumSuggest({ alwaysExpanded }: Props) {
       {activateModal && (
         <ConfirmModal
           title="Are you sure that you want to activate premium for this server?"
-          subTitle={`Premium will be activated for the server with the id '${guildId}'. Once activated you can't move it to another server.`}
+          subTitle={`Premium will be activated for the server with the id '${guildId}'. To move it to another server later, email contact@message.style.`}
           pending={pending}
           onClose={() => setActivateModal(false)}
           onConfirm={() => activate(() => setActivateModal(false))}
