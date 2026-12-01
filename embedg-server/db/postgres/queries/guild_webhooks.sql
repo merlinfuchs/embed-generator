@@ -22,3 +22,10 @@ DELETE FROM guild_webhooks WHERE deleted_at < $1;
 -- Catches guilds the bot left while it was offline, which never got a GUILD_DELETE.
 DELETE FROM guild_webhooks USING guilds
 WHERE guilds.id = guild_webhooks.guild_id AND guilds.left_at < $1;
+
+-- name: ListGuildWebhooks :many
+-- A guild's incoming and channel follower webhooks, newest first. Deleted ones are kept a year.
+SELECT * FROM guild_webhooks
+WHERE guild_id = sqlc.arg(guild_id) AND type IN (1, 2)
+  AND (sqlc.arg(include_deleted)::bool OR deleted_at IS NULL)
+ORDER BY created_at DESC;

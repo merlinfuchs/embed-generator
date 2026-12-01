@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"github.com/disgoorg/disgo/discord"
+	"github.com/disgoorg/disgo/rest"
 	"github.com/gofiber/fiber/v2"
 	"github.com/merlinfuchs/embed-generator/embedg-server/access"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers"
@@ -28,9 +29,10 @@ type GuildsHanlder struct {
 	am             *access.AccessManager
 	planStore      store.PlanStore
 	auditLog       *audit.Logger
+	rest           rest.Rest
 }
 
-func New(customBotStore store.CustomBotStore, guildStore store.GuildStore, guildState *guildstate.Provider, am *access.AccessManager, planStore store.PlanStore, auditLog *audit.Logger) *GuildsHanlder {
+func New(customBotStore store.CustomBotStore, guildStore store.GuildStore, guildState *guildstate.Provider, am *access.AccessManager, planStore store.PlanStore, auditLog *audit.Logger, rest rest.Rest) *GuildsHanlder {
 	return &GuildsHanlder{
 		customBotStore: customBotStore,
 		guildStore:     guildStore,
@@ -38,6 +40,7 @@ func New(customBotStore store.CustomBotStore, guildStore store.GuildStore, guild
 		am:             am,
 		planStore:      planStore,
 		auditLog:       auditLog,
+		rest:           rest,
 	}
 }
 

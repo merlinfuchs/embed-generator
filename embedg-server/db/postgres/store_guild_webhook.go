@@ -6,11 +6,13 @@ import (
 	"slices"
 	"time"
 
+	"github.com/disgoorg/disgo/discord"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/db/postgres/pgmodel"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 	"github.com/merlinfuchs/embed-generator/embedg-server/store"
+	"gopkg.in/guregu/null.v4"
 )
 
 var _ store.GuildWebhookStore = (*Client)(nil)
@@ -126,4 +128,31 @@ func nullIDPtr(id common.NullID) *int64 {
 	}
 	v := int64(id.ID)
 	return &v
+}
+
+func (c *Client) ListGuildWebhooks(ctx context.Context, guildID common.ID, includeDeleted bool) ([]model.GuildWebhook, error) {
+	rows, err := c.Q.ListGuildWebhooks(ctx, pgmodel.ListGuildWebhooksParams{
+		GuildID:        int64(guildID),
+		IncludeDeleted: includeDeleted,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	webhooks := make([]model.GuildWebhook, len(rows))
+	for i, row := range rows {
+		webhooks[i] = model.GuildWebhook{
+			ID:            common.ID(row.ID),
+			GuildID:       common.ID(row.GuildID),
+			ChannelID:     common.ID(row.ChannelID),
+			Type:          discord.WebhookType(row.Type),
+			Name:          row.Name,
+			Avatar:        null.NewString(row.Avatar.String, row.Avatar.Valid),
+			ApplicationID: int8ToNullID(row.ApplicationID),
+			CreatorID:     int8ToNullID(row.CreatorID),
+			CreatedAt:     row.CreatedAt.Time,
+			DeletedAt:     null.NewTime(row.DeletedAt.Time, row.DeletedAt.Valid),
+		}
+	}
+	return webhooks, nil
 }

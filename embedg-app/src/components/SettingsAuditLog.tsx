@@ -6,20 +6,22 @@ import {
 import { ClipboardDocumentListIcon } from "@heroicons/react/24/solid";
 import { type ReactNode, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  useAuditLogQuery,
-  useAuditLogUserQuery,
-  useGuildChannelsQuery,
-  useGuildRolesQuery,
-} from "../api/queries";
+import { useAuditLogQuery, useGuildRolesQuery } from "../api/queries";
 import type {
   AuditLogEntryWire,
   AuditLogGrantWire,
-  AuditLogUserWire,
+  GuildUserWire,
 } from "../api/wire";
 import { useSendSettingsStore } from "../state/sendSettings";
 import { colorIntToHex } from "../util/discord";
-import { useToasts } from "../util/toasts";
+import {
+  Channel,
+  type GuildRefs,
+  IconAvatar,
+  UserAvatar,
+  UserName,
+  useChannelNames,
+} from "./GuildRefs";
 import Notice from "./Notice";
 import { PERMISSIONS } from "./SettingsAccess";
 
@@ -49,15 +51,7 @@ const VERBS: Record<string, string> = {
   imported: "imported",
 };
 
-// Looks like a channel mention in Discord, so channels read as such at a glance.
-const mentionClass =
-  "rounded px-0.5 font-medium bg-blurple/30 text-[#e3e7f8] whitespace-nowrap";
-
-interface Lookups {
-  guildId: string;
-  users: Map<string, AuditLogUserWire>;
-  // Null until the server's channels have loaded.
-  channels: Map<string, string> | null;
+interface Lookups extends GuildRefs {
   roles: Map<string, { name: string; color: number }>;
 }
 
@@ -66,12 +60,12 @@ export default function SettingsAuditLog() {
   const [entity, setEntity] = useState("");
 
   const log = useAuditLogQuery(guildId, entity);
-  const { data: channels } = useGuildChannelsQuery(guildId);
+  const channels = useChannelNames(guildId);
   const { data: roles } = useGuildRolesQuery(guildId);
 
-  const lookups = useMemo<Lookups | null>(() => {
+  const refs = useMemo<Lookups | null>(() => {
     if (!guildId) return null;
-    const users = new Map<string, AuditLogUserWire>();
+    const users = new Map<string, GuildUserWire>();
     for (const page of log.data?.pages ?? []) {
       if (!page.success) continue;
       for (const user of page.data.users) users.set(user.id, user);
@@ -79,9 +73,7 @@ export default function SettingsAuditLog() {
     return {
       guildId,
       users,
-      channels: channels?.success
-        ? new Map(channels.data.map((c) => [c.id, c.name]))
-        : null,
+      channels,
       roles: new Map(roles?.success ? roles.data.map((r) => [r.id, r]) : []),
     };
   }, [guildId, log.data, channels, roles]);
@@ -96,7 +88,7 @@ export default function SettingsAuditLog() {
     [log.data],
   );
 
-  if (!lookups) return null;
+  if (!refs) return null;
 
   const firstPage = log.data?.pages[0];
 
@@ -126,7 +118,7 @@ export default function SettingsAuditLog() {
                 <AuditLogEntry
                   key={entryKey(entry)}
                   entry={entry}
-                  lookups={lookups}
+                  refs={refs}
                 />
               ))}
             </div>
@@ -236,22 +228,22 @@ function entryKey(entry: AuditLogEntryWire) {
 
 function AuditLogEntry({
   entry,
-  lookups,
+  refs,
 }: {
   entry: AuditLogEntryWire;
-  lookups: Lookups;
+  refs: Lookups;
 }) {
   const createdAt = new Date(entry.created_at);
   const messageUrl =
     entry.channel_id && entry.message_id
-      ? `https://discord.com/channels/${lookups.guildId}/${entry.channel_id}/${entry.message_id}`
+      ? `https://discord.com/channels/${refs.guildId}/${entry.channel_id}/${entry.message_id}`
       : null;
 
   return (
     <div className="flex items-start gap-3 py-2.5">
       <div className="pt-0.5 flex-none">
         {entry.user_id ? (
-          <UserAvatar userId={entry.user_id} lookups={lookups} />
+          <UserAvatar userId={entry.user_id} refs={refs} />
         ) : (
           <IconAvatar
             icon={entry.action === "deleted" ? TrashIcon : UserIcon}
@@ -259,11 +251,9 @@ function AuditLogEntry({
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <div className="text-mist-300 break-words">
-          {describe(entry, lookups)}
-        </div>
+        <div className="text-mist-300 break-words">{describe(entry, refs)}</div>
         {entry.entity === "access" && (
-          <AccessChanges entry={entry} lookups={lookups} />
+          <AccessChanges entry={entry} refs={refs} />
         )}
         {messageUrl && (
           <a
@@ -291,14 +281,14 @@ function AuditLogEntry({
   );
 }
 
-function describe(entry: AuditLogEntryWire, lookups: Lookups): ReactNode {
+function describe(entry: AuditLogEntryWire, refs: Lookups): ReactNode {
   const who = entry.user_id ? (
-    <UserName userId={entry.user_id} lookups={lookups} />
+    <UserName userId={entry.user_id} refs={refs} />
   ) : (
     "Someone"
   );
   const channel = entry.channel_id ? (
-    <Channel id={entry.channel_id} lookups={lookups} />
+    <Channel id={entry.channel_id} refs={refs} />
   ) : (
     "a channel"
   );
@@ -393,23 +383,12 @@ function describe(entry: AuditLogEntryWire, lookups: Lookups): ReactNode {
   }
 }
 
-function Channel({ id, lookups }: { id: string; lookups: Lookups }) {
-  const name = lookups.channels?.get(id);
-  // The list has no archived threads, so a missing channel may only be archived.
-  if (!name) {
-    return (
-      <>{lookups.channels ? "a deleted or archived channel" : "a channel"}</>
-    );
-  }
-  return <span className={mentionClass}>#{name}</span>;
-}
-
 function AccessChanges({
   entry,
-  lookups,
+  refs,
 }: {
   entry: AuditLogEntryWire;
-  lookups: Lookups;
+  refs: Lookups;
 }) {
   if (entry.added.length === 0 && entry.removed.length === 0) {
     return (
@@ -421,7 +400,7 @@ function AccessChanges({
 
   const list = (grants: AuditLogGrantWire[]) =>
     grants.map((g) => (
-      <Grant key={`${g.type}:${g.target_id}`} grant={g} lookups={lookups} />
+      <Grant key={`${g.type}:${g.target_id}`} grant={g} refs={refs} />
     ));
 
   return (
@@ -440,18 +419,12 @@ function AccessChanges({
   );
 }
 
-function Grant({
-  grant,
-  lookups,
-}: {
-  grant: AuditLogGrantWire;
-  lookups: Lookups;
-}) {
+function Grant({ grant, refs }: { grant: AuditLogGrantWire; refs: Lookups }) {
   if (grant.type === "user") {
-    return <UserName userId={grant.target_id} lookups={lookups} />;
+    return <UserName userId={grant.target_id} refs={refs} />;
   }
   if (grant.type === "role") {
-    const role = lookups.roles.get(grant.target_id);
+    const role = refs.roles.get(grant.target_id);
     if (!role) return <span>a deleted role</span>;
     return (
       <span
@@ -467,63 +440,5 @@ function Grant({
       {PERMISSIONS.find((p) => p.value === grant.target_id)?.label ??
         "Unknown permission"}
     </span>
-  );
-}
-
-function IconAvatar({ icon: Icon }: { icon: typeof UserIcon }) {
-  return (
-    <div className="h-6 w-6 rounded-full bg-ink-600 flex items-center justify-center">
-      <Icon className="h-3.5 w-3.5 text-mist-400" />
-    </div>
-  );
-}
-
-// The user if the server knows them by name or someone looked them up before, otherwise null.
-function useUser(userId: string, lookups: Lookups) {
-  const query = useAuditLogUserQuery(lookups.guildId, userId);
-  const known = lookups.users.get(userId);
-  return {
-    user: known ?? (query.data?.success ? query.data.data : null),
-    query,
-  };
-}
-
-function UserAvatar({ userId, lookups }: { userId: string; lookups: Lookups }) {
-  const { user } = useUser(userId, lookups);
-  if (!user) return <IconAvatar icon={UserIcon} />;
-  return <img src={user.avatar_url} alt="" className="h-6 w-6 rounded-full" />;
-}
-
-// Shows the ID until someone clicks it, since each lookup is a request to Discord.
-function UserName({ userId, lookups }: { userId: string; lookups: Lookups }) {
-  const createToast = useToasts((s) => s.create);
-  const { user, query } = useUser(userId, lookups);
-
-  if (user) {
-    return <span className="text-mist-100 font-medium">{user.name}</span>;
-  }
-
-  function lookUp() {
-    query.refetch().then(({ data }) => {
-      if (data && !data.success) {
-        createToast({
-          title: "Couldn't look up this user",
-          message: data.error.message,
-          type: "error",
-        });
-      }
-    });
-  }
-
-  return (
-    <button
-      type="button"
-      className="text-mist-400 tabular-nums underline decoration-dotted underline-offset-4 cursor-pointer hover:text-mist-100 disabled:cursor-wait"
-      title="Show who this is"
-      onClick={lookUp}
-      disabled={query.isFetching}
-    >
-      {userId}
-    </button>
   );
 }

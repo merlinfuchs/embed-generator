@@ -1,11 +1,8 @@
 package audit_log
 
 import (
-	"log/slog"
 	"time"
 
-	"github.com/disgoorg/disgo/discord"
-	"github.com/disgoorg/disgo/rest"
 	"github.com/gofiber/fiber/v2"
 	"github.com/merlinfuchs/embed-generator/embedg-server/access"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers"
@@ -22,17 +19,15 @@ type AuditLogHandler struct {
 	planStore     store.PlanStore
 	auditLogStore store.AuditLogStore
 	userStore     store.UserStore
-	rest          rest.Rest
 	appContext    store.AppContext
 }
 
-func New(am *access.AccessManager, planStore store.PlanStore, auditLogStore store.AuditLogStore, userStore store.UserStore, rest rest.Rest, appContext store.AppContext) *AuditLogHandler {
+func New(am *access.AccessManager, planStore store.PlanStore, auditLogStore store.AuditLogStore, userStore store.UserStore, appContext store.AppContext) *AuditLogHandler {
 	return &AuditLogHandler{
 		am:            am,
 		planStore:     planStore,
 		auditLogStore: auditLogStore,
 		userStore:     userStore,
-		rest:          rest,
 		appContext:    appContext,
 	}
 }
@@ -95,10 +90,7 @@ func (h *AuditLogHandler) HandleListAuditLog(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	usersWire := make([]wire.AuditLogUserWire, len(users))
-	for i, user := range users {
-		usersWire[i] = userToWire(user.ID, user.Name, discord.User{ID: user.ID, Avatar: user.Avatar.Ptr()}.EffectiveAvatarURL)
-	}
+	usersWire := handlers.GuildUsers(users)
 
 	var nextCursor null.String
 	if next != nil {
@@ -115,49 +107,6 @@ func (h *AuditLogHandler) HandleListAuditLog(c *fiber.Ctx) error {
 			NextCursor:  nextCursor,
 		},
 	})
-}
-
-// HandleGetAuditLogUser looks up a user of the log who never logged in, as a member of the server
-// first and as a user if they left. Names aren't stored, so the route is rate limited instead.
-func (h *AuditLogHandler) HandleGetAuditLogUser(c *fiber.Ctx) error {
-	guildID, err := handlers.ParamID(c, "guildID")
-	if err != nil {
-		return err
-	}
-	userID, err := handlers.ParamID(c, "userID")
-	if err != nil {
-		return err
-	}
-	if _, err := h.am.CheckGuildAdminForRequest(c, guildID, "see the audit log"); err != nil {
-		return err
-	}
-
-	var user wire.AuditLogUserWire
-	member, err := h.am.GetGuildMember(c.UserContext(), guildID, userID)
-	switch {
-	case err == nil:
-		user = userToWire(userID, member.EffectiveName(), member.EffectiveAvatarURL)
-	case common.IsDiscordRestErrorCode(err, rest.JSONErrorCodeUnknownMember):
-		// They left, so look them up as a user.
-		discordUser, err := h.rest.GetUser(userID, rest.WithCtx(c.UserContext()))
-		if err != nil {
-			if common.IsDiscordRestErrorCode(err, rest.JSONErrorCodeUnknownUser) {
-				return handlers.NotFound("unknown_user", "This Discord account doesn't exist anymore.")
-			}
-			slog.Error("Failed to get user for audit log", slog.Any("error", err))
-			return err
-		}
-		user = userToWire(userID, discordUser.EffectiveName(), discordUser.EffectiveAvatarURL)
-	default:
-		slog.Error("Failed to get member for audit log", slog.Any("error", err))
-		return err
-	}
-
-	return c.JSON(wire.GetAuditLogUserResponseWire{Success: true, Data: user})
-}
-
-func userToWire(id common.ID, name string, avatarURL func(...discord.CDNOpt) string) wire.AuditLogUserWire {
-	return wire.AuditLogUserWire{ID: id, Name: name, AvatarURL: avatarURL(discord.WithSize(64))}
 }
 
 func entryToWire(entry model.AuditLogEntry) wire.AuditLogEntryWire {

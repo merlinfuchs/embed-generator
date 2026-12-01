@@ -216,4 +216,5 @@ type Env struct {
 	EventDispatcher         store.EventDispatcher
 	AuditLogger             *audit.Logger
 	AuditLogStore           store.AuditLogStore
+	GuildWebhookStore       store.GuildWebhookStore
 }

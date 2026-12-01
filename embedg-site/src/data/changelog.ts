@@ -29,6 +29,11 @@ export const changelog: ChangeDay[] = [
         text: "The new Audit Log tab in Server Settings shows who sent, edited, or changed what in Embed Generator, plus webhooks created or deleted in Discord. The server owner and administrators can see the last 7 days, or 30 days with Premium.",
         href: "/docs/guides/server-access#audit-log",
       },
+      {
+        title: "See every webhook in your server and who created it",
+        text: "The new Webhooks tab in Server Settings lists your server's webhooks, grouped by the bot that made them. Deleted ones stay in the list for a year.",
+        href: "/docs/guides/webhooks#see-every-webhook-in-your-server",
+      },
     ],
   },
   {
