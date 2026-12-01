@@ -122,6 +122,12 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 	app.Post("/api/premium/entitlements/:entitlementID/consume", sessionMiddleware.SessionRequired(), handlers.WithRequestBodyValidated(premiumHandler.HandleConsumeEntitlement))
 	app.Get("/api/premium/checkout", premiumHandler.HandleGetCheckoutConfig)
 	app.Post("/api/premium/checkout", sessionMiddleware.SessionRequired(), handlers.WithRequestBodyValidated(premiumHandler.HandleCreateCheckout))
+	app.Get("/api/premium/subscriptions", sessionMiddleware.SessionRequired(), premiumHandler.HandleListSubscriptions)
+	app.Post("/api/premium/subscriptions/:subscriptionID/change-plan/preview", sessionMiddleware.SessionRequired(), handlers.WithRequestBodyValidated(premiumHandler.HandlePreviewPlanChange))
+	app.Post("/api/premium/subscriptions/:subscriptionID/change-plan", sessionMiddleware.SessionRequired(), handlers.WithRequestBodyValidated(premiumHandler.HandleChangePlan))
+	app.Post("/api/premium/subscriptions/:subscriptionID/cancel", sessionMiddleware.SessionRequired(), premiumHandler.HandleCancelSubscription)
+	app.Post("/api/premium/subscriptions/:subscriptionID/resume", sessionMiddleware.SessionRequired(), premiumHandler.HandleResumeSubscription)
+	app.Post("/api/premium/subscriptions/:subscriptionID/payment-method", sessionMiddleware.SessionRequired(), premiumHandler.HandleUpdatePaymentMethod)
 
 	if env.BillingManager != nil {
 		paddleHandler := paddle_handler.New(config.PaddleWebhookSecret, env.BillingManager)

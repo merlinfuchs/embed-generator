@@ -103,3 +103,43 @@ func (req ConsumeEntitlementRequestWire) Validate() error {
 }
 
 type ConsumeEntitlementResponseWire APIResponse[struct{}]
+
+// PremiumSubscriptionWire is a subscription the user bought on the website.
+type PremiumSubscriptionWire struct {
+	ID      string    `json:"id"`
+	GuildID common.ID `json:"guild_id"`
+	// Plan is the name of the plan, like Premium.
+	Plan    string `json:"plan"`
+	PriceID string `json:"price_id"`
+	// Status is active, past_due, paused or canceled.
+	Status              string    `json:"status"`
+	CurrentPeriodEndsAt null.Time `json:"current_period_ends_at"`
+	// CanceledAt is when a canceled subscription ends or ended. It's set as soon as the cancel is
+	// scheduled.
+	CanceledAt null.Time `json:"canceled_at"`
+}
+
+type ListPremiumSubscriptionsResponseWire APIResponse[[]PremiumSubscriptionWire]
+
+type SubscriptionChangePlanRequestWire struct {
+	PriceID string `json:"price_id"`
+}
+
+func (req SubscriptionChangePlanRequestWire) Validate() error {
+	return validation.ValidateStruct(&req,
+		validation.Field(&req.PriceID, validation.Required, validation.Length(1, 64)),
+	)
+}
+
+type SubscriptionChangePlanPreviewWire struct {
+	// Action is "charge" when the change costs something now, or "credit" when it leaves a credit
+	// that pays for later renewals.
+	Action string `json:"action"`
+	// Amount is in the lowest denomination of the currency, like cents.
+	Amount       string `json:"amount"`
+	CurrencyCode string `json:"currency_code"`
+}
+
+type SubscriptionChangePlanPreviewResponseWire APIResponse[SubscriptionChangePlanPreviewWire]
+
+type SubscriptionActionResponseWire APIResponse[struct{}]

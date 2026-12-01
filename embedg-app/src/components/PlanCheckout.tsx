@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { useSendSettingsStore } from "../state/sendSettings";
-import { useCheckout, usePaddlePrices } from "../util/checkout";
+import {
+  useCheckout,
+  useGuildSubscription,
+  usePaddlePrices,
+} from "../util/checkout";
 import { usePlan } from "../util/plans";
+import ChangePlanModal from "./ChangePlanModal";
 import ConfirmModal from "./ConfirmModal";
 
 interface Props {
@@ -23,6 +28,10 @@ export default function PlanCheckout({ plan: planName, label }: Props) {
   const guildId = useSendSettingsStore((s) => s.guildId);
   const { available, buy, pending, waiting } = useCheckout();
   const [lifetimeModal, setLifetimeModal] = useState(false);
+  const [changeModal, setChangeModal] = useState(false);
+  // A server that already has a subscription from the website moves it to the plan instead of
+  // starting a second one.
+  const subscription = useGuildSubscription(guildId);
 
   const monthly = plan?.paddle_price_id ?? "";
   const lifetime = plan?.paddle_lifetime_price_id ?? "";
@@ -41,7 +50,9 @@ export default function PlanCheckout({ plan: planName, label }: Props) {
       <button
         className={buttonClass}
         disabled={pending || waiting}
-        onClick={() => buy(monthly, guildId)}
+        onClick={() =>
+          subscription ? setChangeModal(true) : buy(monthly, guildId)
+        }
       >
         {waiting
           ? `Adding ${planName} to this server…`
@@ -73,6 +84,14 @@ export default function PlanCheckout({ plan: planName, label }: Props) {
           </a>
         </div>
       </div>
+      {changeModal && subscription && (
+        <ChangePlanModal
+          subscription={subscription}
+          plan={planName}
+          priceId={monthly}
+          onClose={() => setChangeModal(false)}
+        />
+      )}
       {lifetimeModal && (
         <ConfirmModal
           title={`Get lifetime ${planName} for this server?`}
