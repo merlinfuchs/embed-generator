@@ -7,12 +7,15 @@ import (
 	"net/http"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/filesystem"
+	"github.com/gofiber/fiber/v2/middleware/limiter"
 	embedgapp "github.com/merlinfuchs/embed-generator/embedg-app"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/assistant"
+	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/audit_log"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/auth"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/custom_bots"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/embed_links"
@@ -94,6 +97,21 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 	guildsGroup.Get("/:guildID/branding", guildsHanlder.HandleGetGuildBranding)
 	guildsGroup.Get("/:guildID/access", guildsHanlder.HandleGetAccessPolicy)
 	guildsGroup.Put("/:guildID/access", handlers.WithRequestBodyValidated(guildsHanlder.HandleUpdateAccessPolicy))
+
+	auditLogHandler := audit_log.New(env.AccessManager, env.PremiumManager, env.AuditLogStore, env.UserStore, env.Rest, env.AppContext)
+	guildsGroup.Get("/:guildID/audit-log", auditLogHandler.HandleListAuditLog)
+	// Names of users who never logged in aren't stored, each one is a request to Discord. The
+	// limit is per instance, which is enough to keep one user from making a lot of them.
+	guildsGroup.Get("/:guildID/audit-log/users/:userID", limiter.New(limiter.Config{
+		Max:        10,
+		Expiration: time.Minute,
+		KeyGenerator: func(c *fiber.Ctx) string {
+			return c.Locals("session").(*session.Session).UserID.String()
+		},
+		LimitReached: func(c *fiber.Ctx) error {
+			return handlers.TooManyRequests("rate_limited", "You can look up 10 users a minute. Wait a bit and try again.")
+		},
+	}), auditLogHandler.HandleGetAuditLogUser)
 
 	sendMessageHandler := send_message.New(
 		env.Rest,

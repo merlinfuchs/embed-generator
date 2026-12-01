@@ -22,7 +22,7 @@ You first have to create an Application in the [Discord Developer Portal](https:
 
 Click on "New Application" and give your Application a name. This is the username that will later be visible to your members. You will now see a page where you can change the Icon of your application. This is the avatar that will later be visible to your members. You can also give your Application a description which will be visible on the user profile of your Custom Bot.
 
-Once you are happy with the appearance of Custom Bot continue by clicking on "Bot" on the left side of the screen. Here you can grab the token for your Application by clicking on "Reset Token". Once you have the token you are done on Discord Developer Portal and you can go back to the [Server Settings page](https://message.style/app/settings) on message.style.
+Once you are happy with the appearance of Custom Bot continue by clicking on "Bot" on the left side of the screen. Here you can grab the token for your Application by clicking on "Reset Token". Once you have the token you are done on Discord Developer Portal and you can go back to the [Custom Bot tab of Server Settings](https://message.style/app/settings/custom-bot) on message.style.
 
 ![Custom Bot Developer Portal](./custom-bots-devportal.webp)
 

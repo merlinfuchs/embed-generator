@@ -234,6 +234,7 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		AppContext:              embedg,
 		EventDispatcher:         embedg,
 		AuditLogger:             auditLogger,
+		AuditLogStore:           pg,
 	}, api.APIConfig{
 		Host:             cfg.API.Host,
 		Port:             cfg.API.Port,

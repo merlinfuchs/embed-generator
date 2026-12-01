@@ -64,3 +64,114 @@ func (q *Queries) InsertAuditLogEntry(ctx context.Context, arg InsertAuditLogEnt
 	)
 	return err
 }
+
+const listAuditLogEntries = `-- name: ListAuditLogEntries :many
+SELECT user_id, entity, action, target_id, channel_id, message_id, webhook_id, data, created_at, kind, sort_id FROM (
+    (
+        SELECT a.user_id, a.entity, a.action, a.target_id, a.channel_id, a.message_id, a.webhook_id, a.data, a.created_at,
+            0::smallint AS kind, a.id AS sort_id
+        FROM audit_log AS a
+        WHERE a.guild_id = $1
+          AND a.created_at >= $2 AND a.created_at <= $3
+          AND (a.created_at, 0::smallint, a.id) < ($3, $4::smallint, $5::bigint)
+          AND ($6::text = '' OR a.entity = $6::text)
+        ORDER BY a.created_at DESC, a.id DESC
+        LIMIT $7
+    )
+    UNION ALL
+    SELECT e.user_id, 'webhook', e.action, NULL, w.channel_id, NULL, w.id, jsonb_build_object('name', w.name), e.at,
+        e.kind, w.id
+    FROM guild_webhooks AS w
+    CROSS JOIN LATERAL (VALUES
+        ('created', w.created_at, COALESCE(w.creator_id, 0), 1::smallint),
+        ('deleted', w.deleted_at, 0::bigint, 2::smallint)
+    ) AS e (action, at, user_id, kind)
+    WHERE w.guild_id = $1 AND w.type IN (1, 2)
+      AND w.application_id IS DISTINCT FROM $8::bigint
+      AND NOT EXISTS (
+          SELECT 1 FROM custom_bots AS cb
+          WHERE cb.guild_id = w.guild_id::text AND cb.application_id = w.application_id::text
+      )
+      AND $6::text IN ('', 'webhook')
+      AND e.at >= $2
+      AND (e.at, e.kind, w.id) < ($3, $4::smallint, $5::bigint)
+) AS entries
+ORDER BY entries.created_at DESC, entries.kind DESC, entries.sort_id DESC
+LIMIT $7
+`
+
+type ListAuditLogEntriesParams struct {
+	GuildID    int64
+	Since      pgtype.Timestamp
+	Before     pgtype.Timestamp
+	BeforeKind int16
+	BeforeID   int64
+	Entity     string
+	MaxRows    int32
+	AppID      int64
+}
+
+type ListAuditLogEntriesRow struct {
+	UserID    int64
+	Entity    string
+	Action    string
+	TargetID  pgtype.Text
+	ChannelID pgtype.Int8
+	MessageID pgtype.Int8
+	WebhookID pgtype.Int8
+	Data      []byte
+	CreatedAt pgtype.Timestamp
+	Kind      int16
+	SortID    int64
+}
+
+// A guild's entries newest first, with webhooks created and deleted outside the bot mixed in as
+// entries of their own. Webhooks of the bot's and the guild's custom bot's application are left
+// out, the sends they were made for are in the log already. A webhook's deletion is only known
+// from when the bot noticed, and who deleted it isn't known at all. user_id is 0 where nobody is
+// known. entity ” lists everything.
+//
+// Entries sort by (created_at, kind, sort_id), kind 0 for stored entries, 1 for created and 2 for
+// deleted webhooks, so entries with the same time still have an order. A page starts after the
+// cursor, the last entry of the page before. Stored entries have their own limit so a page stops
+// reading the index early.
+func (q *Queries) ListAuditLogEntries(ctx context.Context, arg ListAuditLogEntriesParams) ([]ListAuditLogEntriesRow, error) {
+	rows, err := q.db.Query(ctx, listAuditLogEntries,
+		arg.GuildID,
+		arg.Since,
+		arg.Before,
+		arg.BeforeKind,
+		arg.BeforeID,
+		arg.Entity,
+		arg.MaxRows,
+		arg.AppID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAuditLogEntriesRow
+	for rows.Next() {
+		var i ListAuditLogEntriesRow
+		if err := rows.Scan(
+			&i.UserID,
+			&i.Entity,
+			&i.Action,
+			&i.TargetID,
+			&i.ChannelID,
+			&i.MessageID,
+			&i.WebhookID,
+			&i.Data,
+			&i.CreatedAt,
+			&i.Kind,
+			&i.SortID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

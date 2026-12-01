@@ -192,7 +192,7 @@ function App() {
             }
           />
           <Route
-            path="/settings"
+            path="/settings/:tab?"
             element={
               <SuspendedView>
                 <LazySettingsView />

@@ -55,17 +55,9 @@ func (h *GuildsHanlder) HandleUpdateAccessPolicy(c *fiber.Ctx, req wire.UpdateAc
 		return err
 	}
 
-	// Checked against the user's own Discord permissions, never their grants, so a grant can't be
-	// used to hand out more access.
-	access, err := h.am.GetGuildAccessForSession(c.UserContext(), session, guildID)
+	access, err := h.am.CheckGuildAdminForRequest(c, guildID, "change who has access")
 	if err != nil {
 		return err
-	}
-	if err := access.Denied(model.CapabilityAny); err != nil {
-		return err
-	}
-	if !access.UserIsAdmin {
-		return handlers.Forbidden("missing_access", "Only the server owner and administrators can change who has access.")
 	}
 
 	existing := make(map[grantKey]model.AccessGrant, len(access.Policy.Grants))

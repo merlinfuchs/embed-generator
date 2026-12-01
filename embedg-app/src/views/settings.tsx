@@ -1,17 +1,30 @@
+import clsx from "clsx";
+import { Navigate, NavLink, useParams } from "react-router-dom";
 import { useGuildsQuery, useUserQuery } from "../api/queries";
 import LogginSuggest from "../components/LoginSuggest";
 import PageHeader from "../components/PageHeader";
+import SettingsAccess from "../components/SettingsAccess";
+import SettingsAuditLog from "../components/SettingsAuditLog";
 import SettingsCustomBot from "../components/SettingsCustomBot";
 import { useSendSettingsStore } from "../state/sendSettings";
-import SettingsAccess from "../components/SettingsAccess";
+
+const TABS = [
+  { path: "access", label: "Access", element: <SettingsAccess /> },
+  { path: "audit-log", label: "Audit Log", element: <SettingsAuditLog /> },
+  { path: "custom-bot", label: "Custom Bot", element: <SettingsCustomBot /> },
+];
 
 export default function SettingsView() {
+  const { tab } = useParams();
   const { data: user } = useUserQuery();
   const { data: guilds } = useGuildsQuery();
   const guildId = useSendSettingsStore((s) => s.guildId);
   const guild = guilds?.success
     ? guilds.data.find((g) => g.id === guildId)
     : undefined;
+
+  const current = TABS.find((t) => t.path === tab);
+  if (!current) return <Navigate replace to="/settings/access" />;
 
   return (
     <div className="overflow-y-auto w-full">
@@ -22,10 +35,29 @@ export default function SettingsView() {
             : "Settings for the selected server. They apply to everyone who manages the server here."}
         </PageHeader>
         {user?.success ? (
-          <div className="space-y-10">
-            <SettingsAccess />
-            <SettingsCustomBot />
-          </div>
+          <>
+            {/* The line under the tabs is an inset shadow, so the active tab's border can cover it
+                without overflowing the bar, which scrolls sideways on phones. */}
+            <nav className="flex gap-1 mb-5 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--color-ink-600)]">
+              {TABS.map((t) => (
+                <NavLink
+                  key={t.path}
+                  to={`/settings/${t.path}`}
+                  className={({ isActive }) =>
+                    clsx(
+                      "px-3 py-2 border-b-2 whitespace-nowrap transition-colors",
+                      isActive
+                        ? "border-azure-400 text-mist-100"
+                        : "border-transparent text-mist-400 hover:text-mist-100",
+                    )
+                  }
+                >
+                  {t.label}
+                </NavLink>
+              ))}
+            </nav>
+            {current.element}
+          </>
         ) : (
           <LogginSuggest alwaysExpanded={true} />
         )}
