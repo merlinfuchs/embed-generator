@@ -87,6 +87,7 @@ SELECT user_id, entity, action, target_id, channel_id, message_id, webhook_id, d
         ('deleted', w.deleted_at, 0::bigint, 2::smallint)
     ) AS e (action, at, user_id, kind)
     WHERE w.guild_id = $1 AND w.type IN (1, 2)
+      -- The same applications isEmbedGeneratorApp in command/cmd_who_sent.go checks for.
       AND w.application_id IS DISTINCT FROM $8::bigint
       AND NOT EXISTS (
           SELECT 1 FROM custom_bots AS cb
@@ -165,6 +166,53 @@ func (q *Queries) ListAuditLogEntries(ctx context.Context, arg ListAuditLogEntri
 			&i.CreatedAt,
 			&i.Kind,
 			&i.SortID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listMessageAuditLogEntries = `-- name: ListMessageAuditLogEntries :many
+SELECT DISTINCT ON (action) id, guild_id, user_id, entity, action, target_id, channel_id, message_id, webhook_id, data, created_at FROM audit_log
+WHERE message_id = $1 AND guild_id = $2
+  AND entity = 'message' AND created_at >= $3
+ORDER BY action DESC, created_at DESC
+`
+
+type ListMessageAuditLogEntriesParams struct {
+	MessageID pgtype.Int8
+	GuildID   int64
+	Since     pgtype.Timestamp
+}
+
+// The latest send and the latest edit of a message, as far back as since. 'sent' sorts after
+// 'edited', so descending puts the send first.
+func (q *Queries) ListMessageAuditLogEntries(ctx context.Context, arg ListMessageAuditLogEntriesParams) ([]AuditLog, error) {
+	rows, err := q.db.Query(ctx, listMessageAuditLogEntries, arg.MessageID, arg.GuildID, arg.Since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AuditLog
+	for rows.Next() {
+		var i AuditLog
+		if err := rows.Scan(
+			&i.ID,
+			&i.GuildID,
+			&i.UserID,
+			&i.Entity,
+			&i.Action,
+			&i.TargetID,
+			&i.ChannelID,
+			&i.MessageID,
+			&i.WebhookID,
+			&i.Data,
+			&i.CreatedAt,
 		); err != nil {
 			return nil, err
 		}

@@ -89,6 +89,38 @@ func (c *Client) ListAuditLogEntries(ctx context.Context, params store.ListAudit
 	return entries, next, nil
 }
 
+func (c *Client) ListMessageAuditLogEntries(ctx context.Context, guildID common.ID, messageID common.ID, since time.Time) ([]model.AuditLogEntry, error) {
+	rows, err := c.Q.ListMessageAuditLogEntries(ctx, pgmodel.ListMessageAuditLogEntriesParams{
+		MessageID: pgtype.Int8{Int64: int64(messageID), Valid: true},
+		GuildID:   int64(guildID),
+		Since:     pgtype.Timestamp{Time: since, Valid: true},
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	entries := make([]model.AuditLogEntry, len(rows))
+	for i, row := range rows {
+		var data model.AuditLogData
+		if err := json.Unmarshal(row.Data, &data); err != nil {
+			return nil, fmt.Errorf("failed to decode audit log data: %w", err)
+		}
+		entries[i] = model.AuditLogEntry{
+			GuildID:   common.ID(row.GuildID),
+			UserID:    common.ID(row.UserID),
+			Entity:    model.AuditLogEntity(row.Entity),
+			Action:    model.AuditLogAction(row.Action),
+			TargetID:  null.NewString(row.TargetID.String, row.TargetID.Valid),
+			ChannelID: int8ToNullID(row.ChannelID),
+			MessageID: int8ToNullID(row.MessageID),
+			WebhookID: int8ToNullID(row.WebhookID),
+			Data:      data,
+			CreatedAt: row.CreatedAt.Time,
+		}
+	}
+	return entries, nil
+}
+
 func int8ToNullID(v pgtype.Int8) common.NullID {
 	return common.NullID{ID: common.ID(v.Int64), Valid: v.Valid}
 }

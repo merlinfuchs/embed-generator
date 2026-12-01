@@ -32,6 +32,10 @@ func (f *fakeStore) ListAuditLogEntries(context.Context, store.ListAuditLogEntri
 	return nil, nil, nil
 }
 
+func (f *fakeStore) ListMessageAuditLogEntries(context.Context, common.ID, common.ID, time.Time) ([]model.AuditLogEntry, error) {
+	return nil, nil
+}
+
 func TestLoggerLog(t *testing.T) {
 	store := &fakeStore{}
 	logger := NewLogger(store, common.Shards{})

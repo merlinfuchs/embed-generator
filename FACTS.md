@@ -43,6 +43,7 @@ Features (feature | what it means for the user | free or paid):
 - Server access settings: pick who can use Embed Generator for a server by one permission (Manage Webhooks, Manage Messages, Manage Server, or Administrator only) and for up to 5 roles and members. Owner and administrators always have access and are the only ones who can change it. Default is Manage Webhooks | give the dashboard to a staff role without handing out Manage Webhooks, or lock it down to admins | free
 - Audit Log in Server Settings: messages sent and edited through Embed Generator, changes to saved messages, scheduled messages, forms, commands, the custom bot, and access, plus webhooks created or deleted in Discord. Only the owner and administrators see it. Never stores message content | see who sent or changed what | free for 7 days, 30 days on Premium and Ultimate
 - Webhooks in Server Settings: every webhook in the server's channels and who created it, grouped by the bot that made it, deleted ones kept a year. Only the owner and administrators see it. No webhook URLs | find out where a webhook came from and which bots post in the server | free
+- Who Sent This in a message's Apps menu in Discord: names who sent and last edited a message through Embed Generator, as far back as the Audit Log goes, or for other webhooks the webhook and who created it. Members with Manage Messages or Manage Webhooks can use it, and only they see the answer | find out who's behind a webhook message | free
 - Restore and edit sent messages | fix a typo in a message that's already posted | free
 - Polls | a question with up to 10 answers that members vote on, shown below the embeds | free
 - Import Discohook JSON, backups, and ?data= links | bring existing messages over without rebuilding them | free
@@ -97,7 +98,7 @@ Exact names of commands, settings, and pages users see:
 - /format text, user, channel, role, emoji
 - /image avatar, icon, emoji
 - /help, /invite, /website
-- Message context menu: Restore Message, Dump Message. User context menu: Avatar Url, Format Mention.
+- Message context menu: Restore Message, Dump Message, Who Sent This. User context menu: Avatar Url, Format Mention.
 - Send modes: Webhook and Channel.
 - App pages: Message Editor, Saved Messages, Scheduled Messages, Forms, Commands, Utility Tools (Colored Text Generator, Timestamp Generator, Embed Links, Snowflake Decoder, Webhook Info), Premium, Server Settings (tabs Access, Audit Log, Webhooks, Custom Bot), App Settings (in the account menu, saved in the browser). The editor is at message.style/app/editor.
 - Plans: Free, Premium, and Ultimate.

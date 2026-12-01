@@ -1,5 +1,11 @@
 import clsx from "clsx";
-import { Navigate, NavLink, useParams } from "react-router-dom";
+import { useEffect } from "react";
+import {
+  Navigate,
+  NavLink,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import { useGuildsQuery, useUserQuery } from "../api/queries";
 import LogginSuggest from "../components/LoginSuggest";
 import PageHeader from "../components/PageHeader";
@@ -21,6 +27,27 @@ export default function SettingsView() {
   const { data: user } = useUserQuery();
   const { data: guilds } = useGuildsQuery();
   const guildId = useSendSettingsStore((s) => s.guildId);
+  const setGuildId = useSendSettingsStore((s) => s.setGuildId);
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // Links from the bot name the server, like /settings/audit-log?guild=123. A server the user
+  // can't manage is dropped again once the server list loads. Logged out, the server list fails,
+  // so the param waits in the URL, which the login link keeps.
+  const linkedGuildId = searchParams.get("guild");
+  const loggedIn = !!user?.success;
+  useEffect(() => {
+    if (!linkedGuildId || !loggedIn) return;
+    setGuildId(linkedGuildId);
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev);
+        params.delete("guild");
+        return params;
+      },
+      { replace: true },
+    );
+  }, [linkedGuildId, loggedIn, setGuildId, setSearchParams]);
+
   const guild = guilds?.success
     ? guilds.data.find((g) => g.id === guildId)
     : undefined;

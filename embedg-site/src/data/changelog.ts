@@ -34,6 +34,11 @@ export const changelog: ChangeDay[] = [
         text: "The new Webhooks tab in Server Settings lists your server's webhooks, grouped by the bot that made them. Deleted ones stay in the list for a year.",
         href: "/docs/guides/webhooks#see-every-webhook-in-your-server",
       },
+      {
+        title: "Find out who sent a webhook message",
+        text: "Right-click a message and pick Apps > Who Sent This. It names who sent it through Embed Generator, or for other webhooks, who created the webhook. Members with Manage Messages or Manage Webhooks can use it.",
+        href: "/docs/guides/webhooks#find-out-who-sent-a-webhook-message",
+      },
     ],
   },
   {

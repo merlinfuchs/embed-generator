@@ -50,3 +50,13 @@ The **Webhooks** tab of [Server Settings](https://message.style/app/settings/web
 The list fills in once the Embed Generator bot sees your webhooks. That happens the first time any webhook in the server is created, edited, or deleted, or when you send through the bot. Deleted webhooks stay in the list for a year. Turn on **Show deleted** to see them.
 
 The tab doesn't show webhook URLs. Copy those in Discord under **Edit Channel > Integrations > Webhooks**.
+
+## Find out who sent a webhook message
+
+Right-click a message in Discord and pick **Apps > Who Sent This**. Only you see the answer.
+
+If the message was sent through the Embed Generator bot, the answer names who sent it and who last edited it. It goes back as far as the [Audit Log](./server-access.md#audit-log), 7 days or 30 days with Premium. For older messages it only says they came through Embed Generator.
+
+For any other webhook, the answer names the webhook and who created it. That includes messages sent by pasting a webhook URL into the editor.
+
+Members with Manage Messages or Manage Webhooks can use it. Discord only shows it to members with Manage Messages at first. Change that in Discord's server settings under **Integrations > Embed Generator**.

@@ -29,3 +29,6 @@ SELECT * FROM guild_webhooks
 WHERE guild_id = sqlc.arg(guild_id) AND type IN (1, 2)
   AND (sqlc.arg(include_deleted)::bool OR deleted_at IS NULL)
 ORDER BY created_at DESC;
+
+-- name: GetGuildWebhook :one
+SELECT * FROM guild_webhooks WHERE id = sqlc.arg(id) AND guild_id = sqlc.arg(guild_id);
