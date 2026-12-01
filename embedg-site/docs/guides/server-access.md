@@ -27,6 +27,6 @@ The bot itself still needs View Channel and Manage Webhooks in every channel you
 
 The **Audit Log** tab of [Server Settings](https://message.style/app/settings/audit-log) shows what people did with Embed Generator in your server. It lists messages sent and edited from the editor, with /embed, and by scheduled messages. It also lists changes to saved messages, scheduled messages, forms, commands, the custom bot, and access. Webhooks created or deleted in Discord show up too, including ones other bots made. The webhooks Embed Generator creates to send your messages are left out.
 
-Only the server owner and administrators can see it. It goes back 7 days, or 30 days with Embed Generator Premium or Ultimate. It never stores what the messages said.
+Only the server owner and administrators can see it. It shows the last 7 days, or 30 days with Embed Generator Premium or Ultimate. It never stores what the messages said.
 
-People who never logged in to Embed Generator, like members who only used /embed, show up by their user ID. Click the ID to see who it is. For a deleted webhook, the log doesn't know who deleted it.
+People who never logged in to Embed Generator, like members who only used /embed, show up by their user ID. Click the ID to see who it is. Deleted webhooks don't show who deleted them, since Discord doesn't say.

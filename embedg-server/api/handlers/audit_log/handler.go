@@ -56,7 +56,7 @@ func (h *AuditLogHandler) HandleListAuditLog(c *fiber.Ctx) error {
 
 	entity := model.AuditLogEntity(c.Query("entity"))
 	if entity != "" && !entity.Valid() {
-		return handlers.BadRequest("invalid_entity", "Unknown entry type.")
+		return handlers.BadRequest("invalid_entity", "That isn't a type of entry the audit log has.")
 	}
 
 	features, err := h.planStore.GetPlanFeaturesForGuild(c.UserContext(), guildID)
@@ -142,7 +142,7 @@ func (h *AuditLogHandler) HandleGetAuditLogUser(c *fiber.Ctx) error {
 		discordUser, err := h.rest.GetUser(userID, rest.WithCtx(c.UserContext()))
 		if err != nil {
 			if common.IsDiscordRestErrorCode(err, rest.JSONErrorCodeUnknownUser) {
-				return handlers.NotFound("unknown_user", "Discord doesn't know this user anymore.")
+				return handlers.NotFound("unknown_user", "This Discord account doesn't exist anymore.")
 			}
 			slog.Error("Failed to get user for audit log", slog.Any("error", err))
 			return err

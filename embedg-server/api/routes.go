@@ -109,7 +109,7 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 			return c.Locals("session").(*session.Session).UserID.String()
 		},
 		LimitReached: func(c *fiber.Ctx) error {
-			return handlers.TooManyRequests("rate_limited", "Looked up too many users. Try again in a minute.")
+			return handlers.TooManyRequests("rate_limited", "You can look up 10 users a minute. Wait a bit and try again.")
 		},
 	}), auditLogHandler.HandleGetAuditLogUser)
 

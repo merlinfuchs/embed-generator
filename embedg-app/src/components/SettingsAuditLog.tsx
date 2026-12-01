@@ -110,7 +110,7 @@ export default function SettingsAuditLog() {
   } else if (days.length === 0) {
     body = (
       <div className="text-mist-500 text-sm text-center py-10">
-        Nothing to show for the last {firstPage.data.days} days.
+        Nothing happened in the last {firstPage.data.days} days.
       </div>
     );
   } else {
@@ -145,24 +145,26 @@ export default function SettingsAuditLog() {
             Audit Log
           </h2>
           <div className="text-mist-400 font-light text-sm">
-            What people did with Embed Generator in this server, plus webhooks
-            created or deleted in Discord. Only the server owner and
-            administrators can see it.
+            See who sent, edited, or changed what with Embed Generator in this
+            server, and which webhooks were created or deleted in Discord. Only
+            the server owner and administrators can see it.
             {firstPage?.success && (
               <>
                 {" "}
-                It goes back {firstPage.data.days} days.
-                {firstPage.data.days < firstPage.data.premium_days && (
+                It shows the last {firstPage.data.days} days
+                {firstPage.data.days < firstPage.data.premium_days ? (
                   <>
-                    {" "}
+                    , or {firstPage.data.premium_days} with{" "}
                     <Link
                       to="/premium"
                       className="text-azure-400 hover:underline"
                     >
                       Premium
-                    </Link>{" "}
-                    shows {firstPage.data.premium_days}.
+                    </Link>
+                    .
                   </>
+                ) : (
+                  "."
                 )}
               </>
             )}
@@ -316,7 +318,7 @@ function describe(entry: AuditLogEntryWire, lookups: Lookups): ReactNode {
           return (
             <>
               {who}'s scheduled message{" "}
-              {verb === "sent" ? "was sent" : "edited a message"} in {channel}
+              {verb === "sent" ? "was sent" : "edited its message"} in {channel}
             </>
           );
         case "scheduled_test":
@@ -411,7 +413,9 @@ function AccessChanges({
 }) {
   if (entry.added.length === 0 && entry.removed.length === 0) {
     return (
-      <div className="text-mist-500 text-sm">Saved the default settings</div>
+      <div className="text-mist-500 text-sm">
+        Saved the default settings without changes
+      </div>
     );
   }
 
@@ -461,7 +465,7 @@ function Grant({
   return (
     <span className="rounded px-1.5 bg-ink-600 text-mist-300">
       {PERMISSIONS.find((p) => p.value === grant.target_id)?.label ??
-        "A permission"}
+        "Unknown permission"}
     </span>
   );
 }
