@@ -10,6 +10,7 @@ import Tooltip from "./Tooltip";
 import { ArrowUpTrayIcon, XMarkIcon } from "@heroicons/react/20/solid";
 import CustomCommandParameters from "./CustomCommandParameters";
 import CustomCommandPermissions from "./CustomCommandPermissions";
+import { commandUserSources } from "./actionUserSources";
 import type { CustomCommandParameterWire } from "../api/wire";
 
 export default function CustomCommandCreate({
@@ -134,7 +135,11 @@ export default function CustomCommandCreate({
           setParameters={setParameters}
           cmdId="new"
         />
-        <CommandActionSet cmdId="new" />
+        <CommandActionSet
+          cmdId="new"
+          userSources={commandUserSources(parameters || [])}
+          restricted={!!permissions}
+        />
       </div>
     </div>
   );

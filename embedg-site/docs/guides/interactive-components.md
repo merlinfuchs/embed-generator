@@ -94,3 +94,15 @@ If you have a [Custom Bot](./custom-bots) configured make sure it also has the n
 By default Embed Generator will send a text response to the user to indicate that a role has been addeed or removed. If you don't want to have custom response instead unselect the "Default Response" options.
 
 ![Actions Assign Roles](./actions-assign-roles.webp)
+
+#### Give a Role to Someone Else
+
+A role action can also act on another member. Pick who under **Member** in the action:
+
+- In a User Select or User & Role Select, pick **Who was picked** to change the role for the members picked in it. Roles picked in a User & Role Select are skipped.
+- In a [custom command](./custom-commands), pick one of its User arguments to change the role for the member given there.
+- In a [form](./forms), pick one of its User Select or User & Role Select fields. If the field isn't required and was left empty, the action is skipped.
+
+One action can change the role for up to 10 members at a time. The default response then says who got or lost the role.
+
+Anyone who can use the component, command, or form can then change that role for other members. Add a **Check Permissions** action above it to limit who can, or pick [who can use](./custom-commands#who-can-use-a-command) a custom command.

@@ -21,6 +21,7 @@ import CommandActionSet from "./CommandActionSet";
 import CustomCommandParameters from "./CustomCommandParameters";
 import CustomCommandPermissions from "./CustomCommandPermissions";
 import { permissionNames } from "./PermissionsSelect";
+import { commandUserSources } from "./actionUserSources";
 import { useCommandActionsStore } from "../state/actions";
 import { messageActionSetSchema } from "../discord/importSchema";
 import ConfirmModal from "./ConfirmModal";
@@ -204,7 +205,11 @@ export default function CustomCommand({ cmd }: { cmd: CustomCommandWire }) {
                 setParameters={setParameters}
                 cmdId={cmd.id}
               />
-              <CommandActionSet cmdId={cmd.id} />
+              <CommandActionSet
+                cmdId={cmd.id}
+                userSources={commandUserSources(parameters || [])}
+                restricted={!!permissions}
+              />
             </div>
           </div>
         ) : (

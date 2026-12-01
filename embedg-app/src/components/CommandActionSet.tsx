@@ -1,6 +1,7 @@
 import { SparklesIcon } from "@heroicons/react/24/solid";
 import { useShallow } from "zustand/react/shallow";
 import CommandAction from "./CommandAction";
+import type { ActionUserSource } from "./Action";
 import Collapsable from "./Collapsable";
 import { getUniqueId } from "../util";
 import { AutoAnimate } from "../util/autoAnimate";
@@ -16,6 +17,10 @@ interface Props {
   inForm?: boolean;
   /** The answers of the form as a message, offered as an action that posts them to a channel. */
   answersText?: string;
+  /** Who else the role actions can act on, like the members in the command's options. */
+  userSources?: ActionUserSource[];
+  /** Only members with certain permissions can run the actions, like a command's Who can use it. */
+  restricted?: boolean;
 }
 
 export default function ActionSet({
@@ -23,6 +28,8 @@ export default function ActionSet({
   store,
   inForm,
   answersText,
+  userSources,
+  restricted,
 }: Props) {
   const useStore = store ?? useCommandActionsStore;
   const features = usePremiumGuildFeatures();
@@ -78,6 +85,8 @@ export default function ActionSet({
             key={id}
             store={useStore}
             inForm={inForm}
+            userSources={userSources}
+            restricted={restricted}
           />
         ))}
       </AutoAnimate>

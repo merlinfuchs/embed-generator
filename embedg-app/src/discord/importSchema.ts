@@ -13,6 +13,7 @@
 import { z } from "zod";
 import { getUniqueId } from "../util";
 import {
+  actionUserRefSchema,
   COMPONENTS_V2_FLAG,
   entitySelectTypeSchema,
   POLL_DEFAULT_DURATION,
@@ -638,6 +639,7 @@ export const messageActionSchema = z
         (d) => d ?? undefined,
         z.boolean().default(false),
       ),
+      user: z.preprocess((d) => d ?? undefined, actionUserRefSchema.optional()),
     }),
   )
   .or(

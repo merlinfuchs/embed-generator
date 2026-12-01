@@ -331,6 +331,9 @@ type Action struct {
 	// Message is what the saved message types respond with when the action carries the message
 	// itself instead of naming a saved message in TargetID.
 	Message *MessageWithActions `json:"message,omitempty"`
+	// User is the member the role actions act on. Without it they act on whoever used the
+	// component, command or form.
+	User *UserRef `json:"user,omitempty"`
 }
 
 type ActionSet struct {

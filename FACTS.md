@@ -28,6 +28,7 @@ Features (feature | what it means for the user | free or paid):
 - Send to a channel through the bot (Channel mode) | pick a server and channel instead of pasting a webhook URL | free
 - Components V2 layouts: containers, sections, separators, media galleries | messages that look more like a page than an embed | free
 - Buttons and select menus with actions: add, remove, or toggle roles, reply, send a DM, edit the message, check a permission | role menus and self-service replies without another bot | free, more actions per component on paid plans
+- Role actions for other members: give, take, or toggle a role for the member in a custom command's User argument, a form's User Select field, or the members picked in a User Select, up to 10 at a time | a /give-role command for moderators | free
 - User, role, and channel selects: select menus where members pick users, roles, or channels from the server, and the actions can mention what they picked | "pick a member to shout out" without writing an option per member | free
 - Send a message to another channel from a button, select menu, or command | reports go to a staff channel | paid
 - Build the reply message inside the action instead of picking a saved message | one less saved message per reply | paid

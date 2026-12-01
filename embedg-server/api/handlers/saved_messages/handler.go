@@ -396,7 +396,8 @@ func checkActionMessages(features model.PlanFeatures, data json.RawMessage) erro
 	}
 
 	var msg struct {
-		Actions map[string]actions.ActionSet `json:"actions"`
+		Actions    map[string]actions.ActionSet `json:"actions"`
+		Components json.RawMessage              `json:"components"`
 	}
 	// Saved messages have always been stored as they come. One whose actions don't decode can't
 	// run them either, sent or as a response, so there's nothing to check.
@@ -412,7 +413,12 @@ func checkActionMessages(features model.PlanFeatures, data json.RawMessage) erro
 			return err
 		}
 	}
-	return nil
+
+	// Components that don't decode can't be sent, so their actions are checked as if no select
+	// had them.
+	var components []actions.ComponentWithActions
+	_ = json.Unmarshal(msg.Components, &components)
+	return handlers.CheckMessageUserTargets(msg.Actions, components)
 }
 
 func savedMessageModelToWire(model *model.SavedMessage) wire.SavedMessageWire {

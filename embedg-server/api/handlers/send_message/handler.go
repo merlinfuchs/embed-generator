@@ -324,7 +324,7 @@ func checkMessageLimits(data *actions.MessageWithActions, features model.PlanFea
 		}
 	}
 
-	return nil
+	return handlers.CheckMessageUserTargets(data.Actions, data.Components)
 }
 
 // invalidMessage turns a message that doesn't decode into a 400 that says why.

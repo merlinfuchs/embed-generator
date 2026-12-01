@@ -785,6 +785,18 @@ const channelActionFields = {
   disable_default_response: z.boolean().default(false),
 };
 
+/**
+ * The member a role action acts on. Without one it's whoever used the component,
+ * command or form.
+ */
+export const actionUserRefSchema = z.object({
+  source: z.enum(["invoker", "option", "form_field", "selected"]),
+  /** The name of the command option or the key of the form field. */
+  name: z.string().optional(),
+});
+
+export type ActionUserRef = z.infer<typeof actionUserRefSchema>;
+
 export const messageActionSchema = z
   .object({
     type: z.literal(1).or(z.literal(6)).or(z.literal(8)), // text response
@@ -819,6 +831,7 @@ export const messageActionSchema = z
       public: z.boolean().default(false),
       allow_role_mentions: z.boolean().default(false),
       disable_default_response: z.boolean().default(false),
+      user: actionUserRefSchema.optional(),
     }),
   )
   .or(

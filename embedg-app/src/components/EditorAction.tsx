@@ -1,14 +1,20 @@
+import { hasCheckBefore } from "../state/actionSetSlice";
 import { useDocumentStoreApi, useDocument } from "../state/document";
 import { useSendSettingsStore } from "../state/sendSettings";
 import { usePremiumGuildFeatures } from "../util/premium";
-import Action from "./Action";
+import Action, { type ActionUserSource } from "./Action";
 
 interface Props {
   setId: string;
   actionIndex: number;
+  userSources?: ActionUserSource[];
 }
 
-export default function EditorAction({ setId, actionIndex }: Props) {
+export default function EditorAction({
+  setId,
+  actionIndex,
+  userSources,
+}: Props) {
   const features = usePremiumGuildFeatures();
   const maxActions = features?.max_actions_per_component || 0;
   const selectedGuildId = useSendSettingsStore((state) => state.guildId);
@@ -21,11 +27,16 @@ export default function EditorAction({ setId, actionIndex }: Props) {
     (state) => state.actions[setId]?.actions?.length || 0,
   );
 
+  const checkedBefore = useDocument((state) =>
+    hasCheckBefore(state.actions[setId], actionIndex),
+  );
+
   const {
     moveActionUp,
     moveActionDown,
     duplicateAction,
     deleteAction,
+    addCheckBefore,
     setActionType,
     setActionText,
     setActionTargetId,
@@ -36,6 +47,7 @@ export default function EditorAction({ setId, actionIndex }: Props) {
     setActionDisableDefaultResponse,
     setActionRoleIds,
     setActionPermissions,
+    setActionUser,
   } = useDocumentStoreApi().getState();
 
   return (
@@ -47,10 +59,13 @@ export default function EditorAction({ setId, actionIndex }: Props) {
       action={action}
       collapsableId={`actions.${setId}.actions.${action.id}`}
       valiationPathPrefix={`actions.${setId}.actions.${actionIndex}`}
+      userSources={userSources}
+      checkedBefore={checkedBefore}
       moveUp={() => moveActionUp(setId, actionIndex)}
       moveDown={() => moveActionDown(setId, actionIndex)}
       duplicate={() => duplicateAction(setId, actionIndex)}
       remove={() => deleteAction(setId, actionIndex)}
+      addCheckBefore={() => addCheckBefore(setId, actionIndex)}
       setText={(text) => setActionText(setId, actionIndex, text)}
       setType={(type) => setActionType(setId, actionIndex, type)}
       setTargetId={(id) => setActionTargetId(setId, actionIndex, id)}
@@ -67,6 +82,7 @@ export default function EditorAction({ setId, actionIndex }: Props) {
       setPermissions={(perms) =>
         setActionPermissions(setId, actionIndex, perms)
       }
+      setUser={(user) => setActionUser(setId, actionIndex, user)}
     />
   );
 }

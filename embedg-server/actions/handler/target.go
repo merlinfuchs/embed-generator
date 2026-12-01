@@ -1,0 +1,218 @@
+package handler
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/disgoorg/disgo/discord"
+	"github.com/disgoorg/disgo/rest"
+	"github.com/disgoorg/snowflake/v2"
+	"github.com/merlinfuchs/embed-generator/embedg-server/actions"
+)
+
+// actionTarget is a member a role action acts on.
+type actionTarget struct {
+	id    snowflake.ID
+	roles []snowflake.ID
+}
+
+// inputUsers are the members an interaction names besides whoever used it. Discord sends them
+// along with their roles, so no request is needed to look them up.
+type inputUsers struct {
+	members map[snowflake.ID]discord.ResolvedMember
+	// options are the members given in the user and mentionable options of a command, nil for
+	// anything else.
+	options map[string]snowflake.ID
+	// fields are the members picked in the user and mentionable fields of a form, nil for anything
+	// else.
+	fields map[string][]snowflake.ID
+	// selected are the members picked in a user or mentionable select.
+	selected []snowflake.ID
+	isSelect bool
+}
+
+func commandInputUsers(data discord.SlashCommandInteractionData) inputUsers {
+	in := inputUsers{members: data.Resolved.Members, options: make(map[string]snowflake.ID)}
+	for name, option := range data.Options {
+		switch option.Type {
+		case discord.ApplicationCommandOptionTypeUser, discord.ApplicationCommandOptionTypeMentionable:
+			if ids := memberIDs([]snowflake.ID{option.Snowflake()}, data.Resolved.Roles); len(ids) != 0 {
+				in.options[name] = ids[0]
+			}
+		}
+	}
+	return in
+}
+
+func formInputUsers(fields []actions.FormField, data discord.ModalSubmitInteractionData) inputUsers {
+	in := inputUsers{members: data.Resolved.Members, fields: make(map[string][]snowflake.ID)}
+	for _, field := range fields {
+		if field.Type != actions.FormFieldTypeUser && field.Type != actions.FormFieldTypeMentionable {
+			continue
+		}
+		in.fields[field.Key] = memberIDs(modalSelectIDs(data, field), data.Resolved.Roles)
+	}
+	return in
+}
+
+func selectInputUsers(data discord.ComponentInteractionData) inputUsers {
+	switch d := data.(type) {
+	case discord.UserSelectMenuInteractionData:
+		return inputUsers{members: d.Resolved.Members, selected: d.Values, isSelect: true}
+	case discord.MentionableSelectMenuInteractionData:
+		return inputUsers{members: d.Resolved.Members, selected: memberIDs(d.Values, d.Resolved.Roles), isSelect: true}
+	}
+	return inputUsers{}
+}
+
+// memberIDs is the IDs without the roles among them, which mentionable options, fields and selects
+// can pick too.
+func memberIDs(ids []snowflake.ID, roles map[snowflake.ID]discord.Role) []snowflake.ID {
+	res := []snowflake.ID{}
+	for _, id := range ids {
+		if _, isRole := roles[id]; !isRole {
+			res = append(res, id)
+		}
+	}
+	return res
+}
+
+// targets is the members the action acts on. It's empty when a form field that isn't required was
+// left empty, which skips the action.
+func (in inputUsers) targets(interaction discord.Interaction, ref *actions.UserRef) ([]actionTarget, error) {
+	if ref.IsInvoker() {
+		member := interaction.Member()
+		if member == nil {
+			return nil, userErr("Roles can only be assigned in a server.")
+		}
+		return []actionTarget{{id: member.User.ID, roles: member.RoleIDs}}, nil
+	}
+
+	var ids []snowflake.ID
+	switch ref.Source {
+	case actions.UserSourceOption:
+		if in.options == nil {
+			return nil, userErr("This action gives the role to a command option, so only a command can run it.")
+		}
+		id, ok := in.options[ref.Name]
+		if !ok {
+			return nil, userErr("The option %s has to name a member of this server.", ref.Name)
+		}
+		ids = []snowflake.ID{id}
+	case actions.UserSourceFormField:
+		if in.fields == nil {
+			return nil, userErr("This action gives the role to a form field, so only a form can run it.")
+		}
+		picked, ok := in.fields[ref.Name]
+		if !ok {
+			return nil, userErr("The form doesn't have the field %s anymore.", ref.Name)
+		}
+		ids = picked
+	case actions.UserSourceSelected:
+		if !in.isSelect {
+			return nil, userErr("This action gives the role to who was picked, so only a user select menu can run it.")
+		}
+		ids = in.selected
+	default:
+		return nil, userErr("This action has an unknown member to act on.")
+	}
+
+	if len(ids) > actions.MaxActionTargets {
+		return nil, userErr("Roles can be given to up to %d members at a time.", actions.MaxActionTargets)
+	}
+
+	targets := make([]actionTarget, 0, len(ids))
+	for _, id := range ids {
+		member, ok := in.members[id]
+		if !ok {
+			return nil, userErr("<@%s> isn't a member of this server.", id)
+		}
+		targets = append(targets, actionTarget{id: id, roles: member.RoleIDs})
+	}
+	return targets, nil
+}
+
+// runRoleAction toggles, adds or removes the action's role for the members it acts on.
+func runRoleAction(
+	restClient rest.Rest,
+	i Interaction,
+	action actions.Action,
+	derivedPerms *actions.ActionDerivedPermissions,
+	users inputUsers,
+) error {
+	interaction := i.Interaction()
+
+	verb := "toggle"
+	switch action.Type {
+	case actions.ActionTypeAddRole:
+		verb = "assign"
+	case actions.ActionTypeRemoveRole:
+		verb = "remove"
+	}
+
+	targets, err := users.targets(interaction, action.User)
+	if err != nil {
+		return err
+	}
+	roleID, err := actionRole(action, derivedPerms, verb)
+	if err != nil {
+		return err
+	}
+	if len(targets) == 0 {
+		return nil
+	}
+
+	guildID := *interaction.GuildID()
+	var added, removed []snowflake.ID
+	for _, target := range targets {
+		remove := action.Type == actions.ActionTypeRemoveRole ||
+			(action.Type == actions.ActionTypeToggleRole && slices.Contains(target.roles, roleID))
+		if remove {
+			if err := restClient.RemoveMemberRole(guildID, target.id, roleID); err != nil {
+				return roleErr(err, roleID)
+			}
+			removed = append(removed, target.id)
+		} else {
+			if err := restClient.AddMemberRole(guildID, target.id, roleID); err != nil {
+				return roleErr(err, roleID)
+			}
+			added = append(added, target.id)
+		}
+	}
+
+	if !action.DisableDefaultResponse {
+		i.Respond(discord.MessageCreate{
+			Content: roleResponse(roleID, added, removed, action.TargetsOthers()),
+			Flags:   discord.MessageFlagEphemeral,
+		})
+	}
+	return nil
+}
+
+// roleResponse is the default response of a role action. One that acts on others says who.
+func roleResponse(roleID snowflake.ID, added, removed []snowflake.ID, others bool) string {
+	if !others {
+		if len(added) != 0 {
+			return fmt.Sprintf("Added role <@&%s>", roleID)
+		}
+		return fmt.Sprintf("Removed role <@&%s>", roleID)
+	}
+
+	var parts []string
+	if len(added) != 0 {
+		parts = append(parts, fmt.Sprintf("Added <@&%s> to %s.", roleID, userMentions(added)))
+	}
+	if len(removed) != 0 {
+		parts = append(parts, fmt.Sprintf("Removed <@&%s> from %s.", roleID, userMentions(removed)))
+	}
+	return strings.Join(parts, " ")
+}
+
+func userMentions(ids []snowflake.ID) string {
+	mentions := make([]string, len(ids))
+	for i, id := range ids {
+		mentions[i] = discord.UserMention(id)
+	}
+	return strings.Join(mentions, ", ")
+}

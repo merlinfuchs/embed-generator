@@ -1,4 +1,5 @@
 import type {
+  ActionUserRef,
   MessageAction,
   MessageActionSet,
   ResponseMessage,
@@ -18,6 +19,8 @@ export interface ActionSetActions {
   moveActionUp: (id: string, i: number) => void;
   moveActionDown: (id: string, i: number) => void;
   duplicateAction: (id: string, i: number) => void;
+  /** Puts an empty Check Permissions action in front of the action at index i. */
+  addCheckBefore: (id: string, i: number) => void;
   setActionType: (id: string, i: number, type: number) => void;
   setActionText: (id: string, i: number, text: string) => void;
   setActionTargetId: (id: string, i: number, target: string) => void;
@@ -32,6 +35,21 @@ export interface ActionSetActions {
   ) => void;
   setActionPermissions: (id: string, i: number, val: string) => void;
   setActionRoleIds: (id: string, i: number, val: string[]) => void;
+  /** Sets the member a role action acts on, undefined for whoever used it. */
+  setActionUser: (
+    id: string,
+    i: number,
+    val: ActionUserRef | undefined,
+  ) => void;
+}
+
+/** Whether a Check Permissions action runs before the action at index i. */
+export function hasCheckBefore(set: MessageActionSet | undefined, i: number) {
+  return !!set?.actions.slice(0, i).some((a) => a.type === 10);
+}
+
+export function isRoleAction(type: number) {
+  return type === 2 || type === 3 || type === 4;
 }
 
 /** The fields that come with an action type, beyond `type` and `id`. */
@@ -154,13 +172,28 @@ export function createActionSetSlice<T extends ActionSetState>(
         actionSet.actions.splice(i + 1, 0, { ...action, id: getUniqueId() });
       }),
 
+    addCheckBefore: (id, i) =>
+      withSet(id, (actionSet) => {
+        actionSet.actions.splice(i, 0, {
+          type: 10,
+          id: getUniqueId(),
+          ...defaultsForType(10),
+        } as MessageAction);
+      }),
+
     setActionType: (id, i, type) =>
       withAction(id, i, (action, actionSet) => {
-        actionSet.actions[i] = {
+        const next = {
           type,
           id: action.id,
           ...defaultsForType(type),
         } as MessageAction;
+        // Switching between toggle, add and remove keeps who the role is for.
+        // Only role actions have a member.
+        if (isRoleAction(type) && "user" in action && action.user) {
+          Object.assign(next, { user: action.user });
+        }
+        actionSet.actions[i] = next;
       }),
 
     // The schema is a union of action shapes, so each field is set where the
@@ -224,6 +257,16 @@ export function createActionSetSlice<T extends ActionSetState>(
     setActionRoleIds: (id, i, val) =>
       withAction(id, i, (action) => {
         if (action.type === 10) action.role_ids = val;
+      }),
+
+    setActionUser: (id, i, val) =>
+      withAction(id, i, (action) => {
+        if (action.type !== 2 && action.type !== 3 && action.type !== 4) return;
+        if (val) {
+          action.user = val;
+        } else {
+          delete action.user;
+        }
       }),
   };
 }

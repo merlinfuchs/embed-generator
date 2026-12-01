@@ -3,6 +3,7 @@ import {
   ChevronDownIcon,
   ChevronUpIcon,
   DocumentDuplicateIcon,
+  ExclamationTriangleIcon,
   PencilSquareIcon,
   TrashIcon,
 } from "@heroicons/react/20/solid";
@@ -11,7 +12,11 @@ import { RoleSelect } from "./RoleSelect";
 import FormSelect from "./FormSelect";
 import SavedMessageSelect from "./SavedMessageSelect";
 import { Suspense, useMemo, useState } from "react";
-import type { MessageAction, ResponseMessage } from "../discord/schema";
+import type {
+  ActionUserRef,
+  MessageAction,
+  ResponseMessage,
+} from "../discord/schema";
 import { actionName } from "../discord/actionNames";
 import CheckBox from "./CheckBox";
 import { RolesSelect } from "./RolesSelect";
@@ -22,6 +27,7 @@ import { useGuildChannelsQuery, useSavedMessagesQuery } from "../api/queries";
 import PremiumSuggest from "./PremiumSuggest";
 import ValidationErrorIndicator from "./ValidationErrorIndicator";
 import { lazyView } from "../util/lazyView";
+import { isRoleAction } from "../state/actionSetSlice";
 
 const ResponseMessageModal = lazyView(() => import("./ResponseMessageModal"));
 
@@ -36,11 +42,19 @@ interface Props {
   valiationPathPrefix?: string;
   /** The action belongs to a form that was submitted, which can't open a form or edit a message. */
   inForm?: boolean;
+  /**
+   * Who else the role actions can act on besides whoever used them, like the
+   * members in a command's options. Without any, the member picker is hidden.
+   */
+  userSources?: ActionUserSource[];
+  /** Whether a Check Permissions action runs before this one. */
+  checkedBefore?: boolean;
 
   moveUp: () => void;
   moveDown: () => void;
   duplicate: () => void;
   remove: () => void;
+  addCheckBefore: () => void;
   setType(type: number): void;
   setText(text: string): void;
   setTargetId(targetId: string): void;
@@ -51,6 +65,18 @@ interface Props {
   setDisableDefaultResponse(p: boolean): void;
   setRoleIds(roleIds: string[]): void;
   setPermissions(permissions: string): void;
+  setUser(user: ActionUserRef | undefined): void;
+}
+
+/** Something a role action can take the member it acts on from. */
+export interface ActionUserSource {
+  ref: ActionUserRef;
+  label: string;
+}
+
+function userRefKey(ref: ActionUserRef | undefined) {
+  if (!ref || ref.source === "invoker") return "invoker";
+  return ref.name ? `${ref.source}:${ref.name}` : ref.source;
 }
 
 const actionDescriptions = {
@@ -68,6 +94,13 @@ const actionDescriptions = {
   12: "Send a saved message to another channel.",
   13: "Open a form for the user to fill in. This has to be the last action, and no action before it can reply. The form's own actions run when it's submitted.",
   14: "Send the answers to another tool, like Zapier, n8n or your own server. Paste the webhook URL that the tool gives you.",
+} as const;
+
+/** The descriptions of the role actions that act on the member picked for them. */
+const otherMemberDescriptions = {
+  2: "Toggle a role for the member picked above.",
+  3: "Add a role to the member picked above.",
+  4: "Remove a role from the member picked above.",
 } as const;
 
 const messageActionDescriptions = {
@@ -93,10 +126,13 @@ export default function Action({
   collapsableId,
   valiationPathPrefix,
   inForm,
+  userSources,
+  checkedBefore,
   moveUp,
   moveDown,
   duplicate,
   remove,
+  addCheckBefore,
   setType,
   setText,
   setTargetId,
@@ -107,7 +143,15 @@ export default function Action({
   setDisableDefaultResponse,
   setRoleIds,
   setPermissions,
+  setUser,
 }: Props) {
+  const roleAction = isRoleAction(action.type);
+  const userRef = "user" in action ? action.user : undefined;
+  const targetsOthers = !!userRef && userRef.source !== "invoker";
+  const userRefAvailable =
+    !userRef ||
+    !!userSources?.some((s) => userRefKey(s.ref) === userRefKey(userRef));
+
   // Until the features load the server is the one to enforce this.
   const features = usePremiumGuildFeatures(guildId);
   // Sending to other channels and responding with a message of its own.
@@ -328,6 +372,43 @@ export default function Action({
                   </select>
                 </div>
               )}
+              {/* A member whose option or field was removed still needs the picker to change it. */}
+              {roleAction && (!!userSources?.length || targetsOthers) && (
+                <div className="flex-none">
+                  <div className="mb-1.5 flex">
+                    <div className="uppercase text-mist-300 text-sm font-medium">
+                      Member
+                    </div>
+                  </div>
+                  <select
+                    aria-label="Member"
+                    className="bg-ink-900 rounded-lg p-2 w-full font-light cursor-pointer text-white"
+                    value={userRefKey(userRef)}
+                    onChange={(v) => {
+                      const source = userSources?.find(
+                        (s) => userRefKey(s.ref) === v.target.value,
+                      );
+                      setUser(
+                        source && source.ref.source !== "invoker"
+                          ? source.ref
+                          : undefined,
+                      );
+                    }}
+                  >
+                    <option value="invoker">Whoever uses it</option>
+                    {userSources?.map((s) => (
+                      <option key={userRefKey(s.ref)} value={userRefKey(s.ref)}>
+                        {s.label}
+                      </option>
+                    ))}
+                    {userRef && !userRefAvailable && (
+                      <option value={userRefKey(userRef)}>
+                        {userRef.name ?? "Picked members"} (removed)
+                      </option>
+                    )}
+                  </select>
+                </div>
+              )}
             </div>
             <div className="contents">
               {(action.type === 1 || action.type === 5) && (
@@ -517,8 +598,31 @@ export default function Action({
           <div className="text-mist-500 text-sm whitespace-normal">
             {"message" in action
               ? messageActionDescriptions[action.type]
-              : actionDescriptions[action.type]}
+              : targetsOthers
+                ? otherMemberDescriptions[
+                    action.type as keyof typeof otherMemberDescriptions
+                  ]
+                : actionDescriptions[action.type]}
           </div>
+          {targetsOthers && !checkedBefore && (
+            <div className="flex items-start gap-2 text-amber-300 text-sm whitespace-normal">
+              <ExclamationTriangleIcon className="h-5 w-5 flex-none" />
+              <div>
+                Anyone who can use this can change the role for other members.{" "}
+                {actionCount < maxActions ? (
+                  <button
+                    type="button"
+                    className="text-left underline hover:text-amber-200 cursor-pointer"
+                    onClick={addCheckBefore}
+                  >
+                    Add a Check Permissions action above to limit who can.
+                  </button>
+                ) : (
+                  "Add a Check Permissions action above this one to limit who can."
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </Collapsable>
     </div>
