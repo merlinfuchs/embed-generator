@@ -17,7 +17,9 @@ export default function MessagePreviewEmbed({
   const thumbnail = usePreviewUrl(embed.thumbnail?.url);
   const footerIcon = usePreviewUrl(embed.footer?.icon_url);
   let inlineFieldIndex = 0;
-  const hexColor = embed.color ? colorIntToHex(embed.color) : "#1f2225";
+  const hexColor = embed.color
+    ? colorIntToHex(embed.color)
+    : "var(--dm-embed-bar)";
   const providerUrl = safeHref(embed.provider?.url);
   const authorUrl = safeHref(embed.author?.url);
   const titleUrl = safeHref(embed.url);

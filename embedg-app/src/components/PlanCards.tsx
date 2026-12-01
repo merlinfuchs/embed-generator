@@ -188,7 +188,7 @@ function PlanCard({
 
   return (
     <div
-      className={`relative flex flex-col overflow-hidden rounded-2xl border p-6 bg-[linear-gradient(135deg,#2B2D31_0%,#2F2E2C_65%,#3A3222_100%)] select-none ${
+      className={`relative flex flex-col overflow-hidden rounded-2xl border p-6 bg-premium select-none ${
         current ? "border-amber-400/40" : "border-amber-400/10"
       }`}
     >
