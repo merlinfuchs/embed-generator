@@ -36,7 +36,7 @@ const recordTimeout = 5 * time.Second
 // How many due messages are sent at the same time. Messages that all come due at once, like every
 // cron set for the top of the hour, shouldn't wait for each other, but sending them all at once
 // would just pile up on the database and Discord's rate limits.
-const sendWorkers = 16
+const maxConcurrentSends = 16
 
 type ScheduledMessageManager struct {
 	scheduledMessageStore store.ScheduledMessageStore
@@ -93,23 +93,21 @@ func (m *ScheduledMessageManager) Run(ctx context.Context) {
 	}
 }
 
-// processDueScheduledMessages sends the messages that are due on our shards with a bounded number
-// of workers and returns once all of them are done. The next tick only starts after that, otherwise
-// a message that is still sending would be due again and sent twice.
+// processDueScheduledMessages sends the messages that are due on our shards and returns once all
+// of them are done. The next tick only starts after that, otherwise a message that is still
+// sending would be due again and sent twice.
 func (m *ScheduledMessageManager) processDueScheduledMessages(ctx context.Context) {
 	scheduledMessages, err := m.scheduledMessageStore.GetDueScheduledMessages(ctx, time.Now().UTC())
 	if err != nil {
-		if ctx.Err() == nil {
-			slog.Error(
-				"Failed to retrieve scheduled messages",
-				slog.Any("error", err),
-			)
-		}
+		slog.Error(
+			"Failed to retrieve scheduled messages",
+			slog.Any("error", err),
+		)
 		return
 	}
 
 	var g errgroup.Group
-	g.SetLimit(sendWorkers)
+	g.SetLimit(maxConcurrentSends)
 	for _, scheduledMessage := range scheduledMessages {
 		// Shutting down only stops new sends. Canceling one Discord already got would
 		// leave it due, and it would go out again after the restart.
