@@ -7,6 +7,8 @@ import (
 	"log/slog"
 	"net/url"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/merlinfuchs/embed-generator/embedg-server/access"
@@ -29,6 +31,66 @@ type ImagesHandler struct {
 	fileStore  store.FileStore
 	am         *access.AccessManager
 	planStore  store.PlanStore
+
+	downloadFailures failureLog
+}
+
+// downloadRetryAfter is how long a client is asked to wait after a download failed, in seconds.
+const downloadRetryAfter = "30"
+
+// failureLog logs downloads that failed because the object storage is unavailable at most once
+// per interval with how many there were, so an outage doesn't log every request. The first
+// failure logs right away, and the ones after it are counted and logged when the interval ends.
+type failureLog struct {
+	mu       sync.Mutex
+	count    int
+	lastErr  error
+	waiting  bool
+	interval time.Duration
+	// log is slog by default, tests replace it.
+	log func(failures int, err error)
+}
+
+func (l *failureLog) record(err error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	if l.waiting {
+		l.count++
+		l.lastErr = err
+		return
+	}
+	l.write(1, err)
+	l.waiting = true
+	time.AfterFunc(l.every(), l.flush)
+}
+
+func (l *failureLog) flush() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	if l.count == 0 {
+		l.waiting = false
+		return
+	}
+	l.write(l.count, l.lastErr)
+	l.count = 0
+	time.AfterFunc(l.every(), l.flush)
+}
+
+func (l *failureLog) every() time.Duration {
+	if l.interval == 0 {
+		return time.Minute
+	}
+	return l.interval
+}
+
+func (l *failureLog) write(failures int, err error) {
+	if l.log != nil {
+		l.log(failures, err)
+		return
+	}
+	slog.Warn("Failed to download images from the object storage", slog.Int("failures", failures), slog.Any("error", err))
 }
 
 func New(config ImagesHandlerConfig, imageStore store.ImageStore, fileStore store.FileStore, am *access.AccessManager, planStore store.PlanStore) *ImagesHandler {
@@ -163,6 +225,11 @@ func (h *ImagesHandler) HandleDownloadImage(c *fiber.Ctx) error {
 	}
 
 	file, err := h.fileStore.DownloadFile(c.UserContext(), c.Params("imageKey"))
+	if errors.Is(err, store.ErrUnavailable) {
+		h.downloadFailures.record(err)
+		c.Set("Retry-After", downloadRetryAfter)
+		return handlers.ServiceUnavailable("image_unavailable", "The image can't be loaded right now. Try again in a minute.")
+	}
 	if err != nil {
 		return fmt.Errorf("could not download image: %w", err)
 	}

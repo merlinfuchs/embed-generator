@@ -69,6 +69,10 @@ port = 8080
 
 [cdn]
 public_url = "http://localhost:8080/cdn"
+# Keeps a copy of served images on disk, so they still load while the object storage is down.
+# Empty turns it off. Images are deleted least recently used first once the cache passes cache_max_size_mb
+# cache_dir = "/var/cache/embedg/images"
+# cache_max_size_mb = 5000
 
 # These links are used in help commands and for redirects
 [links]

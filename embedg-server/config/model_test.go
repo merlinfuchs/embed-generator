@@ -1,6 +1,7 @@
 package config
 
 import (
+	"github.com/go-playground/validator/v10"
 	"testing"
 
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
@@ -107,6 +108,27 @@ func TestValidatePaddle(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			if err := tt.config.validate(); (err != nil) != tt.wantErr {
 				t.Errorf("validate() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestValidateCDNCache(t *testing.T) {
+	validate := validator.New(validator.WithRequiredStructEnabled())
+	tests := []struct {
+		name    string
+		cdn     CDNConfig
+		wantErr bool
+	}{
+		{"off", CDNConfig{PublicURL: "x"}, false},
+		{"on", CDNConfig{PublicURL: "x", CacheDir: "/var/cache/embedg/images", CacheMaxSizeMB: 5000}, false},
+		{"on without a size", CDNConfig{PublicURL: "x", CacheDir: "/var/cache/embedg/images"}, true},
+		{"negative size", CDNConfig{PublicURL: "x", CacheMaxSizeMB: -1}, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if err := validate.Struct(tt.cdn); (err != nil) != tt.wantErr {
+				t.Errorf("validate error = %v, wantErr %v", err, tt.wantErr)
 			}
 		})
 	}

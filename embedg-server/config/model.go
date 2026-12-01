@@ -53,6 +53,12 @@ type APIConfig struct {
 
 type CDNConfig struct {
 	PublicURL string `toml:"public_url" validate:"required"`
+	// CacheDir keeps a copy of the images the CDN serves on disk, so they still load while the
+	// object storage is down. Empty turns it off.
+	CacheDir string `toml:"cache_dir"`
+	// CacheMaxSizeMB is how large the cache gets before the least recently used images are
+	// deleted.
+	CacheMaxSizeMB int `toml:"cache_max_size_mb" validate:"required_with=CacheDir,min=0"`
 }
 
 type AppConfig struct {
