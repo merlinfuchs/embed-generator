@@ -61,7 +61,7 @@ const faq: Faq[] = [
   },
   {
     q: "What's a lifetime plan?",
-    a: "You pay once and the server keeps the plan. Premium Lifetime is $99.99 and Ultimate Lifetime is $199.99. You can't move it to another server later.",
+    a: "You pay once and the server keeps the plan. Premium Lifetime is $99.99 and Ultimate Lifetime is $199.99. To move it to another server later, email contact@message.style.",
   },
 ];
 

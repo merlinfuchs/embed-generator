@@ -143,7 +143,7 @@ function WebsiteCheckout({
       {lifetimeModal && (
         <ConfirmModal
           title={`Get lifetime ${planName} for this server?`}
-          subTitle={`You pay once and this server keeps ${planName}. You can't move it to another server later.`}
+          subTitle={`You pay once and this server keeps ${planName}. To move it to another server later, email contact@message.style.`}
           pending={pending}
           onClose={() => setLifetimeModal(false)}
           onConfirm={() => {
