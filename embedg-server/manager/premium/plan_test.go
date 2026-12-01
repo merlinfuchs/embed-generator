@@ -124,9 +124,7 @@ func TestPlanForPaddleEntitlements(t *testing.T) {
 		{"paddle purchase", []model.Entitlement{purchase("pri_ultimate")}, "Ultimate", 500},
 		{"same plan from both stores", []model.Entitlement{discord("premium"), subscription("pri_premium")}, "Premium", 100},
 		{"highest plan across stores", []model.Entitlement{discord("premium"), subscription("pri_ultimate")}, "Ultimate", 500},
-		// A Discord SKU on a Paddle row, or the other way around, matches nothing.
-		{"discord sku on a paddle row", []model.Entitlement{subscription("premium")}, "", 25},
-		{"paddle price on a discord row", []model.Entitlement{discord("pri_premium")}, "", 25},
+		{"unknown price", []model.Entitlement{subscription("pri_other")}, "", 25},
 	}
 
 	for _, tt := range tests {

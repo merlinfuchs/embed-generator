@@ -18,8 +18,7 @@ func newManageTest(stored model.Subscription) (*BillingManager, *fakeStore, *fak
 	ps := activeSub(stored.PriceID)
 	ps.UpdatedAt = t0.Add(time.Hour)
 	f := &fakePaddle{subscription: ps}
-	ultimate := model.Plan{ID: "ultimate_server", Name: "Ultimate", PaddlePriceID: "pri_ultimate"}
-	m := NewBillingManager(f, s, append(fakePlans{ultimate}, plans...), common.Shards{})
+	m := NewBillingManager(f, s, &fakePlans{plans: testPlans}, common.Shards{})
 	m.now = func() time.Time { return t0 }
 	return m, s, f
 }

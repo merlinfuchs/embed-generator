@@ -1,13 +1,11 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import { useState } from "react";
 import {
-  useSubscriptionCancelMutation,
+  useSubscriptionActionMutation,
   useSubscriptionPaymentMethodMutation,
-  useSubscriptionResumeMutation,
 } from "../api/mutations";
 import type { PremiumSubscriptionWire } from "../api/wire";
-import { useCheckout } from "../util/checkout";
+import { useCheckout, useWaitForWebhook } from "../util/checkout";
 import { PREMIUM_PLAN, ULTIMATE_PLAN, usePlan } from "../util/plans";
 import { useToasts } from "../util/toasts";
 import ChangePlanModal from "./ChangePlanModal";
@@ -27,10 +25,11 @@ function formatDate(date: string | null) {
 /** Shows when a subscription bought on the website renews or ends, and lets the buyer change it. */
 export default function SubscriptionManage({ subscription }: Props) {
   const { paddle, open } = useCheckout();
-  const queryClient = useQueryClient();
+  // The page shows the cancel once it's stored, there's nothing to tell the user if it's late.
+  const { wait } = useWaitForWebhook(false);
   const createToast = useToasts((s) => s.create);
-  const cancel = useSubscriptionCancelMutation();
-  const resume = useSubscriptionResumeMutation();
+  const cancel = useSubscriptionActionMutation("cancel");
+  const resume = useSubscriptionActionMutation("resume");
   const paymentMethod = useSubscriptionPaymentMethodMutation();
   const [cancelModal, setCancelModal] = useState(false);
   const [downgradeModal, setDowngradeModal] = useState(false);
@@ -73,14 +72,7 @@ export default function SubscriptionManage({ subscription }: Props) {
         });
         if (result.status !== "error") {
           // Paddle schedules the cancel itself and the webhook stores it a moment later.
-          if (result.status === "chose_to_cancel") {
-            for (const delay of [2000, 5000, 10000]) {
-              setTimeout(
-                () => queryClient.invalidateQueries({ queryKey: ["premium"] }),
-                delay,
-              );
-            }
-          }
+          if (result.status === "chose_to_cancel") wait();
           return;
         }
       } catch {
@@ -106,16 +98,19 @@ export default function SubscriptionManage({ subscription }: Props) {
             className={buttonClass}
             disabled={resume.isPending}
             onClick={() =>
-              resume.mutate(subscription.id, {
-                onSuccess: (res) => {
-                  if (!res.success) {
-                    showError(
-                      "Couldn't keep the subscription",
-                      res.error.message,
-                    );
-                  }
+              resume.mutate(
+                { subscriptionId: subscription.id },
+                {
+                  onSuccess: (res) => {
+                    if (!res.success) {
+                      showError(
+                        "Couldn't keep the subscription",
+                        res.error.message,
+                      );
+                    }
+                  },
                 },
-              })
+              )
             }
           >
             Keep my subscription
@@ -144,17 +139,20 @@ export default function SubscriptionManage({ subscription }: Props) {
           pending={cancel.isPending}
           onClose={() => setCancelModal(false)}
           onConfirm={() =>
-            cancel.mutate(subscription.id, {
-              onSuccess: (res) => {
-                setCancelModal(false);
-                if (!res.success) {
-                  showError(
-                    "Couldn't cancel the subscription",
-                    res.error.message,
-                  );
-                }
+            cancel.mutate(
+              { subscriptionId: subscription.id },
+              {
+                onSuccess: (res) => {
+                  setCancelModal(false);
+                  if (!res.success) {
+                    showError(
+                      "Couldn't cancel the subscription",
+                      res.error.message,
+                    );
+                  }
+                },
               },
-            })
+            )
           }
         />
       )}

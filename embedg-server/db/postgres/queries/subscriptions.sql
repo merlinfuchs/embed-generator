@@ -32,3 +32,18 @@ SELECT * FROM subscriptions WHERE id = $1;
 
 -- name: GetSubscriptionsForUser :many
 SELECT * FROM subscriptions WHERE user_id = $1 ORDER BY created_at DESC;
+
+-- name: GetOpenSubscriptionForGuild :one
+-- A subscription of the server that still bills, whoever bought it. Paused and canceled ones don't.
+SELECT * FROM subscriptions WHERE guild_id = $1 AND status IN ('active', 'trialing', 'past_due') ORDER BY created_at DESC LIMIT 1;
+
+-- name: GetLatestCustomerID :one
+-- The Paddle customer of the user's latest subscription or purchase.
+SELECT customer_id FROM (
+  SELECT customer_id, created_at FROM subscriptions WHERE subscriptions.user_id = $1
+  UNION ALL
+  SELECT customer_id, created_at FROM purchases WHERE purchases.user_id = $1
+) AS orders
+WHERE customer_id <> ''
+ORDER BY created_at DESC
+LIMIT 1;

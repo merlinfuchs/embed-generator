@@ -44,7 +44,8 @@ message.style {
 
 	handle /api/* {
 		rate_limit {
-			# Paddle sends webhooks in bursts from a few addresses and retries them anyway.
+			# Paddle sends webhooks in bursts from a few addresses and retries them anyway, so they
+			# count against neither zone.
 			zone api_write {
 				match {
 					not method GET
@@ -55,6 +56,9 @@ message.style {
 				window 5s
 			}
 			zone api_read {
+				match {
+					not path /api/paddle/webhook
+				}
 				key {client_ip}
 				events 20
 				window 5s

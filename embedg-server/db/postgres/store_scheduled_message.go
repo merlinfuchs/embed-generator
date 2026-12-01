@@ -185,6 +185,14 @@ func nullID(text pgtype.Text) common.NullID {
 	return common.NullID{Valid: true, ID: common.DefinitelyID(text.String)}
 }
 
+func nullIDText(id common.NullID) pgtype.Text {
+	return pgtype.Text{String: id.ID.String(), Valid: id.Valid}
+}
+
+func nullTimestamp(t null.Time) pgtype.Timestamp {
+	return pgtype.Timestamp{Time: t.Time, Valid: t.Valid}
+}
+
 func rowToScheduledMessage(row pgmodel.ScheduledMessage) *model.ScheduledMessage {
 
 	return &model.ScheduledMessage{

@@ -38,7 +38,6 @@ type Purchase struct {
 	GuildID    common.NullID
 	CustomerID string
 	PriceID    string
-	RefundedAt null.Time
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
 }

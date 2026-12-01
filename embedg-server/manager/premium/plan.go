@@ -50,13 +50,19 @@ func (m *PremiumManager) GetPaddlePrices(name string) (string, string) {
 		if plan.Name != name || plan.PaddlePriceID == "" {
 			continue
 		}
-		if plan.Consumable {
-			lifetime = plan.PaddlePriceID
-		} else {
+		if plan.Renews() {
 			monthly = plan.PaddlePriceID
+		} else {
+			lifetime = plan.PaddlePriceID
 		}
 	}
 	return monthly, lifetime
+}
+
+// PlanRank is where the named plan is among GetPaidPlans, from 0 for the cheapest, or -1. A name
+// listed again further down the config keeps the rank of its first listing.
+func (m *PremiumManager) PlanRank(name string) int {
+	return slices.IndexFunc(m.paidPlans, func(p model.Plan) bool { return p.Name == name })
 }
 
 // GetPaidPlans returns the named plans that can be bought, once per name, in the order of the
@@ -110,8 +116,7 @@ func (m *PremiumManager) planForEntitlements(entitlements []model.Entitlement) (
 
 		features.Merge(plan.Features)
 
-		// Ranked like GetPaidPlans, so a name listed again further down doesn't move it up.
-		if r := slices.IndexFunc(m.paidPlans, func(p model.Plan) bool { return p.Name == plan.Name }); r > rank {
+		if r := m.PlanRank(plan.Name); r > rank {
 			name, rank = plan.Name, r
 		}
 	}

@@ -65,6 +65,11 @@ func (m *BillingManager) syncSubscription(ctx context.Context, ps paddle.Subscri
 	existing, err := m.store.GetSubscription(ctx, ps.ID)
 	switch {
 	case err == nil:
+		// The stored state is already this new, which is what every reconcile sees for a
+		// subscription the webhooks kept up with.
+		if !occurredAt.After(existing.EventOccurredAt) {
+			return nil
+		}
 		userID, guildID = existing.UserID, existing.GuildID
 	case errors.Is(err, store.ErrNotFound):
 		owner, err := m.subscriptionOwner(ctx, ps.ID)
@@ -80,6 +85,28 @@ func (m *BillingManager) syncSubscription(ctx context.Context, ps paddle.Subscri
 			return nil
 		}
 		userID, guildID = owner.UserID, owner.GuildID.ID
+
+		// Two checkouts opened for the same server before either was paid both turn into
+		// subscriptions. The later one stops at the end of its first period instead of billing the
+		// server twice.
+		if ps.Status != paddle.SubscriptionStatusCanceled && ps.ScheduledChange == nil {
+			other, err := m.store.GetOpenSubscriptionForGuild(ctx, guildID)
+			switch {
+			case err == nil && other.ID != ps.ID:
+				slog.Warn(
+					"Second Paddle subscription for a server, canceling it at the end of its period",
+					slog.String("subscription_id", ps.ID),
+					slog.String("other_subscription_id", other.ID),
+				)
+				canceled, err := m.paddle.CancelSubscription(ctx, ps.ID)
+				if err != nil {
+					return fmt.Errorf("failed to cancel second subscription: %w", err)
+				}
+				ps, occurredAt = *canceled, canceled.UpdatedAt
+			case err != nil && !errors.Is(err, store.ErrNotFound):
+				return fmt.Errorf("failed to get open subscription of server: %w", err)
+			}
+		}
 	default:
 		return fmt.Errorf("failed to get subscription: %w", err)
 	}
@@ -116,12 +143,9 @@ func (m *BillingManager) syncSubscription(ctx context.Context, ps paddle.Subscri
 		EndsAt:    null.TimeFrom(subscriptionEndsAt(ps, occurredAt)),
 	}
 
-	applied, err := m.store.UpsertSubscription(ctx, sub, entitlement)
-	if err != nil {
+	// The store drops it too if a newer event was stored since the read above.
+	if _, err := m.store.UpsertSubscription(ctx, sub, entitlement); err != nil {
 		return fmt.Errorf("failed to store subscription: %w", err)
-	}
-	if !applied {
-		slog.Debug("Dropped an older Paddle subscription event", slog.String("subscription_id", ps.ID))
 	}
 	return nil
 }
@@ -249,7 +273,7 @@ func (m *BillingManager) syncPurchase(ctx context.Context, txn paddle.Transactio
 
 	// Lifetime plans belong to the server picked at checkout and count as activated there right
 	// away. Other purchases, like the removal of the embed link attribution, stay with the user.
-	if plan.Consumable {
+	if plan.ForGuild() {
 		if !o.GuildID.Valid {
 			slog.Warn("Paddle lifetime purchase has no server", slog.String("transaction_id", txn.ID))
 			return nil
@@ -259,7 +283,7 @@ func (m *BillingManager) syncPurchase(ctx context.Context, txn paddle.Transactio
 		entitlement.ConsumedGuildID = o.GuildID
 	}
 
-	if _, err := m.store.InsertPurchase(ctx, purchase, entitlement); err != nil {
+	if err := m.store.InsertPurchase(ctx, purchase, entitlement); err != nil {
 		return fmt.Errorf("failed to store purchase: %w", err)
 	}
 	return nil
@@ -278,7 +302,27 @@ func (m *BillingManager) handleAdjustment(ctx context.Context, adj paddle.Adjust
 		return nil
 	}
 
-	if err := m.store.RefundPurchase(ctx, adj.TransactionID, adj.CreatedAt); err != nil {
+	err := m.store.RefundPurchase(ctx, adj.TransactionID, adj.CreatedAt)
+	if errors.Is(err, store.ErrNotFound) {
+		// The refund came before the purchase, like when storing the purchase failed and Paddle
+		// retries it later. Storing it now keeps the retry from bringing back a refunded plan.
+		// Purchases that aren't the server's stay unknown and leave nothing to refund.
+		txn, getErr := m.paddle.GetTransaction(ctx, adj.TransactionID)
+		if getErr != nil {
+			return fmt.Errorf("failed to get refunded transaction: %w", getErr)
+		}
+		if txn.SubscriptionID != nil {
+			return nil
+		}
+		if syncErr := m.syncPurchase(ctx, *txn); syncErr != nil {
+			return syncErr
+		}
+		err = m.store.RefundPurchase(ctx, adj.TransactionID, adj.CreatedAt)
+		if errors.Is(err, store.ErrNotFound) {
+			return nil
+		}
+	}
+	if err != nil {
 		return fmt.Errorf("failed to refund purchase: %w", err)
 	}
 	return nil

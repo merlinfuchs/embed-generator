@@ -12,6 +12,7 @@ import Collapsable from "./Collapsable";
 import clsx from "clsx";
 import { PADDED } from "./editorCard";
 import { usePremiumUserFeatures } from "../util/premium";
+import { useUserQuery } from "../api/queries";
 import {
   useAttributionPriceId,
   useCheckout,
@@ -386,26 +387,17 @@ const upsellButtonClass =
 
 function AttributionUpsell({ children }: { children: ReactNode }) {
   const priceId = useAttributionPriceId();
-  const { available, buy, pending, waiting } = useCheckout();
-  const price = usePaddlePrices([priceId])[priceId];
-  const onWebsite = available && priceId !== "";
+  const { data: user } = useUserQuery();
+  // Buying on the website needs a login, the purchase belongs to the account. Discord's store
+  // doesn't.
+  const onWebsite = priceId !== "" && !!user?.success;
 
   return (
     <div className="rounded-lg border border-white/10 bg-ink-900/60 p-4 flex flex-col sm:flex-row sm:items-center gap-3">
       <div className="text-sm text-mist-300 flex-auto">{children}</div>
       <div className="flex-none flex flex-col items-start sm:items-end gap-1">
         {onWebsite ? (
-          <button
-            className={upsellButtonClass}
-            disabled={pending || waiting}
-            onClick={() => buy(priceId, null)}
-          >
-            {waiting
-              ? "Removing the line…"
-              : price
-                ? `Remove the line for ${price}`
-                : "Remove the line"}
-          </button>
+          <AttributionCheckoutButton priceId={priceId} />
         ) : (
           <a
             href="/premium/embed-links"
@@ -434,6 +426,26 @@ function AttributionUpsell({ children }: { children: ReactNode }) {
         </div>
       </div>
     </div>
+  );
+}
+
+/** Mounted only when the removal can be bought on the website, so Paddle loads only then. */
+function AttributionCheckoutButton({ priceId }: { priceId: string }) {
+  const { buy, pending, waiting } = useCheckout();
+  const price = usePaddlePrices([priceId])[priceId];
+
+  return (
+    <button
+      className={upsellButtonClass}
+      disabled={pending || waiting}
+      onClick={() => buy(priceId, null)}
+    >
+      {waiting
+        ? "Removing the line…"
+        : price
+          ? `Remove the line for ${price}`
+          : "Remove the line"}
+    </button>
   );
 }
 

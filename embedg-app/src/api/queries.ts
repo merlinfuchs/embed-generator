@@ -279,13 +279,16 @@ export function useCheckoutConfigQuery() {
   });
 }
 
-export function usePremiumSubscriptionsQuery() {
+export function usePremiumSubscriptionsQuery(enabled = true) {
   return useQuery<ListPremiumSubscriptionsResponseWire>({
     queryKey: ["premium", "subscriptions"],
     queryFn: () =>
       fetch(`/api/premium/subscriptions`).then((res) =>
         handleApiResponse(res.json()),
       ),
+    enabled,
+    // Changing a subscription refetches it, so it doesn't go stale on its own.
+    staleTime: 60 * 1000,
   });
 }
 

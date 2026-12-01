@@ -72,18 +72,15 @@ type Subscription struct {
 
 type Transaction struct {
 	ID             string      `json:"id"`
-	Status         string      `json:"status"`
 	Origin         string      `json:"origin"`
 	CustomerID     *string     `json:"customer_id"`
 	SubscriptionID *string     `json:"subscription_id"`
 	CustomData     *CustomData `json:"custom_data"`
 	Items          []Item      `json:"items"`
-	BilledAt       *time.Time  `json:"billed_at"`
 	CreatedAt      time.Time   `json:"created_at"`
 }
 
 type Adjustment struct {
-	ID             string    `json:"id"`
 	Action         string    `json:"action"`
 	Type           *string   `json:"type"`
 	Status         string    `json:"status"`
