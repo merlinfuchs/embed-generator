@@ -130,13 +130,13 @@ func TestMessageWithActionsEmptyEmbeds(t *testing.T) {
 	}
 }
 
-func TestMessageWithActionsSuppressEmbeds(t *testing.T) {
+func TestMessageWithActionsKeepsSuppressEmbeds(t *testing.T) {
 	var m MessageWithActions
 	if err := json.Unmarshal([]byte(`{"flags":32772}`), &m); err != nil {
 		t.Fatal(err)
 	}
-	if m.Flags != discord.MessageFlagIsComponentsV2 {
-		t.Errorf("flags = %d, want only components v2 with suppress embeds dropped", m.Flags)
+	if m.Flags != discord.MessageFlagIsComponentsV2|discord.MessageFlagSuppressEmbeds {
+		t.Errorf("flags = %d, want components v2 with suppress embeds kept", m.Flags)
 	}
 }
 
@@ -149,6 +149,11 @@ func TestMessageWithActionsEditFlags(t *testing.T) {
 	cv2 := MessageWithActions{Flags: discord.MessageFlagIsComponentsV2 | discord.MessageFlagSuppressNotifications}
 	if got := cv2.EditFlags(); got == nil || *got != discord.MessageFlagIsComponentsV2 {
 		t.Errorf("components v2 edit flags = %v, want only components v2", got)
+	}
+
+	hidden := MessageWithActions{Flags: discord.MessageFlagSuppressEmbeds | discord.MessageFlagSuppressNotifications}
+	if got := hidden.EditFlags(); got == nil || *got != discord.MessageFlagSuppressEmbeds {
+		t.Errorf("hidden link previews edit flags = %v, want only suppress embeds", got)
 	}
 }
 

@@ -17,6 +17,7 @@ import {
   useAllowedMentions,
   useComponentsV2Enabled,
   useSilent,
+  useSuppressEmbeds,
 } from "../state/document";
 import { useSendsToFluxer } from "../state/sendSettings";
 import { usePremiumGuildFeatures } from "../util/premium";
@@ -32,7 +33,9 @@ export default function EditorMenuBar() {
   // Easy to forget behind a modal otherwise.
   const allowedMentions = useAllowedMentions();
   const silent = useSilent();
-  const settingsChanged = !isDefaultAllowedMentions(allowedMentions) || silent;
+  const suppressEmbeds = useSuppressEmbeds();
+  const settingsChanged =
+    !isDefaultAllowedMentions(allowedMentions) || silent || suppressEmbeds;
   // Fluxer has no Components V2, the toggle only stays to turn it off.
   const fluxer = useSendsToFluxer();
 

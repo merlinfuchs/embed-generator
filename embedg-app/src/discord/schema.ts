@@ -4,6 +4,8 @@ import { getUniqueId } from "../util";
 export const COMPONENTS_V2_FLAG = 1 << 15;
 /** Sends the message without push or desktop notifications, like typing @silent. */
 export const SUPPRESS_NOTIFICATIONS_FLAG = 1 << 12;
+/** Hides the embeds of the message, including the link previews Discord adds itself. */
+export const SUPPRESS_EMBEDS_FLAG = 1 << 2;
 
 const VARIABLE_RE = /\{\{[^}]+\}\}/;
 const ATTACHMENT_RE = /^attachment:\/\/.+/;
