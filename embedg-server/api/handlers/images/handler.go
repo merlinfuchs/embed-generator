@@ -6,7 +6,6 @@ import (
 	"io"
 	"log/slog"
 	"net/url"
-	"strings"
 	"sync"
 	"time"
 
@@ -139,11 +138,6 @@ func (h *ImagesHandler) HandleUploadImage(c *fiber.Ctx) error {
 		return handlers.BadRequest("file_too_large", "File too large")
 	}
 
-	contentType := file.Header.Get("Content-Type")
-	if !strings.HasPrefix(contentType, "image/") {
-		return handlers.BadRequest("invalid_file_type", "Invalid file type")
-	}
-
 	buffer, err := file.Open()
 	if err != nil {
 		return fmt.Errorf("could not open file: %w", err)
@@ -155,8 +149,14 @@ func (h *ImagesHandler) HandleUploadImage(c *fiber.Ctx) error {
 		return fmt.Errorf("could not read file: %w", err)
 	}
 
+	// Never trust the Content-Type header sent by the client, sniff the actual bytes instead.
+	contentType, extension, ok := detectImageType(body)
+	if !ok {
+		return handlers.BadRequest("invalid_file_type", "Invalid file type, only PNG, JPEG, GIF and WebP images are allowed")
+	}
+
 	fileHash := common.HashBytes(body)
-	fileKey := fileHash + common.GetFileExtensionFromMimeType(contentType)
+	fileKey := fileHash + extension
 
 	err = h.fileStore.UploadFileIfNotExists(c.UserContext(), model.File{
 		FileName:    fileKey,

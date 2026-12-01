@@ -65,7 +65,7 @@ function UploadButton({ onChange }: Props) {
         className="hidden"
         ref={inputRef}
         onChange={onFileUpload}
-        accept="image/*"
+        accept="image/png,image/jpeg,image/gif,image/webp"
       />
       <button
         type="button"
