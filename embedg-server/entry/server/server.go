@@ -13,6 +13,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/api"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/session"
 	"github.com/merlinfuchs/embed-generator/embedg-server/assistant"
+	"github.com/merlinfuchs/embed-generator/embedg-server/audit"
 	"github.com/merlinfuchs/embed-generator/embedg-server/command"
 	"github.com/merlinfuchs/embed-generator/embedg-server/config"
 	"github.com/merlinfuchs/embed-generator/embedg-server/db/postgres"
@@ -77,6 +78,9 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 	go sessionManager.Run(ctx)
 
 	accessManager := access.New(guildState, pg, pg, embedg.Rest(), embedg, sessionManager)
+
+	auditLogger := audit.NewLogger(pg, shards)
+	go auditLogger.Run(ctx)
 	actionParser := parser.New(accessManager, pg, pg, guildState)
 	forwarder, err := forward.New(pg, cfg.Forms.ProxyURL)
 	if err != nil {
@@ -114,7 +118,7 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 	commandHandler := command.NewCommandHandler(command.CommandHandlerConfig{
 		DiscordLink:  cfg.Links.Discord,
 		AppPublicURL: cfg.App.PublicURL,
-	}, guildState, accessManager, embedg.Rest(), embedg, pg, actionParser, webhookManager)
+	}, guildState, accessManager, embedg.Rest(), embedg, pg, actionParser, webhookManager, auditLogger)
 	embedg.Client().AddEventListeners(commandHandler)
 
 	if shards.IsLeader() {
@@ -139,6 +143,7 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		embedg.Rest(),
 		premiumManager,
 		shards,
+		auditLogger,
 	)
 	embedg.Client().AddEventListeners(scheduledMessageManager)
 	go scheduledMessageManager.Run(ctx)
@@ -218,6 +223,7 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		FileStore:               blob,
 		AppContext:              embedg,
 		EventDispatcher:         embedg,
+		AuditLogger:             auditLogger,
 	}, api.APIConfig{
 		Host:             cfg.API.Host,
 		Port:             cfg.API.Port,
