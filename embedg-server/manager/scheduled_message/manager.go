@@ -22,6 +22,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/webhook"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 	"github.com/merlinfuchs/embed-generator/embedg-server/store"
+	"golang.org/x/sync/errgroup"
 	"gopkg.in/guregu/null.v4"
 )
 
@@ -31,6 +32,11 @@ const sendRetryWindow = 30 * time.Minute
 
 // How long recording a run may take, on top of the time the run had.
 const recordTimeout = 5 * time.Second
+
+// How many due messages are sent at the same time. Messages that all come due at once, like every
+// cron set for the top of the hour, shouldn't wait for each other, but sending them all at once
+// would just pile up on the database and Discord's rate limits.
+const maxConcurrentSends = 16
 
 type ScheduledMessageManager struct {
 	scheduledMessageStore store.ScheduledMessageStore
@@ -82,32 +88,50 @@ func (m *ScheduledMessageManager) Run(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			scheduledMessages, err := m.scheduledMessageStore.GetDueScheduledMessages(ctx, time.Now().UTC())
-			if err != nil {
-				slog.Error(
-					"Failed to retrieve scheduled messages",
-					slog.Any("error", err),
-				)
-				continue
-			}
-
-			for _, scheduledMessage := range scheduledMessages {
-				// Another instance owns the shard this guild is on and will send it.
-				if !m.shards.Owns(scheduledMessage.GuildID) {
-					continue
-				}
-
-				err = m.processScheduledMessage(context.Background(), scheduledMessage)
-				if err != nil {
-					slog.Error(
-						"Failed to process scheduled message",
-						slog.Any("error", err),
-						slog.String("scheduled_message_id", scheduledMessage.ID),
-					)
-				}
-			}
+			m.processDueScheduledMessages(ctx)
 		}
 	}
+}
+
+// processDueScheduledMessages sends the messages that are due on our shards and returns once all
+// of them are done. The next tick only starts after that, otherwise a message that is still
+// sending would be due again and sent twice.
+func (m *ScheduledMessageManager) processDueScheduledMessages(ctx context.Context) {
+	scheduledMessages, err := m.scheduledMessageStore.GetDueScheduledMessages(ctx, time.Now().UTC())
+	if err != nil {
+		slog.Error(
+			"Failed to retrieve scheduled messages",
+			slog.Any("error", err),
+		)
+		return
+	}
+
+	var g errgroup.Group
+	g.SetLimit(maxConcurrentSends)
+	for _, scheduledMessage := range scheduledMessages {
+		// Shutting down only stops new sends. Canceling one Discord already got would
+		// leave it due, and it would go out again after the restart.
+		if ctx.Err() != nil {
+			break
+		}
+		// Another instance owns the shard this guild is on and will send it.
+		if !m.shards.Owns(scheduledMessage.GuildID) {
+			continue
+		}
+
+		g.Go(func() error {
+			err := m.processScheduledMessage(context.WithoutCancel(ctx), scheduledMessage)
+			if err != nil {
+				slog.Error(
+					"Failed to process scheduled message",
+					slog.Any("error", err),
+					slog.String("scheduled_message_id", scheduledMessage.ID),
+				)
+			}
+			return nil
+		})
+	}
+	g.Wait()
 }
 
 func (m *ScheduledMessageManager) processScheduledMessage(ctx context.Context, scheduledMessage model.ScheduledMessage) error {

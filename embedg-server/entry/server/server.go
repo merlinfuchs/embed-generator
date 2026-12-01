@@ -163,7 +163,18 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		auditLogger,
 	)
 	embedg.Client().AddEventListeners(scheduledMessageManager)
-	go scheduledMessageManager.Run(ctx)
+	// Sends still running at shutdown get to finish and be recorded before the process exits,
+	// or they'd go out again after the restart.
+	schedulerCtx, stopScheduler := context.WithCancel(ctx)
+	schedulerDone := make(chan struct{})
+	go func() {
+		scheduledMessageManager.Run(schedulerCtx)
+		close(schedulerDone)
+	}()
+	defer func() {
+		stopScheduler()
+		<-schedulerDone
+	}()
 
 	sharedMessageCleaner := shared_message.NewCleaner(pg, shards)
 	go sharedMessageCleaner.Run(ctx)
