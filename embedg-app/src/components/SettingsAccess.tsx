@@ -194,7 +194,9 @@ export default function SettingsAccess() {
       <div className="text-mist-400 font-light text-sm mb-10">
         Choose who can use Embed Generator for this server. Access covers
         sending messages, saved messages, scheduled messages, forms, and the
-        custom bot. The server owner and administrators always have access.
+        custom bot. The server owner and administrators always have access. Only
+        they can change who has access. They're also the only ones who see the
+        Audit Log and Webhooks tabs.
       </div>
 
       <div className="mb-10">

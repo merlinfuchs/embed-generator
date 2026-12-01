@@ -139,7 +139,9 @@ export default function SettingsAuditLog() {
           <div className="text-mist-400 font-light text-sm">
             See who sent, edited, or changed what with Embed Generator in this
             server, and which webhooks were created or deleted in Discord. Only
-            the server owner and administrators can see it.
+            the server owner and administrators can see it. Members with Manage
+            Messages or Manage Webhooks can still check a single message. In
+            Discord, they open its Apps menu and pick Who Sent This.
             {firstPage?.success && (
               <>
                 {" "}
