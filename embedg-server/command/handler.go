@@ -12,6 +12,7 @@ import (
 	"github.com/disgoorg/disgo/rest"
 	"github.com/merlinfuchs/embed-generator/embedg-server/access"
 	"github.com/merlinfuchs/embed-generator/embedg-server/actions/parser"
+	"github.com/merlinfuchs/embed-generator/embedg-server/audit"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/guildstate"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/webhook"
@@ -32,6 +33,7 @@ type CommandHandler struct {
 	sharedMessageStore store.SharedMessageStore
 	actionParser       *parser.ActionParser
 	webhookManager     *webhook.WebhookManager
+	auditLog           *audit.Logger
 	router             handler.Router
 }
 
@@ -44,6 +46,7 @@ func NewCommandHandler(
 	sharedMessageStore store.SharedMessageStore,
 	actionParser *parser.ActionParser,
 	webhookManager *webhook.WebhookManager,
+	auditLog *audit.Logger,
 ) *CommandHandler {
 	h := &CommandHandler{
 		config:             config,
@@ -54,6 +57,7 @@ func NewCommandHandler(
 		sharedMessageStore: sharedMessageStore,
 		actionParser:       actionParser,
 		webhookManager:     webhookManager,
+		auditLog:           auditLog,
 	}
 	h.router = h.interactionRouter()
 	return h

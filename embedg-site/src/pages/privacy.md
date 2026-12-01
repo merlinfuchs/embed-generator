@@ -34,6 +34,8 @@ We do not process sensitive personal information.
 
 **Webhooks in Discord servers.** When our bot is in a Discord server, we keep a record of the webhooks in the channels where the bot has the Manage Webhooks permission. The record holds each webhook's ID, name, avatar, channel, and the Discord user ID of whoever created it. We never store webhook tokens. The record lets server staff find out who created a webhook, even after it was deleted. We delete it a year after the webhook is deleted or our bot leaves the server.
 
+**Activity in Discord servers.** When you change something for a server in Embed Generator, we record what you did, when, and your Discord user ID. That covers sending and editing messages, including scheduled messages and messages sent with /embed, and changes to saved messages, scheduled messages, forms, the custom bot, and who has access. The record holds the IDs and names of what changed, never the content of messages. It lets the server's staff see who did what. We delete it after 30 days.
+
 All personal information that you provide to us must be true, complete, and accurate, and you must notify us of any changes to it.
 
 ## Information Collected Automatically
@@ -89,7 +91,7 @@ We use this information only for the purposes described in this notice. We do no
 
 ## How Long We Keep Your Information
 
-We keep your personal information only as long as necessary for the purposes set out in this notice, unless a longer retention period is required or permitted by law (such as tax or accounting requirements). Apart from the webhook records described above, no purpose in this notice requires us to keep your personal information for longer than you have an account with us.
+We keep your personal information only as long as necessary for the purposes set out in this notice, unless a longer retention period is required or permitted by law (such as tax or accounting requirements). Apart from the webhook records and server activity described above, no purpose in this notice requires us to keep your personal information for longer than you have an account with us.
 
 When we no longer have a legitimate business need to process your personal information, we delete or anonymize it. If that is not possible, for example because it is stored in backup archives, we securely store it and isolate it from further processing until deletion is possible.
 
