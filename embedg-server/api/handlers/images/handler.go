@@ -27,6 +27,18 @@ var imageExtensions = map[string]string{
 	"image/jpeg": ".jpg",
 	"image/gif":  ".gif",
 	"image/webp": ".webp",
+	"image/avif": ".avif",
+}
+
+// sniffImageType is http.DetectContentType plus AVIF, which it doesn't know.
+// "avis" is the brand of animated AVIF.
+func sniffImageType(body []byte) string {
+	if len(body) >= 12 && string(body[4:8]) == "ftyp" {
+		if brand := string(body[8:12]); brand == "avif" || brand == "avis" {
+			return "image/avif"
+		}
+	}
+	return http.DetectContentType(body)
 }
 
 type ImagesHandlerConfig struct {
@@ -160,10 +172,10 @@ func (h *ImagesHandler) HandleUploadImage(c *fiber.Ctx) error {
 	}
 
 	// The Content-Type the browser sends can be anything, so check the bytes.
-	contentType := http.DetectContentType(body)
+	contentType := sniffImageType(body)
 	extension, ok := imageExtensions[contentType]
 	if !ok {
-		return handlers.BadRequest("invalid_file_type", "This file type isn't supported. Upload a PNG, JPEG, GIF, or WebP image.")
+		return handlers.BadRequest("invalid_file_type", "This file type isn't supported. Upload a PNG, JPEG, GIF, WebP, or AVIF image.")
 	}
 
 	fileHash := common.HashBytes(body)

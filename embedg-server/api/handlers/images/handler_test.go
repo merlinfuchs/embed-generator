@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/http"
 	"net/http/httptest"
 	"sync"
 	"testing"
@@ -86,6 +85,9 @@ func TestImageExtensions(t *testing.T) {
 		{"jpeg", "\xff\xd8\xff\xe0\x00\x10JFIF", ".jpg"},
 		{"gif", "GIF89a\x01\x00\x01\x00", ".gif"},
 		{"webp", "RIFF\x24\x00\x00\x00WEBPVP8 ", ".webp"},
+		{"avif", "\x00\x00\x00\x1cftypavif\x00\x00\x00\x00avifmif1miaf", ".avif"},
+		{"animated avif", "\x00\x00\x00\x1cftypavis\x00\x00\x00\x00avismsf1miaf", ".avif"},
+		{"heic", "\x00\x00\x00\x18ftypheic\x00\x00\x00\x00mif1heic", ""},
 		{"svg", `<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>`, ""},
 		{"html", "<!DOCTYPE html><html><script>alert(1)</script></html>", ""},
 		{"bmp", "BM\x00\x00\x00\x00\x00\x00\x00\x00", ""},
@@ -94,7 +96,7 @@ func TestImageExtensions(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if ext := imageExtensions[http.DetectContentType([]byte(tt.body))]; ext != tt.ext {
+			if ext := imageExtensions[sniffImageType([]byte(tt.body))]; ext != tt.ext {
 				t.Fatalf("got %q, want %q", ext, tt.ext)
 			}
 		})
