@@ -37,22 +37,18 @@ func GuildWebhookFromDiscord(guildID common.ID, webhook discord.Webhook) GuildWe
 	switch w := webhook.(type) {
 	case discord.IncomingWebhook:
 		res.ChannelID = w.ChannelID
-		res.ApplicationID = nullID(w.ApplicationID)
+		res.ApplicationID = common.NullIDFrom(w.ApplicationID)
 		if w.User != nil {
-			res.CreatorID = nullID(w.User.ID)
+			res.CreatorID = common.NullIDFrom(w.User.ID)
 		}
 	case discord.ChannelFollowerWebhook:
 		res.ChannelID = w.ChannelID
 		if w.User != nil {
-			res.CreatorID = nullID(w.User.ID)
+			res.CreatorID = common.NullIDFrom(w.User.ID)
 		}
 	case discord.ApplicationWebhook:
 		res.ChannelID = w.ChannelID
-		res.ApplicationID = nullID(w.ApplicationID)
+		res.ApplicationID = common.NullIDFrom(w.ApplicationID)
 	}
 	return res
-}
-
-func nullID(id common.ID) common.NullID {
-	return common.NullID{ID: id, Valid: id != 0}
 }

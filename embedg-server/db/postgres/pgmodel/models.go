@@ -23,6 +23,20 @@ type AssistantPrompt struct {
 	UpdatedAt         pgtype.Timestamp
 }
 
+type AuditLog struct {
+	ID        int64
+	GuildID   int64
+	UserID    int64
+	Entity    string
+	Action    string
+	TargetID  pgtype.Text
+	ChannelID pgtype.Int8
+	MessageID pgtype.Int8
+	WebhookID pgtype.Int8
+	Data      []byte
+	CreatedAt pgtype.Timestamp
+}
+
 type CustomBot struct {
 	ID                      string
 	GuildID                 string
