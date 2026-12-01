@@ -4,6 +4,8 @@ import type {
   AssistantChatResponseWire,
   ConsumeEntitlementRequestWire,
   ConsumeEntitlementResponseWire,
+  CreateCheckoutRequestWire,
+  CreateCheckoutResponseWire,
   CustomBotConfigureRequestWire,
   CustomBotConfigureResponseWire,
   CustomBotDisableResponseWire,
@@ -741,6 +743,22 @@ export function usePremiumEntitlementConsumeMutation() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["premium"] });
+    },
+  });
+}
+
+export function useCreateCheckoutMutation() {
+  return useMutation({
+    mutationFn: (req: CreateCheckoutRequestWire) => {
+      return fetch(`/api/premium/checkout`, {
+        method: "POST",
+        body: JSON.stringify(req),
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }).then((res) =>
+        handleApiResponse<CreateCheckoutResponseWire>(res.json()),
+      );
     },
   });
 }

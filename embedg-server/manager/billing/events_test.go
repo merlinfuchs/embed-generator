@@ -14,6 +14,12 @@ import (
 
 type fakePaddle struct {
 	transactions map[string][]paddle.Transaction
+	created      []paddle.CreateTransactionRequest
+}
+
+func (f *fakePaddle) CreateTransaction(_ context.Context, req paddle.CreateTransactionRequest) (*paddle.Transaction, error) {
+	f.created = append(f.created, req)
+	return &paddle.Transaction{ID: "txn_new", Origin: paddle.TransactionOriginAPI}, nil
 }
 
 func (f *fakePaddle) ListTransactionsForSubscription(_ context.Context, id string) ([]paddle.Transaction, error) {
@@ -49,6 +55,26 @@ func newFakeStore() *fakeStore {
 		purchases:    map[string]model.Purchase{},
 		entitlements: map[string]model.Entitlement{},
 	}
+}
+
+func (s *fakeStore) GetSubscriptionsForUser(_ context.Context, userID common.ID) ([]model.Subscription, error) {
+	var subs []model.Subscription
+	for _, sub := range s.subs {
+		if sub.UserID == userID {
+			subs = append(subs, sub)
+		}
+	}
+	return subs, nil
+}
+
+func (s *fakeStore) GetPurchasesForUser(_ context.Context, userID common.ID) ([]model.Purchase, error) {
+	var purchases []model.Purchase
+	for _, p := range s.purchases {
+		if p.UserID == userID {
+			purchases = append(purchases, p)
+		}
+	}
+	return purchases, nil
 }
 
 func (s *fakeStore) GetSubscription(_ context.Context, id string) (*model.Subscription, error) {
@@ -353,4 +379,45 @@ func TestAdjustments(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestCreateCheckout(t *testing.T) {
+	ctx := context.Background()
+	user := common.DefinitelyID(userID)
+
+	t.Run("new customer, server plan", func(t *testing.T) {
+		f := &fakePaddle{}
+		m := NewBillingManager(f, newFakeStore(), plans, common.Shards{})
+
+		id, err := m.CreateCheckout(ctx, user, common.NullID{ID: common.DefinitelyID(guildID), Valid: true}, "pri_premium")
+		if err != nil || id != "txn_new" {
+			t.Fatalf("got %q, %v", id, err)
+		}
+		req := f.created[0]
+		if req.CustomerID != "" || req.CustomData.UserID != userID || req.CustomData.GuildID != guildID ||
+			len(req.Items) != 1 || req.Items[0].PriceID != "pri_premium" || req.Items[0].Quantity != 1 {
+			t.Errorf("request = %+v", req)
+		}
+	})
+
+	t.Run("reuses the latest customer, user plan", func(t *testing.T) {
+		f := &fakePaddle{}
+		s := newFakeStore()
+		s.subs["sub_old"] = model.Subscription{ID: "sub_old", UserID: user, CustomerID: "ctm_old", CreatedAt: t0}
+		s.purchases["txn_new"] = model.Purchase{ID: "txn_new", UserID: user, CustomerID: "ctm_new", CreatedAt: t0.Add(time.Hour)}
+		s.purchases["txn_other"] = model.Purchase{ID: "txn_other", UserID: common.DefinitelyID("999"), CustomerID: "ctm_other", CreatedAt: t0.Add(2 * time.Hour)}
+		m := NewBillingManager(f, s, plans, common.Shards{})
+
+		if _, err := m.CreateCheckout(ctx, user, common.NullID{}, "pri_attribution"); err != nil {
+			t.Fatal(err)
+		}
+		req := f.created[0]
+		if req.CustomerID != "ctm_new" || req.CustomData.GuildID != "" {
+			t.Errorf("request = %+v, want customer ctm_new and no server", req)
+		}
+		raw, _ := json.Marshal(req.CustomData)
+		if string(raw) != `{"user_id":"`+userID+`"}` {
+			t.Errorf("custom data = %s, want no guild_id", raw)
+		}
+	})
 }
