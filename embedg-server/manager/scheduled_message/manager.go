@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"sync"
 	"time"
 
 	"github.com/disgoorg/disgo/bot"
@@ -23,6 +22,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/webhook"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 	"github.com/merlinfuchs/embed-generator/embedg-server/store"
+	"golang.org/x/sync/errgroup"
 	"gopkg.in/guregu/null.v4"
 )
 
@@ -97,7 +97,7 @@ func (m *ScheduledMessageManager) Run(ctx context.Context) {
 // of workers and returns once all of them are done. The next tick only starts after that, otherwise
 // a message that is still sending would be due again and sent twice.
 func (m *ScheduledMessageManager) processDueScheduledMessages(ctx context.Context) {
-	dueMessages, err := m.scheduledMessageStore.GetDueScheduledMessages(ctx, time.Now().UTC())
+	scheduledMessages, err := m.scheduledMessageStore.GetDueScheduledMessages(ctx, time.Now().UTC())
 	if err != nil {
 		if ctx.Err() == nil {
 			slog.Error(
@@ -108,49 +108,32 @@ func (m *ScheduledMessageManager) processDueScheduledMessages(ctx context.Contex
 		return
 	}
 
-	// Another instance owns the shards of the other guilds and sends their messages.
-	var scheduledMessages []model.ScheduledMessage
-	for _, scheduledMessage := range dueMessages {
-		if m.shards.Owns(scheduledMessage.GuildID) {
-			scheduledMessages = append(scheduledMessages, scheduledMessage)
-		}
-	}
-	if len(scheduledMessages) == 0 {
-		return
-	}
-
-	jobs := make(chan model.ScheduledMessage)
-
-	var wg sync.WaitGroup
-	for range min(sendWorkers, len(scheduledMessages)) {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			for scheduledMessage := range jobs {
-				// Shutting down only stops new sends. Canceling one Discord already got would
-				// leave it due, and it would go out again after the restart.
-				err := m.processScheduledMessage(context.WithoutCancel(ctx), scheduledMessage)
-				if err != nil {
-					slog.Error(
-						"Failed to process scheduled message",
-						slog.Any("error", err),
-						slog.String("scheduled_message_id", scheduledMessage.ID),
-					)
-				}
-			}
-		}()
-	}
-
-feed:
+	var g errgroup.Group
+	g.SetLimit(sendWorkers)
 	for _, scheduledMessage := range scheduledMessages {
-		select {
-		case jobs <- scheduledMessage:
-		case <-ctx.Done():
-			break feed
+		// Shutting down only stops new sends. Canceling one Discord already got would
+		// leave it due, and it would go out again after the restart.
+		if ctx.Err() != nil {
+			break
 		}
+		// Another instance owns the shard this guild is on and will send it.
+		if !m.shards.Owns(scheduledMessage.GuildID) {
+			continue
+		}
+
+		g.Go(func() error {
+			err := m.processScheduledMessage(context.WithoutCancel(ctx), scheduledMessage)
+			if err != nil {
+				slog.Error(
+					"Failed to process scheduled message",
+					slog.Any("error", err),
+					slog.String("scheduled_message_id", scheduledMessage.ID),
+				)
+			}
+			return nil
+		})
 	}
-	close(jobs)
-	wg.Wait()
+	g.Wait()
 }
 
 func (m *ScheduledMessageManager) processScheduledMessage(ctx context.Context, scheduledMessage model.ScheduledMessage) error {
