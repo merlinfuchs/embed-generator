@@ -43,11 +43,6 @@ func (h *SharedMessageHandler) HandleCreateSharedMessage(c *fiber.Ctx, req wire.
 		return err
 	}
 
-	err = h.sharedMessageStore.DeleteExpiredSharedMessages(c.UserContext(), time.Now().UTC())
-	if err != nil {
-		slog.Error("Failed to delete expired shared messages", slog.Any("error", err))
-	}
-
 	return c.JSON(wire.SharedMessageCreateResponseWire{
 		Success: true,
 		Data: wire.SharedMessageWire{
