@@ -13,6 +13,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/session"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/wire"
+	"github.com/merlinfuchs/embed-generator/embedg-server/audit"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/guildstate"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
@@ -26,15 +27,17 @@ type GuildsHanlder struct {
 	guildState     *guildstate.Provider
 	am             *access.AccessManager
 	planStore      store.PlanStore
+	auditLog       *audit.Logger
 }
 
-func New(customBotStore store.CustomBotStore, guildStore store.GuildStore, guildState *guildstate.Provider, am *access.AccessManager, planStore store.PlanStore) *GuildsHanlder {
+func New(customBotStore store.CustomBotStore, guildStore store.GuildStore, guildState *guildstate.Provider, am *access.AccessManager, planStore store.PlanStore, auditLog *audit.Logger) *GuildsHanlder {
 	return &GuildsHanlder{
 		customBotStore: customBotStore,
 		guildStore:     guildStore,
 		guildState:     guildState,
 		am:             am,
 		planStore:      planStore,
+		auditLog:       auditLog,
 	}
 }
 
