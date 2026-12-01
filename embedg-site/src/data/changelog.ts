@@ -20,6 +20,11 @@ export const changelog: ChangeDay[] = [
     date: "2026-12-01",
     changes: [
       {
+        title: "Compare the plans on the new pricing page",
+        text: "The pricing page shows what Free, Premium, and Ultimate include, with every limit side by side. The Premium page in the app now shows Premium and Ultimate next to each other too.",
+        href: "/pricing",
+      },
+      {
         title: "Buy Premium on the website",
         text: "Premium and Ultimate can be bought on the Premium page in the app, monthly or once, with a card or PayPal. The price shows in your currency. The same page lets you switch between Premium and Ultimate, change the card, or cancel. Discord's store still works too.",
         href: "/docs/premium#subscribing-and-canceling",

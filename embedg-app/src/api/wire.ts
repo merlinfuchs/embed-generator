@@ -650,7 +650,8 @@ export interface PremiumPlanWire extends GetPremiumPlanFeaturesResponseDataWire 
   paddle_lifetime_price_id: string;
 }
 /**
- * ListPremiumPlansResponseWire has the plans that can be bought, from the cheapest to the most expensive.
+ * ListPremiumPlansResponseWire has the free plan, with an empty name, then the plans that can be
+ * bought, from the cheapest to the most expensive.
  */
 export type ListPremiumPlansResponseWire = APIResponse<PremiumPlanWire[]>;
 /**

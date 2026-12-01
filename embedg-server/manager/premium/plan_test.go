@@ -28,6 +28,12 @@ func TestGetPaidPlans(t *testing.T) {
 	}
 }
 
+func TestGetFreePlanFeatures(t *testing.T) {
+	if got := newPlanTestManager().GetFreePlanFeatures().MaxSavedMessages; got != 25 {
+		t.Errorf("MaxSavedMessages = %d, want 25 from the default plan", got)
+	}
+}
+
 func TestPlanForEntitlements(t *testing.T) {
 	m := newPlanTestManager()
 
