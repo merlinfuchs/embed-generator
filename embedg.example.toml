@@ -111,6 +111,8 @@ id = "premium_server"
 name = "Premium"
 sku_id = "123"
 # paddle_price_id = "pri_..."
+# The Paddle price of a year of the plan. Leave it out to only sell it monthly
+# paddle_yearly_price_id = "pri_..."
 
 [premium.plans.features]
 max_saved_messages = 100

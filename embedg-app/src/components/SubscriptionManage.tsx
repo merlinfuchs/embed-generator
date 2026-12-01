@@ -6,7 +6,12 @@ import {
 } from "../api/mutations";
 import type { PremiumSubscriptionWire } from "../api/wire";
 import { useCheckout, useWaitForWebhook } from "../util/checkout";
-import { PREMIUM_PLAN, ULTIMATE_PLAN, usePlan } from "../util/plans";
+import {
+  PREMIUM_PLAN,
+  subscriptionPriceId,
+  ULTIMATE_PLAN,
+  usePlan,
+} from "../util/plans";
 import { useToasts } from "../util/toasts";
 import ChangePlanModal from "./ChangePlanModal";
 import ConfirmModal from "./ConfirmModal";
@@ -33,15 +38,23 @@ export default function SubscriptionManage({ subscription }: Props) {
   const paymentMethod = useSubscriptionPaymentMethodMutation();
   const [cancelModal, setCancelModal] = useState(false);
   const [downgradeModal, setDowngradeModal] = useState(false);
+  const [billingModal, setBillingModal] = useState(false);
 
   const premium = usePlan(PREMIUM_PLAN);
   const plan = subscription.plan || PREMIUM_PLAN;
+  const current = usePlan(plan);
+  const yearly = subscription.yearly;
+  const unit = yearly ? "year" : "month";
+  // The same plan billed the other way, if it's sold that way.
+  const otherBilling = yearly
+    ? current?.paddle_price_id
+    : current?.paddle_yearly_price_id;
   const endsAt = formatDate(subscription.canceled_at);
   const renewsAt = formatDate(subscription.current_period_ends_at);
   const pastDue = subscription.status === "past_due";
 
   let status = renewsAt
-    ? `Your ${plan} subscription renews on ${renewsAt}.`
+    ? `Your ${yearly ? "yearly " : ""}${plan} subscription renews on ${renewsAt}.`
     : `You have a ${plan} subscription.`;
   if (pastDue) {
     status = `The last payment for ${plan} failed. Update the payment method to keep it.`;
@@ -120,6 +133,11 @@ export default function SubscriptionManage({ subscription }: Props) {
             Cancel subscription
           </button>
         )}
+        {otherBilling && !endsAt && !pastDue && (
+          <button className={buttonClass} onClick={() => setBillingModal(true)}>
+            {yearly ? "Switch to monthly billing" : "Switch to yearly billing"}
+          </button>
+        )}
         {plan === ULTIMATE_PLAN &&
           premium?.paddle_price_id &&
           !endsAt &&
@@ -135,7 +153,7 @@ export default function SubscriptionManage({ subscription }: Props) {
       {cancelModal && (
         <ConfirmModal
           title={`Cancel ${plan} for this server?`}
-          subTitle={`${plan} stays until ${renewsAt ?? "the end of the month you paid for"}. You won't be charged again.`}
+          subTitle={`${plan} stays until ${renewsAt ?? `the end of the ${unit} you paid for`}. You won't be charged again.`}
           pending={cancel.isPending}
           onClose={() => setCancelModal(false)}
           onConfirm={() =>
@@ -160,8 +178,18 @@ export default function SubscriptionManage({ subscription }: Props) {
         <ChangePlanModal
           subscription={subscription}
           plan={PREMIUM_PLAN}
-          priceId={premium.paddle_price_id}
+          priceId={subscriptionPriceId(premium, yearly)}
+          yearly={yearly && !!premium.paddle_yearly_price_id}
           onClose={() => setDowngradeModal(false)}
+        />
+      )}
+      {billingModal && otherBilling && (
+        <ChangePlanModal
+          subscription={subscription}
+          plan={plan}
+          priceId={otherBilling}
+          yearly={!yearly}
+          onClose={() => setBillingModal(false)}
         />
       )}
     </div>

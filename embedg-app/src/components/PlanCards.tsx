@@ -1,10 +1,16 @@
 import { CheckCircleIcon, CheckIcon } from "@heroicons/react/20/solid";
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useUserQuery } from "../api/queries";
 import type { PremiumPlanWire } from "../api/wire";
 import { useSendSettingsStore } from "../state/sendSettings";
-import { useCheckoutConfig, usePlanPrices } from "../util/checkout";
-import { usePlans } from "../util/plans";
+import {
+  useCheckoutConfig,
+  useGuildSubscription,
+  usePlanPrices,
+  useYearlyMonthsFree,
+} from "../util/checkout";
+import { subscriptionPriceId, usePlans } from "../util/plans";
 import {
   useConsumableEntitlement,
   usePremiumGuildFeatures,
@@ -80,19 +86,79 @@ function highlights(plan: PremiumPlanWire, previous?: PremiumPlanWire) {
 /** The plans side by side, each with what it adds and the button to get it for the selected server. */
 export default function PlanCards() {
   const plans = usePlans();
+  const config = useCheckoutConfig();
+  const guildId = useSendSettingsStore((s) => s.guildId);
+  const subscription = useGuildSubscription(guildId);
+  const [searchParams] = useSearchParams();
+  const [choice, setChoice] = useState<boolean | null>(null);
   if (!plans) return null;
 
+  const sellsYearly = !!config && plans.some((p) => p.paddle_yearly_price_id);
+  // Monthly unless the server pays yearly already or the pricing page asked for yearly.
+  const yearly =
+    sellsYearly &&
+    (choice ??
+      (subscription?.yearly || searchParams.get("billing") === "yearly"));
+
   return (
-    <div className="grid gap-5 md:grid-cols-2">
-      {plans.map((plan, i) => (
-        <PlanCard
-          key={plan.plan}
-          plan={plan}
-          previous={plans[i - 1]}
-          rank={i}
-          plans={plans}
-        />
-      ))}
+    <div className="space-y-5">
+      {sellsYearly && <BillingToggle yearly={yearly} onChange={setChoice} />}
+      <div className="grid gap-5 md:grid-cols-2">
+        {plans.map((plan, i) => (
+          <PlanCard
+            key={plan.plan}
+            plan={plan}
+            previous={plans[i - 1]}
+            rank={i}
+            plans={plans}
+            yearly={yearly}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function BillingToggle({
+  yearly,
+  onChange,
+}: {
+  yearly: boolean;
+  onChange: (yearly: boolean) => void;
+}) {
+  const monthsFree = useYearlyMonthsFree();
+  const option = (active: boolean) =>
+    `flex items-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors cursor-pointer ${
+      active ? "bg-white/10 text-white" : "text-mist-400 hover:text-mist-100"
+    }`;
+
+  return (
+    <div
+      role="radiogroup"
+      aria-label="Billing"
+      className="inline-flex gap-1 rounded-lg border border-white/10 bg-ink-800 p-1"
+    >
+      <button
+        role="radio"
+        aria-checked={!yearly}
+        className={option(!yearly)}
+        onClick={() => onChange(false)}
+      >
+        Monthly
+      </button>
+      <button
+        role="radio"
+        aria-checked={yearly}
+        className={option(yearly)}
+        onClick={() => onChange(true)}
+      >
+        Yearly
+        {monthsFree > 0 && (
+          <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-xs font-semibold text-amber-300">
+            {monthsFree === 1 ? "1 month free" : `${monthsFree} months free`}
+          </span>
+        )}
+      </button>
     </div>
   );
 }
@@ -102,17 +168,21 @@ function PlanCard({
   previous,
   rank,
   plans,
+  yearly,
 }: {
   plan: PremiumPlanWire;
   previous?: PremiumPlanWire;
   rank: number;
   plans: PremiumPlanWire[];
+  yearly: boolean;
 }) {
   const { data: user } = useUserQuery();
   const features = usePremiumGuildFeatures();
   const config = useCheckoutConfig();
   const prices = usePlanPrices();
-  const price = prices[plan.paddle_price_id];
+  const priceId = subscriptionPriceId(plan, yearly);
+  const price = prices[priceId];
+  const perYear = priceId === plan.paddle_yearly_price_id;
 
   const current = features?.plan === plan.plan;
 
@@ -142,7 +212,9 @@ function PlanCard({
           {price ? (
             <>
               <span className="text-3xl font-bold text-white">{price}</span>
-              <span className="text-sm text-mist-400">a month</span>
+              <span className="text-sm text-mist-400">
+                {perYear ? "a year" : "a month"}
+              </span>
             </>
           ) : (
             <span className="h-8 w-28 animate-pulse rounded-lg bg-white/5" />
@@ -179,14 +251,26 @@ function PlanCard({
             Included in {features.plan}
           </div>
         ) : (
-          <PlanAction plan={plan.plan} upgrade={!!features?.is_premium} />
+          <PlanAction
+            plan={plan.plan}
+            upgrade={!!features?.is_premium}
+            yearly={yearly}
+          />
         )}
       </div>
     </div>
   );
 }
 
-function PlanAction({ plan, upgrade }: { plan: string; upgrade: boolean }) {
+function PlanAction({
+  plan,
+  upgrade,
+  yearly,
+}: {
+  plan: string;
+  upgrade: boolean;
+  yearly: boolean;
+}) {
   const guildId = useSendSettingsStore((s) => s.guildId);
   const [activateModal, setActivateModal] = useState(false);
   const { entitlementId, activate, pending } = useConsumableEntitlement(plan);
@@ -224,6 +308,7 @@ function PlanAction({ plan, upgrade }: { plan: string; upgrade: boolean }) {
       plan={plan}
       label={upgrade ? `Upgrade to ${plan}` : `Get ${plan}`}
       showPrice={false}
+      yearly={yearly}
       discordLink={false}
     />
   );

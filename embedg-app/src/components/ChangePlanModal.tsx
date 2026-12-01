@@ -13,20 +13,40 @@ interface Props {
   /** The name of the plan to move to, like Ultimate. */
   plan: string;
   priceId: string;
+  /** Whether priceId renews every year instead of every month. */
+  yearly: boolean;
   onClose: () => void;
 }
 
-/** Moves a subscription to another plan right away, after showing what that costs now. */
+/**
+ * Moves a subscription to another plan or between monthly and yearly right away, after showing
+ * what that costs now.
+ */
 export default function ChangePlanModal({
   subscription,
   plan,
   priceId,
+  yearly,
   onClose,
 }: Props) {
   const preview = useSubscriptionPlanPreviewMutation();
   const change = useSubscriptionActionMutation("change-plan");
   const createToast = useToasts((s) => s.create);
-  const monthlyPrice = usePlanPrices()[priceId];
+  const price = usePlanPrices()[priceId];
+
+  const current = subscription.plan || "your plan";
+  const unit = yearly ? "year" : "month";
+  // Paddle starts a new period on the day the billing changes between monthly and yearly.
+  const newPeriod = yearly !== subscription.yearly;
+  const samePlan = plan === subscription.plan;
+  let title = `Switch this server to ${plan}?`;
+  let done = `This server now has ${plan}.`;
+  if (samePlan) {
+    title = `Switch to ${yearly ? "yearly" : "monthly"} billing?`;
+    done = `${plan} now renews every ${unit}.`;
+  } else if (newPeriod) {
+    title = `Switch this server to ${plan}, billed ${yearly ? "yearly" : "monthly"}?`;
+  }
 
   // The preview runs once for the modal, mutate isn't stable enough to depend on.
   useEffect(() => {
@@ -45,16 +65,25 @@ export default function ChangePlanModal({
       result.data.amount,
       result.data.currency_code || "USD",
     );
-    const then = monthlyPrice ? `, then ${monthlyPrice} a month` : "";
-    subTitle =
-      result.data.action === "credit"
-        ? `${plan} starts right away. The unused part of ${subscription.plan || "your plan"} this month becomes ${amount} of credit toward your next payments.`
-        : `${plan} starts right away. You pay ${amount} now for the rest of this month${then}.`;
+    const credit = result.data.action === "credit";
+    const currentPeriod = subscription.yearly ? "year" : "month";
+    if (newPeriod) {
+      const after = price ? ` After that, it's ${price} a ${unit}.` : "";
+      subTitle = credit
+        ? `${plan} starts today and renews every ${unit}. The unused part of your current ${currentPeriod} becomes ${amount} of credit toward your next payments.`
+        : `${plan} starts today and renews every ${unit}. You pay ${amount} now, with the unused part of your current ${currentPeriod} taken off.${after}`;
+    } else {
+      const period = yearly ? "this billing year" : "this month";
+      const then = price ? `, then ${price} a ${unit}` : "";
+      subTitle = credit
+        ? `${plan} starts right away. The unused part of ${current} ${period} becomes ${amount} of credit toward your next payments.`
+        : `${plan} starts right away. You pay ${amount} now for the rest of ${period}${then}.`;
+    }
   }
 
   return (
     <ConfirmModal
-      title={`Switch this server to ${plan}?`}
+      title={title}
       subTitle={subTitle}
       pending={!result?.success || change.isPending}
       onClose={onClose}
@@ -65,14 +94,18 @@ export default function ChangePlanModal({
             onSuccess: (res) => {
               if (res.success) {
                 createToast({
-                  title: `Switched to ${plan}`,
-                  message: `This server now has ${plan}.`,
+                  title: samePlan
+                    ? `Switched to ${yearly ? "yearly" : "monthly"} billing`
+                    : `Switched to ${plan}`,
+                  message: done,
                   type: "success",
                 });
                 onClose();
               } else {
                 createToast({
-                  title: `Couldn't switch to ${plan}`,
+                  title: samePlan
+                    ? "Couldn't change the billing"
+                    : `Couldn't switch to ${plan}`,
                   message: res.error.message,
                   type: "error",
                 });

@@ -14,7 +14,7 @@ You can buy Premium, Ultimate and their lifetime versions on our website or in D
 
 Purchases on our website are processed by Paddle.com, our online reseller and the Merchant of Record for these orders. Paddle's [Buyer Terms](https://www.paddle.com/legal/checkout-buyer-terms) also apply to these purchases.
 
-You can request a refund for the first payment of a subscription or for a lifetime purchase within 24 hours of the charge. For a monthly renewal, you can request one within 3 days of the charge. We decide on each request, and we'll ask you for a short reason.
+You can request a refund for the first payment of a monthly subscription or for a lifetime purchase within 24 hours of the charge. For a monthly renewal, you can request one within 3 days of the charge. For a yearly subscription, you can request one within 7 days of each yearly payment. We decide on each request, and we'll ask you for a short reason.
 
 If we remove a paid feature that you bought a plan for, we refund the part of the period you paid for and didn't get.
 

@@ -6,7 +6,7 @@ import {
   useGuildSubscription,
   usePlanPrices,
 } from "../util/checkout";
-import { usePlan } from "../util/plans";
+import { subscriptionPriceId, usePlan } from "../util/plans";
 import ChangePlanModal from "./ChangePlanModal";
 import ConfirmModal from "./ConfirmModal";
 
@@ -15,8 +15,10 @@ interface Props {
   plan: string;
   /** What the main button says, like "Get Premium". */
   label: string;
-  /** Adds the monthly price to the button. Off where the price is shown next to it already. */
+  /** Adds the price to the button. Off where the price is shown next to it already. */
   showPrice?: boolean;
+  /** Buys a year at a time instead of a month, if the plan is sold that way. */
+  yearly?: boolean;
   /** Adds a link to Discord's store. Off where the page links to it once for every plan. */
   discordLink?: boolean;
 }
@@ -32,14 +34,15 @@ export default function PlanCheckout({
   plan: planName,
   label,
   showPrice = true,
+  yearly = false,
   discordLink = true,
 }: Props) {
   const plan = usePlan(planName);
   const guildId = useSendSettingsStore((s) => s.guildId);
   const config = useCheckoutConfig();
-  const monthly = plan?.paddle_price_id ?? "";
+  const priceId = subscriptionPriceId(plan, yearly);
 
-  if (!config || !monthly || !guildId) {
+  if (!config || !priceId || !guildId) {
     return (
       <a
         className={buttonClass}
@@ -57,7 +60,8 @@ export default function PlanCheckout({
       planName={planName}
       label={label}
       guildId={guildId}
-      monthly={monthly}
+      priceId={priceId}
+      yearly={priceId === plan?.paddle_yearly_price_id}
       lifetime={plan?.paddle_lifetime_price_id ?? ""}
       showPrice={showPrice}
       discordLink={discordLink}
@@ -69,7 +73,8 @@ function WebsiteCheckout({
   planName,
   label,
   guildId,
-  monthly,
+  priceId,
+  yearly,
   lifetime,
   showPrice,
   discordLink,
@@ -77,7 +82,8 @@ function WebsiteCheckout({
   planName: string;
   label: string;
   guildId: string;
-  monthly: string;
+  priceId: string;
+  yearly: boolean;
   lifetime: string;
   showPrice: boolean;
   discordLink: boolean;
@@ -96,13 +102,13 @@ function WebsiteCheckout({
         className={buttonClass}
         disabled={pending || waiting}
         onClick={() =>
-          subscription ? setChangeModal(true) : buy(monthly, guildId)
+          subscription ? setChangeModal(true) : buy(priceId, guildId)
         }
       >
         {waiting
           ? `Adding ${planName} to this server…`
-          : showPrice && prices[monthly]
-            ? `${label} for ${prices[monthly]} a month`
+          : showPrice && prices[priceId]
+            ? `${label} for ${prices[priceId]} a ${yearly ? "year" : "month"}`
             : label}
       </button>
       <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm text-mist-400">
@@ -136,7 +142,8 @@ function WebsiteCheckout({
         <ChangePlanModal
           subscription={subscription}
           plan={planName}
-          priceId={monthly}
+          priceId={priceId}
+          yearly={yearly}
           onClose={() => setChangeModal(false)}
         />
       )}

@@ -144,12 +144,18 @@ func (c PremiumConfig) validatePlans() error {
 		if a.Consumable && a.Name == "" {
 			return fmt.Errorf("premium plan %s is consumable and needs a name", a.ID)
 		}
+		if a.PaddleYearlyPriceID != "" && !a.Renews() {
+			return fmt.Errorf("premium plan %s has a paddle_yearly_price_id but doesn't renew", a.ID)
+		}
+		if a.PaddleYearlyPriceID != "" && a.PaddleYearlyPriceID == a.PaddlePriceID {
+			return fmt.Errorf("premium plan %s has the same monthly and yearly paddle price", a.ID)
+		}
 		for _, b := range c.Plans[:i] {
 			if a.Name != "" && a.Name == b.Name && a.Features != b.Features {
 				return fmt.Errorf("premium plans %s and %s are both named %q but have different features", b.ID, a.ID, a.Name)
 			}
-			if a.PaddlePriceID != "" && a.PaddlePriceID == b.PaddlePriceID {
-				return fmt.Errorf("premium plans %s and %s have the same paddle_price_id", b.ID, a.ID)
+			if b.SoldAt(a.PaddlePriceID) || b.SoldAt(a.PaddleYearlyPriceID) {
+				return fmt.Errorf("premium plans %s and %s share a paddle price", b.ID, a.ID)
 			}
 		}
 	}

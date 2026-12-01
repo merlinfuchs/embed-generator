@@ -95,7 +95,8 @@ func (h *PremiumHandler) HandleListPlans(c *fiber.Ctx) error {
 	for _, plan := range plans {
 		p := wire.PremiumPlanWire{GetPremiumPlanFeaturesResponseDataWire: planFeaturesToWire(plan.Name, plan.Features)}
 		if h.billing != nil {
-			p.PaddlePriceID, p.PaddleLifetimePriceID = h.planStore.GetPaddlePrices(plan.Name)
+			prices := h.planStore.GetPaddlePrices(plan.Name)
+			p.PaddlePriceID, p.PaddleYearlyPriceID, p.PaddleLifetimePriceID = prices.Monthly, prices.Yearly, prices.Lifetime
 		}
 		res = append(res, p)
 	}
@@ -310,13 +311,16 @@ func (h *PremiumHandler) HandleListSubscriptions(c *fiber.Ctx) error {
 		}
 		for _, sub := range subs {
 			var planName string
+			var yearly bool
 			if plan := h.planStore.GetPlanByPaddlePriceID(sub.PriceID); plan != nil {
 				planName = plan.Name
+				yearly = sub.PriceID == plan.PaddleYearlyPriceID
 			}
 			res = append(res, wire.PremiumSubscriptionWire{
 				ID:                  sub.ID,
 				GuildID:             sub.GuildID,
 				Plan:                planName,
+				Yearly:              yearly,
 				Status:              sub.Status,
 				CurrentPeriodEndsAt: sub.CurrentPeriodEndsAt,
 				CanceledAt:          sub.CanceledAt,

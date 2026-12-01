@@ -5,10 +5,13 @@ type Plan struct {
 	SKUID string `toml:"sku_id"`
 	// PaddlePriceID is the price the plan is sold at through Paddle. Empty leaves it out of the
 	// checkout on the website.
-	PaddlePriceID string       `toml:"paddle_price_id"`
-	Default       bool         `toml:"default"`
-	Features      PlanFeatures `toml:"features"`
-	Consumable    bool         `toml:"consumable"`
+	PaddlePriceID string `toml:"paddle_price_id"`
+	// PaddleYearlyPriceID is the price of a year of the plan through Paddle. Only plans that renew
+	// have one. Empty leaves yearly billing out.
+	PaddleYearlyPriceID string       `toml:"paddle_yearly_price_id"`
+	Default             bool         `toml:"default"`
+	Features            PlanFeatures `toml:"features"`
+	Consumable          bool         `toml:"consumable"`
 	// Name is what the app calls the plan. Plans without one aren't offered in the app.
 	Name string `toml:"name"`
 }
@@ -20,7 +23,20 @@ const EmbedLinkAttributionPlanID = "embed_link_attribution"
 // Grants reports whether the entitlement is for this plan. Entitlements bought through Paddle
 // hold the Paddle price in SkuID, Discord's hold the SKU. The two never look alike.
 func (p Plan) Grants(e Entitlement) bool {
-	return e.SkuID != "" && (e.SkuID == p.SKUID || e.SkuID == p.PaddlePriceID)
+	return e.SkuID != "" && (e.SkuID == p.SKUID || p.SoldAt(e.SkuID))
+}
+
+// SoldAt reports whether the Paddle price is one the plan is sold at, monthly, yearly or once.
+func (p Plan) SoldAt(priceID string) bool {
+	return priceID != "" && (priceID == p.PaddlePriceID || priceID == p.PaddleYearlyPriceID)
+}
+
+// PaddlePrices are the Paddle prices of a plan by how it's paid. Each is empty when that way
+// isn't sold through Paddle.
+type PaddlePrices struct {
+	Monthly  string
+	Yearly   string
+	Lifetime string
 }
 
 // ForGuild reports whether the plan belongs to a server. Plans without a name, like the removal of

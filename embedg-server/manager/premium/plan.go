@@ -34,7 +34,7 @@ func (m *PremiumManager) GetPlanForEntitlement(e model.Entitlement) *model.Plan 
 // GetPlanByPaddlePriceID returns the plan sold at the Paddle price, or nil.
 func (m *PremiumManager) GetPlanByPaddlePriceID(priceID string) *model.Plan {
 	for _, plan := range m.config.Plans {
-		if plan.PaddlePriceID != "" && plan.PaddlePriceID == priceID {
+		if plan.SoldAt(priceID) {
 			return &plan
 		}
 	}
@@ -42,21 +42,21 @@ func (m *PremiumManager) GetPlanByPaddlePriceID(priceID string) *model.Plan {
 	return nil
 }
 
-// GetPaddlePrices returns the Paddle prices of the named plan, monthly and lifetime. Either is
-// empty when that version isn't sold through Paddle.
-func (m *PremiumManager) GetPaddlePrices(name string) (string, string) {
-	var monthly, lifetime string
+// GetPaddlePrices returns the Paddle prices of the named plan.
+func (m *PremiumManager) GetPaddlePrices(name string) model.PaddlePrices {
+	var prices model.PaddlePrices
 	for _, plan := range m.config.Plans {
 		if plan.Name != name || plan.PaddlePriceID == "" {
 			continue
 		}
 		if plan.Renews() {
-			monthly = plan.PaddlePriceID
+			prices.Monthly = plan.PaddlePriceID
+			prices.Yearly = plan.PaddleYearlyPriceID
 		} else {
-			lifetime = plan.PaddlePriceID
+			prices.Lifetime = plan.PaddlePriceID
 		}
 	}
-	return monthly, lifetime
+	return prices
 }
 
 // PlanRank is where the named plan is among GetPaidPlans, from 0 for the cheapest, or -1. A name

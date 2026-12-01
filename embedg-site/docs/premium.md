@@ -30,7 +30,9 @@ You can subscribe on the website or in Discord's store. A subscription belongs t
 
 On the website, open [Premium in the app](https://message.style/app/premium), pick the server at the top of the sidebar, and choose Get Premium or Get Ultimate. Paddle takes the payment and shows the price in your currency, with the tax for your country. You can pay with a card or PayPal.
 
-The same page lets you change the card, switch between Premium and Ultimate, or cancel. Switching takes effect right away. Moving up to Ultimate charges the difference for the rest of the month, and moving down to Premium turns the rest of the month into credit for your next payments. After canceling, the paid features stay until the end of the month you paid for. Only the person who bought the subscription sees these buttons.
+You can pay monthly or yearly on the website. A year of Premium is $49.99 and a year of Ultimate is $99.99, which is 2 months free. Pick Yearly above the plans before you subscribe. Discord's store only sells monthly subscriptions.
+
+The same page lets you change the card, switch between Premium and Ultimate, switch between monthly and yearly, or cancel. Every switch takes effect right away. Moving up to Ultimate charges the difference for the rest of the month or year, and moving down to Premium turns the rest of it into credit for your next payments. Switching between monthly and yearly starts the new billing that day, and the unused part of what you paid is taken off. After canceling, the paid features stay until the end of the month or year you paid for. Only the person who bought the subscription sees these buttons.
 
 In Discord, open the [store page](https://message.style/premium/discord), pick Premium or Ultimate, and choose the server it's for. You cancel a Discord subscription in Discord under User Settings, then Subscriptions.
 

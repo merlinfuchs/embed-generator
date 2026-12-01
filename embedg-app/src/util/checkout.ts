@@ -11,7 +11,8 @@ import {
   useCheckoutConfigQuery,
   usePremiumSubscriptionsQuery,
 } from "../api/queries";
-import { usePlans } from "./plans";
+import type { PremiumPlanWire } from "../api/wire";
+import { monthsFree, usePlans } from "./plans";
 import { useToasts } from "./toasts";
 
 // Paddle.js only takes one event callback, set when it's initialized, so it's shared by every
@@ -65,6 +66,16 @@ export function usePaddle() {
  * for the same prices share one request.
  */
 export function usePaddlePrices(priceIds: string[]) {
+  const totals = usePaddlePriceTotals(priceIds);
+  const prices: Record<string, string> = {};
+  for (const [id, total] of Object.entries(totals)) {
+    prices[id] = total.formatted;
+  }
+  return prices;
+}
+
+/** usePaddlePrices with the amount of each as a number too, for comparing prices. */
+function usePaddlePriceTotals(priceIds: string[]) {
   const paddle = usePaddle();
   const ids = [...new Set(priceIds.filter((id) => id !== ""))].sort();
 
@@ -75,9 +86,12 @@ export function usePaddlePrices(priceIds: string[]) {
         items: ids.map((priceId) => ({ priceId, quantity: 1 })),
       });
 
-      const prices: Record<string, string> = {};
+      const prices: Record<string, { formatted: string; amount: number }> = {};
       for (const item of res.data.details.lineItems) {
-        prices[item.price.id] = item.formattedTotals.total;
+        prices[item.price.id] = {
+          formatted: item.formattedTotals.total,
+          amount: Number(item.totals.total),
+        };
       }
       return prices;
     },
@@ -88,12 +102,37 @@ export function usePaddlePrices(priceIds: string[]) {
   return data ?? {};
 }
 
-/** The prices of every plan, monthly and lifetime, in one request for the whole page. */
+function planPriceIds(plans: PremiumPlanWire[]) {
+  return plans.flatMap((p) => [
+    p.paddle_price_id,
+    p.paddle_yearly_price_id,
+    p.paddle_lifetime_price_id,
+  ]);
+}
+
+/** The prices of every plan, monthly, yearly and lifetime, in one request for the whole page. */
 export function usePlanPrices() {
+  return usePaddlePrices(planPriceIds(usePlans() ?? []));
+}
+
+/**
+ * How many months a year of every plan saves over paying monthly, like 2. 0 while the prices
+ * load, or when a plan's year isn't cheaper.
+ */
+export function useYearlyMonthsFree() {
   const plans = usePlans() ?? [];
-  return usePaddlePrices(
-    plans.flatMap((p) => [p.paddle_price_id, p.paddle_lifetime_price_id]),
-  );
+  const totals = usePaddlePriceTotals(planPriceIds(plans));
+
+  let months: number | null = null;
+  for (const plan of plans) {
+    const monthly = totals[plan.paddle_price_id]?.amount;
+    const yearly = totals[plan.paddle_yearly_price_id]?.amount;
+    if (!plan.paddle_yearly_price_id) continue;
+    if (!monthly || !yearly) return 0;
+    const free = monthsFree(monthly, yearly);
+    months = months === null ? free : Math.min(months, free);
+  }
+  return months ?? 0;
 }
 
 // How long to wait for the webhook to store a purchase or a change.
