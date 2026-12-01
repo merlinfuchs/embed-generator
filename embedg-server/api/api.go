@@ -19,6 +19,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/session"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/wire"
 	"github.com/merlinfuchs/embed-generator/embedg-server/assistant"
+	"github.com/merlinfuchs/embed-generator/embedg-server/audit"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/guildstate"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/billing"
@@ -211,4 +212,5 @@ type Env struct {
 	FileStore               store.FileStore
 	AppContext              store.AppContext
 	EventDispatcher         store.EventDispatcher
+	AuditLogger             *audit.Logger
 }
