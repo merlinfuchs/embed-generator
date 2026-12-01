@@ -111,7 +111,7 @@ func (g *EmbedGenerator) Close(ctx context.Context) {
 }
 
 func (g *EmbedGenerator) AppInviteURL() string {
-	return fmt.Sprintf("https://discord.com/oauth2/authorize?client_id=%s&scope=bot%%20applications.commands&permissions=536945664", g.client.ApplicationID)
+	return fmt.Sprintf("https://discord.com/oauth2/authorize?client_id=%s&scope=bot%%20applications.commands&permissions=536945792", g.client.ApplicationID)
 }
 
 func (g *EmbedGenerator) ApplicationID() common.ID {
