@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/disgoorg/disgo/bot"
@@ -31,6 +32,11 @@ const sendRetryWindow = 30 * time.Minute
 
 // How long recording a run may take, on top of the time the run had.
 const recordTimeout = 5 * time.Second
+
+// How many due messages are sent at the same time. Messages that all come due at once, like every
+// cron set for the top of the hour, shouldn't wait for each other, but sending them all at once
+// would just pile up on the database and Discord's rate limits.
+const sendWorkers = 16
 
 type ScheduledMessageManager struct {
 	scheduledMessageStore store.ScheduledMessageStore
@@ -82,22 +88,40 @@ func (m *ScheduledMessageManager) Run(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			scheduledMessages, err := m.scheduledMessageStore.GetDueScheduledMessages(ctx, time.Now().UTC())
-			if err != nil {
-				slog.Error(
-					"Failed to retrieve scheduled messages",
-					slog.Any("error", err),
-				)
-				continue
-			}
+			m.processDueScheduledMessages(ctx)
+		}
+	}
+}
 
-			for _, scheduledMessage := range scheduledMessages {
-				// Another instance owns the shard this guild is on and will send it.
-				if !m.shards.Owns(scheduledMessage.GuildID) {
-					continue
-				}
+// processDueScheduledMessages sends the messages that are due on our shards with a bounded number
+// of workers and returns once all of them are done. The next tick only starts after that, otherwise
+// a message that is still sending would be due again and sent twice.
+func (m *ScheduledMessageManager) processDueScheduledMessages(ctx context.Context) {
+	// The query only returns guilds on our shards, other instances send the rest.
+	scheduledMessages, err := m.scheduledMessageStore.GetDueScheduledMessages(ctx, time.Now().UTC(), m.shards)
+	if err != nil {
+		if ctx.Err() == nil {
+			slog.Error(
+				"Failed to retrieve scheduled messages",
+				slog.Any("error", err),
+			)
+		}
+		return
+	}
 
-				err = m.processScheduledMessage(context.Background(), scheduledMessage)
+	if len(scheduledMessages) == 0 {
+		return
+	}
+
+	jobs := make(chan model.ScheduledMessage)
+
+	var wg sync.WaitGroup
+	for range min(sendWorkers, len(scheduledMessages)) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for scheduledMessage := range jobs {
+				err := m.processScheduledMessage(ctx, scheduledMessage)
 				if err != nil {
 					slog.Error(
 						"Failed to process scheduled message",
@@ -106,11 +130,23 @@ func (m *ScheduledMessageManager) Run(ctx context.Context) {
 					)
 				}
 			}
+		}()
+	}
+
+feed:
+	for _, scheduledMessage := range scheduledMessages {
+		select {
+		case jobs <- scheduledMessage:
+		case <-ctx.Done():
+			break feed
 		}
 	}
+	close(jobs)
+	wg.Wait()
 }
 
 func (m *ScheduledMessageManager) processScheduledMessage(ctx context.Context, scheduledMessage model.ScheduledMessage) error {
+	parent := ctx
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 
@@ -131,6 +167,11 @@ func (m *ScheduledMessageManager) processScheduledMessage(ctx context.Context, s
 	var failure null.String
 	messageID, sendErr := m.SendScheduledMessage(ctx, scheduledMessage)
 	if sendErr != nil {
+		// Shutting down interrupted the send, it stays due and the next start picks it up.
+		if parent.Err() != nil {
+			return nil
+		}
+
 		outcome, reason := classifyFailure(sendErr)
 		if outcome == outcomeRetry && now.Sub(scheduledMessage.NextAt) < sendRetryWindow {
 			slog.Warn(

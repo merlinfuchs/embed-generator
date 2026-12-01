@@ -9,7 +9,8 @@ import (
 )
 
 type ScheduledMessageStore interface {
-	GetDueScheduledMessages(ctx context.Context, now time.Time) ([]model.ScheduledMessage, error)
+	// GetDueScheduledMessages returns the enabled messages due at now of the guilds on shards, oldest first.
+	GetDueScheduledMessages(ctx context.Context, now time.Time, shards common.Shards) ([]model.ScheduledMessage, error)
 	GetScheduledMessages(ctx context.Context, guildID common.ID) ([]model.ScheduledMessage, error)
 	GetScheduledMessage(ctx context.Context, guildID common.ID, id string) (*model.ScheduledMessage, error)
 	CountScheduledMessages(ctx context.Context, guildID common.ID) (int64, error)

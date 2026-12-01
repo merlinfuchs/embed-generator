@@ -84,11 +84,22 @@ func (q *Queries) DeleteScheduledMessage(ctx context.Context, arg DeleteSchedule
 }
 
 const getDueScheduledMessages = `-- name: GetDueScheduledMessages :many
-SELECT id, creator_id, guild_id, channel_id, message_id, saved_message_id, name, description, cron_expression, start_at, end_at, next_at, enabled, created_at, updated_at, cron_timezone, thread_name, message_webhook_id, last_sent_at, last_error, last_error_at, cron_interval, run_times, crosspost, last_crosspost_error FROM scheduled_messages WHERE next_at <= $1 AND enabled = true
+SELECT id, creator_id, guild_id, channel_id, message_id, saved_message_id, name, description, cron_expression, start_at, end_at, next_at, enabled, created_at, updated_at, cron_timezone, thread_name, message_webhook_id, last_sent_at, last_error, last_error_at, cron_interval, run_times, crosspost, last_crosspost_error FROM scheduled_messages
+WHERE next_at <= $1 AND enabled = true
+  AND (guild_id::bigint >> 22) % $2::int = ANY($3::int[])
+ORDER BY next_at
 `
 
-func (q *Queries) GetDueScheduledMessages(ctx context.Context, nextAt pgtype.Timestamp) ([]ScheduledMessage, error) {
-	rows, err := q.db.Query(ctx, getDueScheduledMessages, nextAt)
+type GetDueScheduledMessagesParams struct {
+	Now        pgtype.Timestamp
+	ShardCount int32
+	ShardIds   []int32
+}
+
+// Due messages of the guilds on the given shards, oldest first. The shard of a guild is its id
+// shifted right by 22 bits modulo the shard count, same as disgo's sharding.ShardIDByGuild.
+func (q *Queries) GetDueScheduledMessages(ctx context.Context, arg GetDueScheduledMessagesParams) ([]ScheduledMessage, error) {
+	rows, err := q.db.Query(ctx, getDueScheduledMessages, arg.Now, arg.ShardCount, arg.ShardIds)
 	if err != nil {
 		return nil, err
 	}
