@@ -56,7 +56,7 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 	usersGroup := app.Group("/api/users", sessionMiddleware.SessionRequired())
 	usersGroup.Get("/:userID", usersHandler.HandleGetUser)
 
-	savedMessagesHandler := saved_messages.New(env.SavedMessageStore, env.AccessManager, env.PremiumManager)
+	savedMessagesHandler := saved_messages.New(env.SavedMessageStore, env.AccessManager, env.PremiumManager, env.AuditLogger)
 	savedMessagesGroup := app.Group("/api/saved-messages", sessionMiddleware.SessionRequired())
 	savedMessagesGroup.Get("/", savedMessagesHandler.HandleListSavedMessages)
 	savedMessagesGroup.Post("/", handlers.WithRequestBodyValidated(savedMessagesHandler.HandleCreateSavedMessage))
@@ -85,7 +85,7 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 	assistantGroup.Get("/usage", assistantHandler.HandleGetUsage)
 	assistantGroup.Post("/chat", handlers.WithRequestBodyValidated(assistantHandler.HandleChat))
 
-	guildsHanlder := guilds.New(env.CustomBotStore, env.GuildStore, env.GuildState, env.AccessManager, env.PremiumManager)
+	guildsHanlder := guilds.New(env.CustomBotStore, env.GuildStore, env.GuildState, env.AccessManager, env.PremiumManager, env.AuditLogger)
 	guildsGroup := app.Group("/api/guilds", sessionMiddleware.SessionRequired())
 	guildsGroup.Get("/", guildsHanlder.HandleListGuilds)
 	guildsGroup.Get("/:guildID", guildsHanlder.HandleGetGuild)
@@ -105,6 +105,7 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 		env.AccessManager,
 		env.ActionParser,
 		env.PremiumManager,
+		env.AuditLogger,
 	)
 	app.Post("/api/send-message/channel", sessionMiddleware.SessionRequired(), handlers.WithRequestBodyValidated(sendMessageHandler.HandleSendMessageToChannel))
 	app.Post("/api/send-message/webhook", handlers.WithRequestBodyValidated(sendMessageHandler.HandleSendMessageToWebhook))
@@ -138,6 +139,7 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 		env.PremiumManager,
 		env.ActionParser,
 		env.ActionHandler,
+		env.AuditLogger,
 	)
 	app.Post("/api/custom-bot", sessionMiddleware.SessionRequired(), handlers.WithRequestBodyValidated(customBotHandler.HandleConfigureCustomBot))
 	app.Put("/api/custom-bot/presence", sessionMiddleware.SessionRequired(), handlers.WithRequestBodyValidated(customBotHandler.HandleUpdateCustomBotPresence))
@@ -151,7 +153,7 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 	app.Post("/api/custom-bot/commands/deploy", sessionMiddleware.SessionRequired(), customBotHandler.HandleDeployCustomCommands)
 	app.Post("/api/gateway/:customBotID", customBotHandler.HandleCustomBotInteraction)
 
-	formsHandler := forms.New(env.FormStore, env.AccessManager, env.PremiumManager, env.ActionParser)
+	formsHandler := forms.New(env.FormStore, env.AccessManager, env.PremiumManager, env.ActionParser, env.AuditLogger)
 	app.Get("/api/forms", sessionMiddleware.SessionRequired(), formsHandler.HandleListForms)
 	app.Get("/api/forms/:formID", sessionMiddleware.SessionRequired(), formsHandler.HandleGetForm)
 	app.Post("/api/forms", sessionMiddleware.SessionRequired(), handlers.WithRequestBodyValidated(formsHandler.HandleCreateForm))
@@ -177,6 +179,7 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 		env.PremiumManager,
 		env.WebhookManager,
 		env.ScheduledMessageManager,
+		env.AuditLogger,
 	)
 	scheduledMessagesGroup := app.Group("/api/scheduled-messages", sessionMiddleware.SessionRequired())
 	scheduledMessagesGroup.Get("/", scheduledMessagesHandler.HandleListScheduledMessages)

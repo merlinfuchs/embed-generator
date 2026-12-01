@@ -18,6 +18,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/session"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/wire"
+	"github.com/merlinfuchs/embed-generator/embedg-server/audit"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/guildstate"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/webhook"
@@ -35,6 +36,7 @@ type SendMessageHandler struct {
 	accessManager  *access.AccessManager
 	actionParser   *parser.ActionParser
 	planStore      store.PlanStore
+	auditLog       *audit.Logger
 }
 
 func New(
@@ -45,6 +47,7 @@ func New(
 	accessManager *access.AccessManager,
 	actionParser *parser.ActionParser,
 	planStore store.PlanStore,
+	auditLog *audit.Logger,
 ) *SendMessageHandler {
 	return &SendMessageHandler{
 		rest:           rest,
@@ -55,6 +58,7 @@ func New(
 		accessManager:  accessManager,
 		actionParser:   actionParser,
 		planStore:      planStore,
+		auditLog:       auditLog,
 	}
 }
 
@@ -163,6 +167,7 @@ func (h *SendMessageHandler) HandleSendMessageToChannel(c *fiber.Ctx, req wire.M
 		}
 		return fmt.Errorf("Failed to send or edit message: %w", err)
 	}
+	h.auditLog.Log(c.UserContext(), audit.MessageEntry(req.GuildID, session.UserID, req.MessageID.Valid, msg, model.MessageSourceDashboard))
 
 	err = h.actionParser.CreateActionsForMessage(c.UserContext(), data.Actions, permContext, msg.ID, false)
 	if err != nil {
