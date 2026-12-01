@@ -52,11 +52,10 @@ export function upgradesFor(
 }
 
 /**
- * How many whole months a year at the yearly price saves over 12 monthly payments, or 0. Prices
- * converted to another currency are rounded, so a year at 10 times the monthly price can come out
- * a cent off and still counts as 2 months.
+ * How many months a year at the yearly price saves over 12 monthly payments, rounded, or 0. A
+ * year of $50 against $4.99 a month saves 1.98 months, which counts as 2.
  */
 export function monthsFree(monthly: number, yearly: number) {
   if (monthly <= 0) return 0;
-  return Math.max(Math.floor(12 - yearly / monthly + 0.01), 0);
+  return Math.max(Math.round(12 - yearly / monthly), 0);
 }
