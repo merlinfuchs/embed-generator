@@ -8,6 +8,8 @@ public_url = "http://localhost:5173/api"
 
 [cdn]
 public_url = "http://localhost:8080/cdn"
+cache_dir = ""
+cache_max_size_mb = 5000
 
 [links]
 discord = "https://discord.gg/CpHwbKQKHA"

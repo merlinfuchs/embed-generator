@@ -16,6 +16,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/audit"
 	"github.com/merlinfuchs/embed-generator/embedg-server/command"
 	"github.com/merlinfuchs/embed-generator/embedg-server/config"
+	"github.com/merlinfuchs/embed-generator/embedg-server/db/filecache"
 	"github.com/merlinfuchs/embed-generator/embedg-server/db/postgres"
 	"github.com/merlinfuchs/embed-generator/embedg-server/db/s3"
 	"github.com/merlinfuchs/embed-generator/embedg-server/embedg"
@@ -29,6 +30,7 @@ import (
 	scheduled_messages "github.com/merlinfuchs/embed-generator/embedg-server/manager/scheduled_message"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/webhook"
 	"github.com/merlinfuchs/embed-generator/embedg-server/paddle"
+	"github.com/merlinfuchs/embed-generator/embedg-server/store"
 	"github.com/openai/openai-go/v2"
 	"github.com/openai/openai-go/v2/option"
 )
@@ -80,6 +82,18 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 	go sessionManager.Run(ctx)
 
 	accessManager := access.New(guildState, pg, pg, embedg.Rest(), embedg, sessionManager)
+
+	var fileStore store.FileStore = blob
+	if cfg.CDN.CacheDir != "" {
+		// Images still load from the object storage without the cache, so a cache directory that
+		// can't be used doesn't stop the server.
+		cache, err := filecache.New(blob, cfg.CDN.CacheDir, int64(cfg.CDN.CacheMaxSizeMB)*1_000_000)
+		if err != nil {
+			slog.Error("Failed to set up the image cache, serving images without it", slog.String("dir", cfg.CDN.CacheDir), slog.Any("error", err))
+		} else {
+			fileStore = cache
+		}
+	}
 
 	auditLogger := audit.NewLogger(pg, shards, cfg.Premium.Plans)
 	go auditLogger.Run(ctx)
@@ -230,7 +244,7 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		ShardManager:            embedg.ShardManager(),
 		Assistant:               aiAssistant,
 		AssistantPromptStore:    pg,
-		FileStore:               blob,
+		FileStore:               fileStore,
 		AppContext:              embedg,
 		EventDispatcher:         embedg,
 		AuditLogger:             auditLogger,

@@ -7,6 +7,8 @@ import (
 	"log/slog"
 	"net/url"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/merlinfuchs/embed-generator/embedg-server/access"
@@ -29,6 +31,32 @@ type ImagesHandler struct {
 	fileStore  store.FileStore
 	am         *access.AccessManager
 	planStore  store.PlanStore
+
+	downloadFailures failureLog
+}
+
+// downloadRetryAfter is how long a client is asked to wait after a download failed, in seconds.
+const downloadRetryAfter = "30"
+
+// failureLog logs failed downloads at most once a minute with how many there were, so an outage
+// of the object storage doesn't log every request.
+type failureLog struct {
+	mu     sync.Mutex
+	count  int
+	logged time.Time
+}
+
+func (l *failureLog) record(err error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	l.count++
+	if time.Since(l.logged) < time.Minute {
+		return
+	}
+	slog.Warn("Failed to download images from the object storage", slog.Int("failures", l.count), slog.Any("error", err))
+	l.count = 0
+	l.logged = time.Now()
 }
 
 func New(config ImagesHandlerConfig, imageStore store.ImageStore, fileStore store.FileStore, am *access.AccessManager, planStore store.PlanStore) *ImagesHandler {
@@ -164,7 +192,9 @@ func (h *ImagesHandler) HandleDownloadImage(c *fiber.Ctx) error {
 
 	file, err := h.fileStore.DownloadFile(c.UserContext(), c.Params("imageKey"))
 	if err != nil {
-		return fmt.Errorf("could not download image: %w", err)
+		h.downloadFailures.record(err)
+		c.Set("Retry-After", downloadRetryAfter)
+		return handlers.ServiceUnavailable("image_unavailable", "The image can't be loaded right now. Try again in a minute.")
 	}
 
 	if file == nil {
