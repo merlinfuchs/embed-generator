@@ -135,7 +135,7 @@ func (h *PremiumHandler) HandleListEntitlements(c *fiber.Ctx) error {
 	for i, e := range entitlements {
 		consumable := false
 		planName := ""
-		if plan := h.planStore.GetPlanBySKUID(e.SkuID); plan != nil {
+		if plan := h.planStore.GetPlanForEntitlement(e); plan != nil {
 			consumable = plan.Consumable
 			planName = plan.Name
 		}
@@ -177,9 +177,14 @@ func (h *PremiumHandler) HandleConsumeEntitlement(c *fiber.Ctx, req wire.Consume
 		return err
 	}
 
+	// Lifetime plans bought on the website get their server at checkout.
+	if entitlement.SubscriptionID.Valid || entitlement.PurchaseID.Valid {
+		return handlers.BadRequest("entitlement_not_consumable", "This purchase can't be activated on a server")
+	}
+
 	// Only lifetime plans are activated on a server. The others, like the one-time removal of the
 	// embed link attribution, already apply to the user who bought them.
-	if plan := h.planStore.GetPlanBySKUID(entitlement.SkuID); plan == nil || !plan.Consumable {
+	if plan := h.planStore.GetPlanForEntitlement(*entitlement); plan == nil || !plan.Consumable {
 		return handlers.BadRequest("entitlement_not_consumable", "This purchase can't be activated on a server")
 	}
 

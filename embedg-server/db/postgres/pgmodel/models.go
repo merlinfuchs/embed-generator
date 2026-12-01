@@ -106,6 +106,8 @@ type Entitlement struct {
 	EndsAt          pgtype.Timestamp
 	Consumed        bool
 	ConsumedGuildID pgtype.Text
+	SubscriptionID  pgtype.Text
+	PurchaseID      pgtype.Text
 }
 
 type Form struct {
@@ -192,6 +194,18 @@ type MessageActionSet struct {
 	Ephemeral          bool
 }
 
+type Purchase struct {
+	ID         string
+	Type       string
+	UserID     string
+	GuildID    pgtype.Text
+	CustomerID string
+	PriceID    string
+	RefundedAt pgtype.Timestamp
+	CreatedAt  pgtype.Timestamp
+	UpdatedAt  pgtype.Timestamp
+}
+
 type SavedMessage struct {
 	ID          string
 	CreatorID   string
@@ -255,6 +269,21 @@ type SharedMessage struct {
 	CreatedAt pgtype.Timestamp
 	ExpiresAt pgtype.Timestamp
 	Data      []byte
+}
+
+type Subscription struct {
+	ID                  string
+	Type                string
+	UserID              string
+	GuildID             string
+	CustomerID          string
+	PriceID             string
+	Status              string
+	CurrentPeriodEndsAt pgtype.Timestamp
+	CanceledAt          pgtype.Timestamp
+	EventOccurredAt     pgtype.Timestamp
+	CreatedAt           pgtype.Timestamp
+	UpdatedAt           pgtype.Timestamp
 }
 
 type User struct {

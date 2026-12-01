@@ -19,9 +19,11 @@ func (m *PremiumManager) GetPlanByID(id string) *model.Plan {
 	return nil
 }
 
-func (m *PremiumManager) GetPlanBySKUID(skuID string) *model.Plan {
+// GetPlanForEntitlement returns the plan the entitlement is for, or nil if no plan has its SKU or
+// price.
+func (m *PremiumManager) GetPlanForEntitlement(e model.Entitlement) *model.Plan {
 	for _, plan := range m.config.Plans {
-		if plan.SKUID == skuID {
+		if plan.Grants(e) {
 			return &plan
 		}
 	}
@@ -74,9 +76,7 @@ func (m *PremiumManager) planForEntitlements(entitlements []model.Entitlement) (
 	features := m.defaultPlanFeatures
 
 	for _, plan := range m.config.Plans {
-		if plan.SKUID == "" || !slices.ContainsFunc(entitlements, func(e model.Entitlement) bool {
-			return e.SkuID == plan.SKUID
-		}) {
+		if !slices.ContainsFunc(entitlements, plan.Grants) {
 			continue
 		}
 

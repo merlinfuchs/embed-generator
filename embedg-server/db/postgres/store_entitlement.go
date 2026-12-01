@@ -138,5 +138,7 @@ func rowToEntitlement(row pgmodel.Entitlement) *model.Entitlement {
 			Valid: row.ConsumedGuildID.Valid,
 			ID:    common.DefinitelyID(row.ConsumedGuildID.String),
 		},
+		SubscriptionID: null.NewString(row.SubscriptionID.String, row.SubscriptionID.Valid),
+		PurchaseID:     null.NewString(row.PurchaseID.String, row.PurchaseID.Valid),
 	}
 }
