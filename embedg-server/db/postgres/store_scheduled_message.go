@@ -57,12 +57,18 @@ func (c *Client) GetScheduledMessage(ctx context.Context, guildID common.ID, id 
 	return rowToScheduledMessage(row), nil
 }
 
-func (c *Client) DeleteScheduledMessage(ctx context.Context, guildID common.ID, id string) error {
-	err := c.Q.DeleteScheduledMessage(ctx, pgmodel.DeleteScheduledMessageParams{
+func (c *Client) DeleteScheduledMessage(ctx context.Context, guildID common.ID, id string) (*model.ScheduledMessage, error) {
+	row, err := c.Q.DeleteScheduledMessage(ctx, pgmodel.DeleteScheduledMessageParams{
 		ID:      id,
 		GuildID: guildID.String(),
 	})
-	return err
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, store.ErrNotFound
+		}
+		return nil, err
+	}
+	return rowToScheduledMessage(row), nil
 }
 
 // Start and end, and next for one-time messages, come from the client and may carry an offset.
