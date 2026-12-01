@@ -18,6 +18,9 @@ type AuditLogStore interface {
 	// ListAuditLogEntries returns a page of entries, newest first, and the cursor for the next
 	// page, nil on the last one.
 	ListAuditLogEntries(ctx context.Context, params ListAuditLogEntriesParams) ([]model.AuditLogEntry, *AuditLogCursor, error)
+	// ListMessageAuditLogEntries returns the latest send and the latest edit of the message since
+	// since, the ones that exist.
+	ListMessageAuditLogEntries(ctx context.Context, guildID common.ID, messageID common.ID, since time.Time) ([]model.AuditLogEntry, error)
 }
 
 // AuditLogCursor is where a page of the log starts. Entries with the same time are told apart by

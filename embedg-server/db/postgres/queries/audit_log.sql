@@ -40,6 +40,7 @@ SELECT * FROM (
         ('deleted', w.deleted_at, 0::bigint, 2::smallint)
     ) AS e (action, at, user_id, kind)
     WHERE w.guild_id = sqlc.arg(guild_id) AND w.type IN (1, 2)
+      -- The same applications isEmbedGeneratorApp in command/cmd_who_sent.go checks for.
       AND w.application_id IS DISTINCT FROM sqlc.arg(app_id)::bigint
       AND NOT EXISTS (
           SELECT 1 FROM custom_bots AS cb
@@ -51,3 +52,11 @@ SELECT * FROM (
 ) AS entries
 ORDER BY entries.created_at DESC, entries.kind DESC, entries.sort_id DESC
 LIMIT sqlc.arg(max_rows);
+
+-- name: ListMessageAuditLogEntries :many
+-- The latest send and the latest edit of a message, as far back as since. 'sent' sorts after
+-- 'edited', so descending puts the send first.
+SELECT DISTINCT ON (action) * FROM audit_log
+WHERE message_id = sqlc.arg(message_id) AND guild_id = sqlc.arg(guild_id)
+  AND entity = 'message' AND created_at >= sqlc.arg(since)
+ORDER BY action DESC, created_at DESC;

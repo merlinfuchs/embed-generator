@@ -3,10 +3,12 @@ package postgres
 import (
 	"cmp"
 	"context"
+	"errors"
 	"slices"
 	"time"
 
 	"github.com/disgoorg/disgo/discord"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/db/postgres/pgmodel"
@@ -141,18 +143,37 @@ func (c *Client) ListGuildWebhooks(ctx context.Context, guildID common.ID, inclu
 
 	webhooks := make([]model.GuildWebhook, len(rows))
 	for i, row := range rows {
-		webhooks[i] = model.GuildWebhook{
-			ID:            common.ID(row.ID),
-			GuildID:       common.ID(row.GuildID),
-			ChannelID:     common.ID(row.ChannelID),
-			Type:          discord.WebhookType(row.Type),
-			Name:          row.Name,
-			Avatar:        null.NewString(row.Avatar.String, row.Avatar.Valid),
-			ApplicationID: int8ToNullID(row.ApplicationID),
-			CreatorID:     int8ToNullID(row.CreatorID),
-			CreatedAt:     row.CreatedAt.Time,
-			DeletedAt:     null.NewTime(row.DeletedAt.Time, row.DeletedAt.Valid),
-		}
+		webhooks[i] = rowToGuildWebhook(row)
 	}
 	return webhooks, nil
+}
+
+func (c *Client) GetGuildWebhook(ctx context.Context, guildID common.ID, webhookID common.ID) (*model.GuildWebhook, error) {
+	row, err := c.Q.GetGuildWebhook(ctx, pgmodel.GetGuildWebhookParams{
+		ID:      int64(webhookID),
+		GuildID: int64(guildID),
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, store.ErrNotFound
+		}
+		return nil, err
+	}
+	webhook := rowToGuildWebhook(row)
+	return &webhook, nil
+}
+
+func rowToGuildWebhook(row pgmodel.GuildWebhook) model.GuildWebhook {
+	return model.GuildWebhook{
+		ID:            common.ID(row.ID),
+		GuildID:       common.ID(row.GuildID),
+		ChannelID:     common.ID(row.ChannelID),
+		Type:          discord.WebhookType(row.Type),
+		Name:          row.Name,
+		Avatar:        null.NewString(row.Avatar.String, row.Avatar.Valid),
+		ApplicationID: int8ToNullID(row.ApplicationID),
+		CreatorID:     int8ToNullID(row.CreatorID),
+		CreatedAt:     row.CreatedAt.Time,
+		DeletedAt:     null.NewTime(row.DeletedAt.Time, row.DeletedAt.Valid),
+	}
 }

@@ -423,6 +423,26 @@ func (m *WebhookManager) fetchWebhook(ctx context.Context, channel discord.Guild
 	return nil, notEditable("No webhook found that matches the given ID.")
 }
 
+// LookupWebhook finds a webhook in the list of the channel's webhooks, which also gets the list
+// saved. It's nil when the webhook isn't in the channel anymore.
+func (m *WebhookManager) LookupWebhook(ctx context.Context, channelID common.ID, webhookID common.ID) (*model.GuildWebhook, error) {
+	channel, err := m.channel(ctx, channelID)
+	if err != nil {
+		return nil, err
+	}
+	channel, err = m.webhookChannel(ctx, channel)
+	if err != nil {
+		return nil, err
+	}
+
+	webhook, err := m.getWebhookForChannelWithRestClient(ctx, channel, webhookID, m.rest)
+	if err != nil || webhook == nil {
+		return nil, err
+	}
+	res := model.GuildWebhookFromDiscord(channel.GuildID(), *webhook)
+	return &res, nil
+}
+
 func (m *WebhookManager) getWebhookForChannelWithRestClient(ctx context.Context, channel discord.GuildChannel, webhookID common.ID, restClient rest.Rest) (*discord.IncomingWebhook, error) {
 	webhooks, err := restClient.GetWebhooks(channel.ID(), rest.WithCtx(ctx))
 	if err != nil {

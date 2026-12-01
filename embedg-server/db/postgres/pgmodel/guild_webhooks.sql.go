@@ -37,6 +37,34 @@ func (q *Queries) DeleteGuildWebhooksOfGuildsLeftBefore(ctx context.Context, lef
 	return result.RowsAffected(), nil
 }
 
+const getGuildWebhook = `-- name: GetGuildWebhook :one
+SELECT id, guild_id, channel_id, type, name, avatar, application_id, creator_id, created_at, updated_at, deleted_at FROM guild_webhooks WHERE id = $1 AND guild_id = $2
+`
+
+type GetGuildWebhookParams struct {
+	ID      int64
+	GuildID int64
+}
+
+func (q *Queries) GetGuildWebhook(ctx context.Context, arg GetGuildWebhookParams) (GuildWebhook, error) {
+	row := q.db.QueryRow(ctx, getGuildWebhook, arg.ID, arg.GuildID)
+	var i GuildWebhook
+	err := row.Scan(
+		&i.ID,
+		&i.GuildID,
+		&i.ChannelID,
+		&i.Type,
+		&i.Name,
+		&i.Avatar,
+		&i.ApplicationID,
+		&i.CreatorID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+	)
+	return i, err
+}
+
 const listGuildWebhooks = `-- name: ListGuildWebhooks :many
 SELECT id, guild_id, channel_id, type, name, avatar, application_id, creator_id, created_at, updated_at, deleted_at FROM guild_webhooks
 WHERE guild_id = $1 AND type IN (1, 2)

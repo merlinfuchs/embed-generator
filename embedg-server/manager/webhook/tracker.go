@@ -297,7 +297,7 @@ func (t *WebhookTracker) fetchGuild(ctx context.Context, guildID common.ID, chan
 	webhooks, err := t.rest.GetAllWebhooks(guildID, rest.WithCtx(ctx))
 	if err != nil {
 		switch {
-		case isMissingPermissions(err):
+		case common.IsDiscordMissingPermissions(err):
 			t.noGuildAccess.Set(guildID, struct{}{}, ttlcache.DefaultTTL)
 			t.requeue(guildID, channels, time.Now())
 		case common.IsDiscordRestErrorCode(err, rest.JSONErrorCodeUnknownGuild):
@@ -338,7 +338,7 @@ func (t *WebhookTracker) fetchChannel(ctx context.Context, guildID common.ID, ch
 		switch {
 		case common.IsDiscordRestErrorCode(err, rest.JSONErrorCodeUnknownChannel):
 			t.markChannelDeleted(channelID)
-		case isMissingPermissions(err):
+		case common.IsDiscordMissingPermissions(err):
 			t.noChannelAccess.Set(channelID, struct{}{}, ttlcache.DefaultTTL)
 		default:
 			slog.Error(
@@ -393,10 +393,6 @@ func webhookRows(guildID common.ID, webhooks []discord.Webhook) []model.GuildWeb
 		rows[i] = model.GuildWebhookFromDiscord(guildID, webhook)
 	}
 	return rows
-}
-
-func isMissingPermissions(err error) bool {
-	return common.IsDiscordRestErrorCode(err, rest.JSONErrorCodeMissingAccess, rest.JSONErrorCodeLackPermissionsToPerformAction)
 }
 
 func (t *WebhookTracker) sweepDeleted(ctx context.Context) {

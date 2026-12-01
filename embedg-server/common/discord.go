@@ -21,6 +21,12 @@ func IsDiscordRestErrorCode(err error, codes ...rest.JSONErrorCode) bool {
 	return false
 }
 
+// IsDiscordMissingPermissions reports whether Discord refused a request because the bot can't see
+// the channel or lacks a permission in it.
+func IsDiscordMissingPermissions(err error) bool {
+	return IsDiscordRestErrorCode(err, rest.JSONErrorCodeMissingAccess, rest.JSONErrorCodeLackPermissionsToPerformAction)
+}
+
 func IsDiscordRestStatusCode(err error, statusCodes ...int) bool {
 	var httpErr *rest.Error
 	if errors.As(err, &httpErr) {
