@@ -22,17 +22,7 @@ The editor, webhooks, buttons and select menus, and one-time scheduled messages 
 
 ## Limits
 
-|                                            | Free | Premium | Ultimate |
-| ------------------------------------------ | ---- | ------- | -------- |
-| Saved messages                             | 25   | 100     | 500      |
-| Earlier versions kept of each message      | None | 5       | 50       |
-| Actions per button or select menu          | 3    | 10      | 15       |
-| Scheduled messages                         | 5    | 25      | 100      |
-| Recurring scheduled messages               | 1    | 25      | 100      |
-| Forms                                      | 3    | 10      | 25       |
-| AI assistant prompts a month               | 5    | 100     | 250      |
-| Custom commands                            | None | 25      | 50       |
-| Image uploads                              | 1 MB | 8 MB    | 8 MB     |
+The [pricing page](/pricing) lists every limit of Free, Premium, and Ultimate side by side.
 
 ## Subscribing and canceling
 
@@ -42,7 +32,7 @@ On the website, open [Premium in the app](https://message.style/app/premium), pi
 
 The same page lets you change the card, switch between Premium and Ultimate, or cancel. Switching takes effect right away. Moving up to Ultimate charges the difference for the rest of the month, and moving down to Premium turns the rest of the month into credit for your next payments. After canceling, the paid features stay until the end of the month you paid for. Only the person who bought the subscription sees these buttons.
 
-In Discord, open the [store page](https://message.style/premium), pick Premium or Ultimate, and choose the server it's for. You cancel a Discord subscription in Discord under User Settings, then Subscriptions.
+In Discord, open the [store page](https://message.style/premium/discord), pick Premium or Ultimate, and choose the server it's for. You cancel a Discord subscription in Discord under User Settings, then Subscriptions.
 
 Refunds depend on where you bought the plan. The [refund policy](/refund) has the details. Questions about a payment go to contact@message.style.
 

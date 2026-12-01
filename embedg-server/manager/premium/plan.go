@@ -71,6 +71,11 @@ func (m *PremiumManager) GetPaidPlans() []model.Plan {
 	return m.paidPlans
 }
 
+// GetFreePlanFeatures returns the features of the default plan, which every guild and user has.
+func (m *PremiumManager) GetFreePlanFeatures() model.PlanFeatures {
+	return m.defaultPlanFeatures
+}
+
 func (m *PremiumManager) GetPlanFeaturesForGuild(ctx context.Context, guildID common.ID) (model.PlanFeatures, error) {
 	_, features, err := m.GetPlanForGuild(ctx, guildID)
 	return features, err

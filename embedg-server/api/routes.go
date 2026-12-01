@@ -240,13 +240,17 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 		return c.Redirect(config.SourceLink, 302)
 	})
 
+	// /premium is the link to share, and leads to the plans on the site. Discord's store has its own.
 	app.Get("/premium", func(c *fiber.Ctx) error {
+		return c.Redirect("/pricing", 302)
+	})
+	app.Get("/premium/discord", func(c *fiber.Ctx) error {
 		return c.Redirect(fmt.Sprintf("https://discord.com/application-directory/%s/premium", env.AppContext.ApplicationID()), 302)
 	})
 	app.Get("/premium/embed-links", func(c *fiber.Ctx) error {
 		plan := env.PremiumManager.GetPlanByID(model.EmbedLinkAttributionPlanID)
 		if plan == nil || plan.SKUID == "" {
-			return c.Redirect("/premium", 302)
+			return c.Redirect("/premium/discord", 302)
 		}
 		return c.Redirect(fmt.Sprintf("https://discord.com/application-directory/%s/store/%s", env.AppContext.ApplicationID(), plan.SKUID), 302)
 	})

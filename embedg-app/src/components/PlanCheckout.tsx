@@ -15,6 +15,10 @@ interface Props {
   plan: string;
   /** What the main button says, like "Get Premium". */
   label: string;
+  /** Adds the monthly price to the button. Off where the price is shown next to it already. */
+  showPrice?: boolean;
+  /** Adds a link to Discord's store. Off where the page links to it once for every plan. */
+  discordLink?: boolean;
 }
 
 const buttonClass =
@@ -24,7 +28,12 @@ const buttonClass =
  * Buys the plan for the selected server on the website, with Discord's store as the other option.
  * Without checkout on the website it links to Discord's store only, and Paddle isn't loaded.
  */
-export default function PlanCheckout({ plan: planName, label }: Props) {
+export default function PlanCheckout({
+  plan: planName,
+  label,
+  showPrice = true,
+  discordLink = true,
+}: Props) {
   const plan = usePlan(planName);
   const guildId = useSendSettingsStore((s) => s.guildId);
   const config = useCheckoutConfig();
@@ -32,7 +41,12 @@ export default function PlanCheckout({ plan: planName, label }: Props) {
 
   if (!config || !monthly || !guildId) {
     return (
-      <a className={buttonClass} href="/premium" target="_blank" rel="noopener">
+      <a
+        className={buttonClass}
+        href="/premium/discord"
+        target="_blank"
+        rel="noopener"
+      >
         <div>{label}</div>
       </a>
     );
@@ -45,6 +59,8 @@ export default function PlanCheckout({ plan: planName, label }: Props) {
       guildId={guildId}
       monthly={monthly}
       lifetime={plan?.paddle_lifetime_price_id ?? ""}
+      showPrice={showPrice}
+      discordLink={discordLink}
     />
   );
 }
@@ -55,12 +71,16 @@ function WebsiteCheckout({
   guildId,
   monthly,
   lifetime,
+  showPrice,
+  discordLink,
 }: {
   planName: string;
   label: string;
   guildId: string;
   monthly: string;
   lifetime: string;
+  showPrice: boolean;
+  discordLink: boolean;
 }) {
   const { buy, pending, waiting } = useCheckout();
   const prices = usePlanPrices();
@@ -81,7 +101,7 @@ function WebsiteCheckout({
       >
         {waiting
           ? `Adding ${planName} to this server…`
-          : prices[monthly]
+          : showPrice && prices[monthly]
             ? `${label} for ${prices[monthly]} a month`
             : label}
       </button>
@@ -100,14 +120,16 @@ function WebsiteCheckout({
                 : "Pay once instead"}
             </button>
           )}
-          <a
-            className="underline hover:text-mist-100"
-            href="/premium"
-            target="_blank"
-            rel="noopener"
-          >
-            Buy in Discord
-          </a>
+          {discordLink && (
+            <a
+              className="underline hover:text-mist-100"
+              href="/premium/discord"
+              target="_blank"
+              rel="noopener"
+            >
+              Buy in Discord
+            </a>
+          )}
         </div>
       </div>
       {changeModal && subscription && (

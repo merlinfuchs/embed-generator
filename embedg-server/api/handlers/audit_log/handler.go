@@ -7,7 +7,6 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/access"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/wire"
-	"github.com/merlinfuchs/embed-generator/embedg-server/audit"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 	"github.com/merlinfuchs/embed-generator/embedg-server/store"
@@ -58,7 +57,13 @@ func (h *AuditLogHandler) HandleListAuditLog(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	days := audit.VisibleDays(features)
+	// Read from the plan every time, so an upgrade shows the older entries right away and a
+	// downgrade hides them.
+	days := features.AuditLogVisibleDays()
+	premiumDays := days
+	if plans := h.planStore.GetPaidPlans(); len(plans) > 0 {
+		premiumDays = plans[0].Features.AuditLogVisibleDays()
+	}
 
 	entries, next, err := h.auditLogStore.ListAuditLogEntries(c.UserContext(), store.ListAuditLogEntriesParams{
 		GuildID: guildID,
@@ -103,7 +108,7 @@ func (h *AuditLogHandler) HandleListAuditLog(c *fiber.Ctx) error {
 			Entries:     res,
 			Users:       usersWire,
 			Days:        days,
-			PremiumDays: audit.PremiumDays,
+			PremiumDays: premiumDays,
 			NextCursor:  nextCursor,
 		},
 	})

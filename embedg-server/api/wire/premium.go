@@ -25,6 +25,8 @@ type GetPremiumPlanFeaturesResponseDataWire struct {
 	MaxForms                     int    `json:"max_forms"`
 	MaxTemplateOps               int    `json:"max_template_ops"`
 	MaxKVKeys                    int    `json:"max_kv_keys"`
+	// AuditLogDays is how many days back the server's audit log goes.
+	AuditLogDays int `json:"audit_log_days"`
 	// EmbedLinkAttribution is whether embed links end with the "Link preview from message.style" line.
 	EmbedLinkAttribution bool `json:"embed_link_attribution"`
 }
@@ -39,7 +41,8 @@ type PremiumPlanWire struct {
 	PaddleLifetimePriceID string `json:"paddle_lifetime_price_id"`
 }
 
-// ListPremiumPlansResponseWire has the plans that can be bought, from the cheapest to the most expensive.
+// ListPremiumPlansResponseWire has the free plan, with an empty name, then the plans that can be
+// bought, from the cheapest to the most expensive.
 type ListPremiumPlansResponseWire APIResponse[[]PremiumPlanWire]
 
 // CheckoutConfigWire is what Paddle.js needs to run in the app. Enabled is false when plans are

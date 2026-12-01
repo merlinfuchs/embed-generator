@@ -175,7 +175,7 @@ export interface AuditLogWire {
    */
   users: GuildUserWire[];
   /**
-   * Days is how far back the server's plan shows the log, PremiumDays how far Premium does.
+   * Days is how far back the server's plan shows the log, PremiumDays how far the cheapest paid plan does.
    */
   days: number /* int */;
   premium_days: number /* int */;
@@ -636,6 +636,10 @@ export interface GetPremiumPlanFeaturesResponseDataWire {
   max_template_ops: number /* int */;
   max_kv_keys: number /* int */;
   /**
+   * AuditLogDays is how many days back the server's audit log goes.
+   */
+  audit_log_days: number /* int */;
+  /**
    * EmbedLinkAttribution is whether embed links end with the "Link preview from message.style" line.
    */
   embed_link_attribution: boolean;
@@ -650,7 +654,8 @@ export interface PremiumPlanWire extends GetPremiumPlanFeaturesResponseDataWire 
   paddle_lifetime_price_id: string;
 }
 /**
- * ListPremiumPlansResponseWire has the plans that can be bought, from the cheapest to the most expensive.
+ * ListPremiumPlansResponseWire has the free plan, with an empty name, then the plans that can be
+ * bought, from the cheapest to the most expensive.
  */
 export type ListPremiumPlansResponseWire = APIResponse<PremiumPlanWire[]>;
 /**

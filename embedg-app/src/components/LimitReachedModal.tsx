@@ -62,24 +62,27 @@ export default function LimitReachedModal({
               ))}
             </div>
             <div className="flex space-x-2 justify-end text-sm">
-              <Link
-                to="/premium"
-                className="px-3 py-2 rounded-lg text-mist-100 border-2 border-white/15 hover:bg-white/5 hover:border-white/30 transition-colors"
-                onClick={onClose}
-              >
-                Compare plans
-              </Link>
               <a
-                href="/premium"
+                href="/pricing"
                 target="_blank"
                 rel="noopener"
+                className="px-3 py-2 rounded-lg text-mist-100 border-2 border-white/15 hover:bg-white/5 hover:border-white/30 transition-colors"
+              >
+                Compare plans
+              </a>
+              <Link
+                to="/premium"
                 className="px-3 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-ink-900 font-semibold transition-colors"
-                onClick={() =>
-                  op.track("upgrade_clicked", { limit, plan: upgrades[0].plan })
-                }
+                onClick={() => {
+                  op.track("upgrade_clicked", {
+                    limit,
+                    plan: upgrades[0].plan,
+                  });
+                  onClose();
+                }}
               >
                 Upgrade to {upgrades[0].plan}
-              </a>
+              </Link>
             </div>
           </>
         ) : (

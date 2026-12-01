@@ -15,10 +15,6 @@ import (
 const (
 	writeTimeout = 5 * time.Second
 
-	freeDays    = 7
-	premiumDays = 30
-	// retention is how long entries are kept, as long as the longest plan shows them.
-	retention     = premiumDays * 24 * time.Hour
 	sweepInterval = time.Hour
 	sweepBatch    = 10_000
 )
@@ -27,10 +23,17 @@ const (
 type Logger struct {
 	store  store.AuditLogStore
 	shards common.Shards
+	// retention is how long entries are kept, as long as the plan that shows the most days.
+	retention time.Duration
 }
 
-func NewLogger(store store.AuditLogStore, shards common.Shards) *Logger {
-	return &Logger{store: store, shards: shards}
+func NewLogger(store store.AuditLogStore, shards common.Shards, plans []model.Plan) *Logger {
+	// Without a default plan, free servers have no features and still see the log.
+	days := model.PlanFeatures{}.AuditLogVisibleDays()
+	for _, plan := range plans {
+		days = max(days, plan.Features.AuditLogVisibleDays())
+	}
+	return &Logger{store: store, shards: shards, retention: time.Duration(days) * 24 * time.Hour}
 }
 
 // Log writes the entry right away. Call it after what it logs succeeded. A failed write is only
@@ -77,7 +80,7 @@ func (l *Logger) Run(ctx context.Context) {
 // deleteOld deletes old entries in batches, so one statement never holds locks on a whole day
 // of them.
 func (l *Logger) deleteOld(ctx context.Context) {
-	before := time.Now().UTC().Add(-retention)
+	before := time.Now().UTC().Add(-l.retention)
 	for {
 		deleted, err := l.store.DeleteAuditLogEntriesBefore(ctx, before, sweepBatch)
 		if err != nil {
@@ -90,18 +93,6 @@ func (l *Logger) deleteOld(ctx context.Context) {
 			return
 		}
 	}
-}
-
-// PremiumDays is how far back Premium shows the log.
-const PremiumDays = premiumDays
-
-// VisibleDays is how far back a server's plan shows the log. It's read from the plan every time, so
-// an upgrade shows the older entries right away and a downgrade hides them.
-func VisibleDays(features model.PlanFeatures) int {
-	if features.IsPremium {
-		return premiumDays
-	}
-	return freeDays
 }
 
 // ChangeEntry is the entry for a change userID made to something of the guild's, like a form.

@@ -90,12 +90,14 @@ func (h *PremiumHandler) HandleGetFeatures(c *fiber.Ctx) error {
 func (h *PremiumHandler) HandleListPlans(c *fiber.Ctx) error {
 	plans := h.planStore.GetPaidPlans()
 
-	res := make([]wire.PremiumPlanWire, len(plans))
-	for i, plan := range plans {
-		res[i] = wire.PremiumPlanWire{GetPremiumPlanFeaturesResponseDataWire: planFeaturesToWire(plan.Name, plan.Features)}
+	res := make([]wire.PremiumPlanWire, 0, len(plans)+1)
+	res = append(res, wire.PremiumPlanWire{GetPremiumPlanFeaturesResponseDataWire: planFeaturesToWire("", h.planStore.GetFreePlanFeatures())})
+	for _, plan := range plans {
+		p := wire.PremiumPlanWire{GetPremiumPlanFeaturesResponseDataWire: planFeaturesToWire(plan.Name, plan.Features)}
 		if h.billing != nil {
-			res[i].PaddlePriceID, res[i].PaddleLifetimePriceID = h.planStore.GetPaddlePrices(plan.Name)
+			p.PaddlePriceID, p.PaddleLifetimePriceID = h.planStore.GetPaddlePrices(plan.Name)
 		}
+		res = append(res, p)
 	}
 
 	return c.JSON(wire.ListPremiumPlansResponseWire{
@@ -121,6 +123,7 @@ func planFeaturesToWire(plan string, features model.PlanFeatures) wire.GetPremiu
 		MaxForms:                     features.MaxForms,
 		MaxTemplateOps:               features.MaxTemplateOps,
 		MaxKVKeys:                    features.MaxKVKeys,
+		AuditLogDays:                 features.AuditLogVisibleDays(),
 		EmbedLinkAttribution:         features.EmbedLinkAttribution(),
 	}
 }

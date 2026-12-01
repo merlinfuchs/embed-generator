@@ -18,4 +18,5 @@ type PlanStore interface {
 	GetPlanForGuild(ctx context.Context, guildID common.ID) (string, model.PlanFeatures, error)
 	GetPlanForUser(ctx context.Context, userID common.ID) (string, model.PlanFeatures, error)
 	GetPaidPlans() []model.Plan
+	GetFreePlanFeatures() model.PlanFeatures
 }

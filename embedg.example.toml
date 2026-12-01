@@ -101,6 +101,8 @@ max_periodic_scheduled_messages = 1
 max_forms = 3
 max_template_ops = 1000
 max_kv_keys = 10
+# How many days back the audit log in Server Settings goes. Entries are kept as long as the plan with the most days shows them
+audit_log_days = 7
 
 # An additional premium plan that will apply when the user or guild has the SKU
 # paddle_price_id is the Paddle price it's sold at on the website. Keep it at the same base price as the SKU
@@ -125,6 +127,7 @@ max_periodic_scheduled_messages = 25
 max_forms = 10
 max_template_ops = 10000
 max_kv_keys = 1000
+audit_log_days = 30
 
 # A higher plan on top of premium. Features are merged, so each limit is the highest of all plans the user or guild has
 [[premium.plans]]
@@ -147,6 +150,7 @@ max_periodic_scheduled_messages = 100
 max_forms = 25
 max_template_ops = 10000
 max_kv_keys = 5000
+audit_log_days = 30
 
 # Bought once instead of a subscription, and only leaves the "Link preview from message.style" line
 # out of the embed links the user creates. Plans with is_premium leave it out already. Use a durable

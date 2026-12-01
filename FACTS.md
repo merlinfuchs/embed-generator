@@ -55,7 +55,7 @@ Features (feature | what it means for the user | free or paid):
 - Snowflake Decoder | paste any Discord ID to see when it was created, or turn a date into an ID | free
 - /embed, /message, /format, and /image in Discord | build or copy messages without opening the website | free
 
-Plan limits are read from the prod config on 2026-11-02. That file is the source of truth. https://message.style/api/premium/plans serves the paid plans from it, but not the free one. embedg.example.toml is the dev config and doesn't match production.
+Plan limits are read from the prod config on 2026-11-02. That file is the source of truth. https://message.style/api/premium/plans serves the free plan, with an empty name, and the paid plans from it. embedg.example.toml is the dev config and doesn't match production. The audit log days are audit_log_days in the config. Plans without it get 7 days, or 30 with is_premium, which is what prod has.
 
 Free plan:
 - 25 saved messages, with no earlier versions kept.
@@ -64,18 +64,19 @@ Free plan:
 - 3 forms.
 - 5 AI assistant prompts a month.
 - Images up to 1 MB.
+- Audit log of the last 7 days.
 - No custom bot, no custom commands, no sending to other channels, no replies built in the action.
 - Embed Links with a custom component end with a "Link preview from message.style" line. It's left out only for links created while logged in by someone who bought Premium, Ultimate, or the one-time removal, since a plan bought by someone else for a server doesn't count. Links created before the purchase keep the line.
 
 Paid plans:
-- Premium: $4.99 a month per server. 100 saved messages, 5 versions each. 10 actions per component. 25 scheduled messages, all of them can be recurring. 10 forms. 100 AI prompts a month. Custom bot. 25 custom commands. Images up to 8 MB.
-- Ultimate: $9.99 a month per server. Everything in Premium. 500 saved messages, 50 versions each. 15 actions per component. 100 scheduled messages, all of them can be recurring. 25 forms. 250 AI prompts a month. 50 custom commands. Images up to 8 MB.
+- Premium: $4.99 a month per server. 100 saved messages, 5 versions each. 10 actions per component. 25 scheduled messages, all of them can be recurring. 10 forms. 100 AI prompts a month. Custom bot. 25 custom commands. Images up to 8 MB. Audit log of the last 30 days.
+- Ultimate: $9.99 a month per server. Everything in Premium. 500 saved messages, 50 versions each. 15 actions per component. 100 scheduled messages, all of them can be recurring. 25 forms. 250 AI prompts a month. 50 custom commands. Images up to 8 MB. Audit log of the last 30 days.
 - Premium Lifetime $99.99 and Ultimate Lifetime $199.99, paid once. Discord's store shows them in the buyer's local currency, like €99.99 in Europe, but the prices are set in dollars. On the website the server is picked at checkout, and a server with an active website subscription has to cancel it first. Bought in Discord's store, it's activated on a server from /premium in the app. It can't be moved to another server after that.
 - One-time removal of the embed link line: $2.99, paid once. Live in the store, price checked in the Developer Portal on 2026-11-30. It belongs to your Discord account, not a server, and only removes the "Link preview from message.style" line from Embed Links you create. message.style/premium/embed-links opens its store page in Discord. Its name in the store: Remove Link Attribution. On the website it's bought from the Embed Links page, with Buy in Discord as the other option.
 - Don't mention plans that aren't for sale.
 - A plan belongs to one server, not to your account. The one-time removal of the embed link line is the exception.
 - Prices are set in Discord's store and in Paddle, not in the config, read from the Developer Portal on 2026-11-30. Both are in dollars and must stay the same, because Discord's developer policy doesn't allow a lower price elsewhere. The store lists the plans as Premium Server, Ultimate Server, Premium Server Lifetime, and Ultimate Server Lifetime.
-- Two ways to buy. The main one is the Premium page in the app (message.style/app/premium), where Paddle takes the payment with a card or PayPal. Paddle is the Merchant of Record for these orders, which the terms and refund policy say. The second is Discord's store, through Discord's app subscriptions. message.style/premium opens the Embed Generator store page in Discord. Copy has to work for both.
+- Two ways to buy. The main one is the Premium page in the app (message.style/app/premium), where Paddle takes the payment with a card or PayPal. Paddle is the Merchant of Record for these orders, which the terms and refund policy say. The second is Discord's store, through Discord's app subscriptions. message.style/premium/discord opens the Embed Generator store page in Discord. Copy has to work for both.
 - On the website, Paddle shows each visitor the price in their currency with their country's tax, like €5.45 a month for Premium in Germany. Quote the dollar price in copy, and don't promise a price in another currency.
 Trial, refunds, cancellation:
 - No trial. The free plan has no time limit and needs no payment details.
@@ -90,7 +91,7 @@ Stats (number | what it counts | source | date checked):
 - 717 | GitHub stars on merlinfuchs/embed-generator | GitHub API | 2026-11-02
 - 2018 | year the Embed Generator bot was created | creation date in the bot's Discord application ID | 2026-11-02
 
-Main page action: "Open App", which goes to the editor. The bot invite ("Invite the bot") is secondary. /premium leads with the plan buttons.
+Main page action: "Open App", which goes to the editor. The bot invite ("Invite the bot") is secondary. message.style/pricing and the Premium page in the app lead with the plan cards. message.style/premium leads to /pricing.
 
 Exact names of commands, settings, and pages users see:
 - /embed
@@ -102,8 +103,9 @@ Exact names of commands, settings, and pages users see:
 - Send modes: Webhook and Channel.
 - App pages: Message Editor, Saved Messages, Scheduled Messages, Forms, Commands, Utility Tools (Colored Text Generator, Timestamp Generator, Embed Links, Snowflake Decoder, Webhook Info), Premium, Server Settings (tabs Access, Audit Log, Webhooks, Custom Bot), App Settings (in the account menu, saved in the browser). The editor is at message.style/app/editor.
 - Plans: Free, Premium, and Ultimate.
-- Buttons on the Premium page: Get Premium, Get Ultimate, Upgrade to Ultimate, Pay once instead, Buy in Discord, Change payment method, Cancel subscription, Keep my subscription, Switch to Premium.
-- Links: message.style/premium, /invite, /discord (support server), /source (GitHub), status.message.style.
+- Buttons on the Premium page: Get Premium, Get Ultimate, Upgrade to Ultimate, Log in to get Premium, Activate Premium, Pay once instead, Change payment method, Cancel subscription, Keep my subscription, Switch to Premium, Manage Subscription. Below the cards: Compare all features, which opens /pricing, and Subscribe in Discord instead. Upsells elsewhere in the app say Buy in Discord.
+- Pricing page: message.style/pricing, with Free, Premium, and Ultimate cards, a table of every limit, and an FAQ.
+- Links: message.style/pricing, /premium (leads to /pricing), /premium/discord (Discord's store), /invite, /discord (support server), /source (GitHub), status.message.style.
 - Discord permissions by Discord's names, like Manage Webhooks, which /embed needs.
 
 Words users use:
@@ -121,8 +123,7 @@ Project-specific rules:
 - A recurring scheduled message is one sent more than once, on a regular interval or on a list of dates. Both count toward the 1 free one. "Repeat" only appears as the name of the tab in the schedule editor.
 - Say "buttons and select menus" when it's about what the user builds or clicks. Say "interactive components" when a general term reads better, like in a heading over both. Never "button roles" alone, since the actions do more than roles. "Role menu" is fine for the role use case.
 - The feature is "custom bot" in the app, docs, and prose. Marketing pages about it also say "white label" once, in the title, a heading, or the meta description, so people searching for it find the page: "Use a custom bot (white label) for replies and commands." Write "white label" as a noun and "white-label" before a noun, like "white-label bot". Never "whitelabel".
-- Limits shown in the app come from /api/premium/plans at runtime. Everywhere else they're typed by hand and go stale when the config changes. Prefer wording without a number where the number isn't the point. When a limit changes, update these places:
-  - embedg-site/docs/premium.md, the limits table
+- Limits shown in the app and on /pricing come from /api/premium/plans when the page loads. Everywhere else they're typed by hand and go stale when the config changes. Prefer wording without a number where the number isn't the point. When a limit changes, update these places:
   - embedg-site/src/components/HomePremium.tsx
   - embedg-site/docs/features/interactive-components.md, embedg-site/docs/guides/interactive-components.md, and the FAQ in embedg-site/src/pages/features/interactive-components/index.tsx
   - embedg-site/docs/guides/custom-commands.md
@@ -130,7 +131,7 @@ Project-specific rules:
   - embedg-site/docs/guides/forms.md and the FAQ, hero, and closing line in embedg-site/src/pages/features/forms/index.tsx
   - the Discohook comparison post in embedg-site/blog
   - the Discord directory description and the store tier benefits in the Developer Portal
-- The Premium price is typed by hand in embedg-site/src/components/HomePremium.tsx, embedg-site/docs/premium.md, the Discohook comparison post, and the Discord directory description. The Ultimate price is in docs/premium.md and the directory description. Change all of them together with the store.
+- The Premium price is typed by hand in embedg-site/src/components/HomePremium.tsx, embedg-site/src/pages/pricing.tsx, embedg-site/docs/premium.md, the Discohook comparison post, and the Discord directory description. The Ultimate price is in pricing.tsx, docs/premium.md, and the directory description. The lifetime prices are in pricing.tsx and docs/premium.md. Change all of them together with the store.
 - The bot doesn't see members join or leave. Never promise welcome messages, member events, or anything that needs a member list.
 - Never claim Embed Generator does everything another product does, or is the only tool that does something.
 - Legal pages (terms, privacy, cookies, imprint) are written separately. Don't edit them in a copy pass.

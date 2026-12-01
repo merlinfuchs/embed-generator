@@ -17,7 +17,8 @@ export const ULTIMATE_PLAN = "Ultimate";
 /** The plans that can be bought, from the cheapest to the most expensive. */
 export function usePlans() {
   const { data } = usePremiumPlansQuery();
-  return data?.success ? data.data : null;
+  // The free plan comes first, without a name.
+  return data?.success ? data.data.filter((p) => p.plan !== "") : null;
 }
 
 export function usePlan(name: string) {

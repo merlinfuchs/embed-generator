@@ -29,12 +29,20 @@ export default function HomePremium(): JSX.Element {
             <span className="text-5xl font-bold tracking-tight text-mist-100">$4.99</span>
             <span className="text-mist-400">/ month, cancel anytime</span>
           </div>
-          <a
-            href="/app/premium"
-            className="inline-flex rounded-lg bg-amber-400 px-5 py-3 text-base font-semibold text-ink-900 transition-colors hover:bg-amber-300 hover:text-ink-900 hover:no-underline"
-          >
-            Get Premium
-          </a>
+          <div className="flex flex-wrap items-center gap-3">
+            <a
+              href="/app/premium"
+              className="inline-flex rounded-lg bg-amber-400 px-5 py-3 text-base font-semibold text-ink-900 transition-colors hover:bg-amber-300 hover:text-ink-900 hover:no-underline"
+            >
+              Get Premium
+            </a>
+            <a
+              href="/pricing"
+              className="inline-flex rounded-lg border border-solid border-white/10 px-5 py-3 text-base font-semibold text-mist-100 transition-colors hover:border-white/20 hover:bg-white/5 hover:text-white hover:no-underline"
+            >
+              Compare plans
+            </a>
+          </div>
         </div>
         <ul className="relative m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-1">
           {perks.map((p) => (
