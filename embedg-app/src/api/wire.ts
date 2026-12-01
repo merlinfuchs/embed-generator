@@ -233,6 +233,11 @@ export interface CustomCommandWire {
   enabled: boolean;
   parameters: CustomCommandParameterWire[];
   actions: Record<string, any> | null;
+  /**
+   * DefaultMemberPermissions is who can use the command, as a permission bit set. Null lets
+   * everyone use it.
+   */
+  default_member_permissions: null | string;
   created_at: string /* RFC3339 */;
   updated_at: string /* RFC3339 */;
   deployed_at: null | string /* RFC3339 */;
@@ -250,6 +255,11 @@ export interface CustomCommandCreateRequestWire {
   description: string;
   parameters: CustomCommandParameterWire[];
   actions: Record<string, any> | null;
+  /**
+   * DefaultMemberPermissions is who can use the command, as a permission bit set. Null lets
+   * everyone use it.
+   */
+  default_member_permissions: null | string;
 }
 export type CustomCommandCreateResponseWire = APIResponse<CustomCommandWire>;
 export interface CustomCommandUpdateRequestWire {
@@ -258,6 +268,11 @@ export interface CustomCommandUpdateRequestWire {
   enabled: boolean;
   parameters: CustomCommandParameterWire[];
   actions: Record<string, any> | null;
+  /**
+   * DefaultMemberPermissions is who can use the command, as a permission bit set. Null lets
+   * everyone use it.
+   */
+  default_member_permissions: null | string;
 }
 export type CustomCommandUpdateResponseWire = APIResponse<CustomCommandWire>;
 export type CustomCommandDeleteResponseWire = APIResponse<{

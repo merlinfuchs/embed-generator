@@ -43,15 +43,16 @@ func (h *CustomBotsHandler) HandleListCustomCommands(c *fiber.Ctx) error {
 		}
 
 		res = append(res, wire.CustomCommandWire{
-			ID:          cmd.ID,
-			Name:        cmd.Name,
-			Description: cmd.Description,
-			Enabled:     cmd.Enabled,
-			Parameters:  parameters,
-			Actions:     cmd.Actions,
-			CreatedAt:   cmd.CreatedAt,
-			UpdatedAt:   cmd.UpdatedAt,
-			DeployedAt:  cmd.DeployedAt,
+			ID:                       cmd.ID,
+			Name:                     cmd.Name,
+			Description:              cmd.Description,
+			Enabled:                  cmd.Enabled,
+			Parameters:               parameters,
+			Actions:                  cmd.Actions,
+			DefaultMemberPermissions: wire.CommandPermissionsWire(cmd.DefaultMemberPermissions),
+			CreatedAt:                cmd.CreatedAt,
+			UpdatedAt:                cmd.UpdatedAt,
+			DeployedAt:               cmd.DeployedAt,
 		})
 	}
 
@@ -88,15 +89,16 @@ func (h *CustomBotsHandler) HandleGetCustomCommand(c *fiber.Ctx) error {
 	return c.JSON(wire.CustomCommandGetResponseWire{
 		Success: true,
 		Data: wire.CustomCommandWire{
-			ID:          command.ID,
-			Name:        command.Name,
-			Description: command.Description,
-			Enabled:     command.Enabled,
-			Parameters:  parameters,
-			Actions:     command.Actions,
-			CreatedAt:   command.CreatedAt,
-			UpdatedAt:   command.UpdatedAt,
-			DeployedAt:  command.DeployedAt,
+			ID:                       command.ID,
+			Name:                     command.Name,
+			Description:              command.Description,
+			Enabled:                  command.Enabled,
+			Parameters:               parameters,
+			Actions:                  command.Actions,
+			DefaultMemberPermissions: wire.CommandPermissionsWire(command.DefaultMemberPermissions),
+			CreatedAt:                command.CreatedAt,
+			UpdatedAt:                command.UpdatedAt,
+			DeployedAt:               command.DeployedAt,
 		},
 	})
 }
@@ -152,16 +154,20 @@ func (h *CustomBotsHandler) HandleCreateCustomCommand(c *fiber.Ctx, req wire.Cus
 		return err
 	}
 
+	// Validate has checked them already.
+	permissions, _ := wire.ParseCommandPermissions(req.DefaultMemberPermissions)
+
 	command, err := h.customCommandStore.CreateCustomCommand(c.UserContext(), model.CustomCommand{
-		ID:                 common.InternalID(),
-		GuildID:            guildID,
-		Name:               req.Name,
-		Description:        req.Description,
-		Parameters:         rawParameters,
-		Actions:            actionSet,
-		DerivedPermissions: &derivedPerms,
-		CreatedAt:          time.Now().UTC(),
-		UpdatedAt:          time.Now().UTC(),
+		ID:                       common.InternalID(),
+		GuildID:                  guildID,
+		Name:                     req.Name,
+		Description:              req.Description,
+		Parameters:               rawParameters,
+		Actions:                  actionSet,
+		DerivedPermissions:       &derivedPerms,
+		DefaultMemberPermissions: permissions,
+		CreatedAt:                time.Now().UTC(),
+		UpdatedAt:                time.Now().UTC(),
 	})
 	if err != nil {
 		return err
@@ -171,15 +177,16 @@ func (h *CustomBotsHandler) HandleCreateCustomCommand(c *fiber.Ctx, req wire.Cus
 	return c.JSON(wire.CustomCommandCreateResponseWire{
 		Success: true,
 		Data: wire.CustomCommandWire{
-			ID:          command.ID,
-			Name:        command.Name,
-			Description: command.Description,
-			Enabled:     command.Enabled,
-			Parameters:  req.Parameters,
-			Actions:     command.Actions,
-			CreatedAt:   command.CreatedAt,
-			UpdatedAt:   command.UpdatedAt,
-			DeployedAt:  command.DeployedAt,
+			ID:                       command.ID,
+			Name:                     command.Name,
+			Description:              command.Description,
+			Enabled:                  command.Enabled,
+			Parameters:               req.Parameters,
+			Actions:                  command.Actions,
+			DefaultMemberPermissions: wire.CommandPermissionsWire(command.DefaultMemberPermissions),
+			CreatedAt:                command.CreatedAt,
+			UpdatedAt:                command.UpdatedAt,
+			DeployedAt:               command.DeployedAt,
 		},
 	})
 }
@@ -226,16 +233,20 @@ func (h *CustomBotsHandler) HandleUpdateCustomCommand(c *fiber.Ctx, req wire.Cus
 		return fmt.Errorf("Failed to marshal parameters: %w", err)
 	}
 
+	// Validate has checked them already.
+	permissions, _ := wire.ParseCommandPermissions(req.DefaultMemberPermissions)
+
 	command, err := h.customCommandStore.UpdateCustomCommand(c.UserContext(), model.CustomCommand{
-		ID:                 c.Params("commandID"),
-		GuildID:            guildID,
-		Name:               req.Name,
-		Description:        req.Description,
-		Enabled:            req.Enabled,
-		Parameters:         rawParameters,
-		Actions:            actionSet,
-		DerivedPermissions: &derivedPerms,
-		UpdatedAt:          time.Now().UTC(),
+		ID:                       c.Params("commandID"),
+		GuildID:                  guildID,
+		Name:                     req.Name,
+		Description:              req.Description,
+		Enabled:                  req.Enabled,
+		Parameters:               rawParameters,
+		Actions:                  actionSet,
+		DerivedPermissions:       &derivedPerms,
+		DefaultMemberPermissions: permissions,
+		UpdatedAt:                time.Now().UTC(),
 	})
 	if err != nil {
 		return err
@@ -245,14 +256,15 @@ func (h *CustomBotsHandler) HandleUpdateCustomCommand(c *fiber.Ctx, req wire.Cus
 	return c.JSON(wire.CustomCommandCreateResponseWire{
 		Success: true,
 		Data: wire.CustomCommandWire{
-			ID:          command.ID,
-			Name:        command.Name,
-			Description: command.Description,
-			Enabled:     command.Enabled,
-			Parameters:  req.Parameters,
-			Actions:     command.Actions,
-			CreatedAt:   command.CreatedAt,
-			UpdatedAt:   command.UpdatedAt,
+			ID:                       command.ID,
+			Name:                     command.Name,
+			Description:              command.Description,
+			Enabled:                  command.Enabled,
+			Parameters:               req.Parameters,
+			Actions:                  command.Actions,
+			DefaultMemberPermissions: wire.CommandPermissionsWire(command.DefaultMemberPermissions),
+			CreatedAt:                command.CreatedAt,
+			UpdatedAt:                command.UpdatedAt,
 		},
 	})
 }
@@ -313,13 +325,25 @@ func (h *CustomBotsHandler) HandleDeployCustomCommands(c *fiber.Ctx) error {
 		return fmt.Errorf("Failed to retrieve custom commands: %w", err)
 	}
 
-	collision, payload := commandsToPayload(commands)
-	if collision != nil {
+	err, payload := commandsToPayload(commands)
+	var collision *NameCollisionError
+	var conflict *PermissionConflictError
+	switch {
+	case errors.As(err, &collision):
 		return &wire.Error{
 			Code:    "name_collision",
 			Message: "There are name collisions in your custom commands, please fix them first.",
 			Data:    collision,
 		}
+	case errors.As(err, &conflict):
+		top := strings.SplitN(conflict.FirstName, " ", 2)[0]
+		return &wire.Error{
+			Code:    "permission_conflict",
+			Message: fmt.Sprintf("/%s and /%s need the same setting for who can use them, as Discord only has one for all commands under /%s.", conflict.FirstName, conflict.SecondName, top),
+			Data:    conflict,
+		}
+	case err != nil:
+		return err
 	}
 
 	session, err := discordgo.New("Bot " + customBot.Token)
@@ -347,6 +371,9 @@ func (h *CustomBotsHandler) HandleDeployCustomCommands(c *fiber.Ctx) error {
 // This still uses discordgo because I didn't have the nerve to convert it to disgo yet.
 func commandsToPayload(commands []model.CustomCommand) (error, []*discordgo.ApplicationCommand) {
 	res := make([]*discordgo.ApplicationCommand, 0, len(commands))
+	// Discord only takes permissions on the top-level command, so every command under it has to
+	// agree on them. rootFirst is the first command seen under each top-level name.
+	rootFirst := make(map[string]model.CustomCommand)
 
 	for _, cmd := range commands {
 		nameParts := strings.Split(cmd.Name, " ")
@@ -391,7 +418,17 @@ func commandsToPayload(commands []model.CustomCommand) (error, []*discordgo.Appl
 			if len(nameParts) == 1 {
 				rootCMD.Options = options
 			}
+			if cmd.DefaultMemberPermissions.Valid {
+				perms := cmd.DefaultMemberPermissions.Int64
+				rootCMD.DefaultMemberPermissions = &perms
+			}
 			res = append(res, rootCMD)
+			rootFirst[nameParts[0]] = cmd
+		} else if first := rootFirst[nameParts[0]]; first.DefaultMemberPermissions != cmd.DefaultMemberPermissions {
+			return &PermissionConflictError{
+				FirstName:  first.Name,
+				SecondName: cmd.Name,
+			}, nil
 		}
 
 		var secondCMD *discordgo.ApplicationCommandOption
@@ -453,6 +490,17 @@ type NameCollisionError struct {
 
 func (e *NameCollisionError) Error() string {
 	return fmt.Sprintf("Name collision between %s and %s", e.FirstName, e.SecondName)
+}
+
+// PermissionConflictError is returned when two commands under the same top-level name have
+// different permissions, which Discord can't tell apart.
+type PermissionConflictError struct {
+	FirstName  string `json:"first_name"`
+	SecondName string `json:"second_name"`
+}
+
+func (e *PermissionConflictError) Error() string {
+	return fmt.Sprintf("Permission conflict between %s and %s", e.FirstName, e.SecondName)
 }
 
 // derivePermissionsForUser records the authority the requesting user has over the command's actions,

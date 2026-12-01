@@ -20,6 +20,11 @@ export const changelog: ChangeDay[] = [
     date: "2026-12-04",
     changes: [
       {
+        title: "Pick who can use a custom command",
+        text: "Each custom command has a Who can use it setting. Pick permissions like Manage Roles, and only members with them see and use the command. Without any, everyone can still use it.",
+        href: "/docs/guides/custom-commands#who-can-use-a-command",
+      },
+      {
         title:
           "Pages show the animated logo while they load, instead of an empty form",
       },

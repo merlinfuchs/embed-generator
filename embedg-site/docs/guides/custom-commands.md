@@ -28,6 +28,14 @@ After you have decided a name and description for your command you can now add a
 
 Once you are happy with your command you can click on "Create Command" to save it. You will notice that your command is not yet available on your server. To change that you have to click on "Deploy Commands" at the bottom right.
 
+## Who Can Use a Command
+
+Everyone in your server can use a command unless you pick permissions under "Who can use it". Members then need all of the picked permissions to see and use the command. For example, pick Manage Roles for a command that gives roles to other members.
+
+Commands that start with the same word, like `/mod ban` and `/mod kick`, need the same permissions, because Discord only has one setting for all of them. Deploying fails until they match.
+
+You can still allow more roles, members, or channels in Discord under Server Settings, Integrations, then your bot. Changes to who can use a command show up in Discord after you deploy your commands again.
+
 ## Caveats & Limitations
 
 ### Commands Names
