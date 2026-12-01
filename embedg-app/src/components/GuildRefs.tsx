@@ -1,4 +1,5 @@
 import { UserIcon } from "@heroicons/react/20/solid";
+import clsx from "clsx";
 import { useMemo } from "react";
 import { useGuildChannelsQuery, useGuildUserQuery } from "../api/queries";
 import type { GuildUserWire } from "../api/wire";
@@ -24,7 +25,16 @@ export function Channel({ id, refs }: { id: string; refs: GuildRefs }) {
   if (!name) {
     return <>{refs.channels ? "a deleted or archived channel" : "a channel"}</>;
   }
-  return <span className={mentionClass}>#{name}</span>;
+  return (
+    <a
+      href={`https://discord.com/channels/${refs.guildId}/${id}`}
+      target="_blank"
+      rel="noreferrer"
+      className={clsx(mentionClass, "hover:bg-blurple/60")}
+    >
+      #{name}
+    </a>
+  );
 }
 
 export function IconAvatar({ icon: Icon }: { icon: typeof UserIcon }) {
