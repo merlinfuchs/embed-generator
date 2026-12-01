@@ -10,6 +10,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 	"github.com/merlinfuchs/embed-generator/embedg-server/store"
+	"gopkg.in/guregu/null.v4"
 )
 
 const (
@@ -19,8 +20,8 @@ const (
 	// buffer without bound.
 	maxBuffered = 100_000
 
-	// Retention is how long entries are kept, the longest any plan shows them.
-	Retention     = 30 * 24 * time.Hour
+	// retention is how long entries are kept. Plans show at most this much.
+	retention     = 30 * 24 * time.Hour
 	sweepInterval = time.Hour
 	sweepBatch    = 10_000
 )
@@ -41,9 +42,7 @@ func NewLogger(store store.AuditLogStore, shards common.Shards) *Logger {
 }
 
 func (l *Logger) Log(entry model.AuditLogEntry) {
-	if entry.CreatedAt.IsZero() {
-		entry.CreatedAt = time.Now().UTC()
-	}
+	entry.CreatedAt = time.Now().UTC()
 
 	l.mutex.Lock()
 	defer l.mutex.Unlock()
@@ -66,7 +65,7 @@ func (l *Logger) take() ([]model.AuditLogEntry, int) {
 }
 
 // Run writes the buffered entries every second until ctx is done, then writes what's left. The
-// leader also deletes entries past Retention.
+// leader also deletes entries past retention.
 func (l *Logger) Run(ctx context.Context) {
 	if l.shards.IsLeader() {
 		go l.sweep(ctx)
@@ -113,7 +112,7 @@ func (l *Logger) sweep(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			before := time.Now().UTC().Add(-Retention)
+			before := time.Now().UTC().Add(-retention)
 			for {
 				deleted, err := l.store.DeleteAuditLogEntriesBefore(ctx, before, sweepBatch)
 				if err != nil {
@@ -128,6 +127,21 @@ func (l *Logger) sweep(ctx context.Context) {
 	}
 }
 
+// ChangeEntry is the entry for a change userID made to something of the guild's, like a form.
+// targetID is the ID of what changed, empty for things a guild only has one of.
+func ChangeEntry(guildID common.ID, userID common.ID, action model.AuditLogAction, targetID string, data model.AuditLogData) model.AuditLogEntry {
+	entry := model.AuditLogEntry{
+		GuildID: guildID,
+		UserID:  userID,
+		Action:  action,
+		Data:    data,
+	}
+	if targetID != "" {
+		entry.TargetID = null.StringFrom(targetID)
+	}
+	return entry
+}
+
 // MessageEntry is the entry for a message userID sent or edited through the bot.
 func MessageEntry(guildID common.ID, userID common.ID, edited bool, msg *discord.Message, source model.MessageSource) model.AuditLogEntry {
 	action := model.AuditLogActionMessageSent
@@ -136,11 +150,11 @@ func MessageEntry(guildID common.ID, userID common.ID, edited bool, msg *discord
 	}
 	return model.AuditLogEntry{
 		GuildID:   guildID,
-		UserID:    common.NullIDFrom(userID),
+		UserID:    userID,
 		Action:    action,
 		ChannelID: common.NullIDFrom(msg.ChannelID),
 		MessageID: common.NullIDFrom(msg.ID),
 		WebhookID: common.NullIDFromPtr(msg.WebhookID),
-		Data:      map[string]any{"source": source},
+		Data:      model.AuditLogData{Source: source},
 	}
 }

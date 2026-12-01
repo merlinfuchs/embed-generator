@@ -19,31 +19,25 @@ var auditLogColumns = []string{"guild_id", "user_id", "action", "target_id", "ch
 
 // InsertAuditLogEntries copies the entries in, which is one round trip however many there are.
 func (c *Client) InsertAuditLogEntries(ctx context.Context, entries []model.AuditLogEntry) error {
-	rows := make([][]any, len(entries))
-	for i, entry := range entries {
-		data := entry.Data
-		if data == nil {
-			data = map[string]any{}
-		}
-		raw, err := json.Marshal(data)
+	row := make([]any, len(auditLogColumns))
+	_, err := c.DB.CopyFrom(ctx, pgx.Identifier{"audit_log"}, auditLogColumns, pgx.CopyFromSlice(len(entries), func(i int) ([]any, error) {
+		entry := entries[i]
+		data, err := json.Marshal(entry.Data)
 		if err != nil {
-			return fmt.Errorf("failed to encode audit log data: %w", err)
+			return nil, fmt.Errorf("failed to encode audit log data: %w", err)
 		}
 
-		rows[i] = []any{
-			int64(entry.GuildID),
-			nullIDPtr(entry.UserID),
-			string(entry.Action),
-			entry.TargetID.Ptr(),
-			nullIDPtr(entry.ChannelID),
-			nullIDPtr(entry.MessageID),
-			nullIDPtr(entry.WebhookID),
-			string(raw),
-			entry.CreatedAt,
-		}
-	}
-
-	_, err := c.DB.CopyFrom(ctx, pgx.Identifier{"audit_log"}, auditLogColumns, pgx.CopyFromRows(rows))
+		row[0] = int64(entry.GuildID)
+		row[1] = int64(entry.UserID)
+		row[2] = string(entry.Action)
+		row[3] = entry.TargetID.Ptr()
+		row[4] = nullIDPtr(entry.ChannelID)
+		row[5] = nullIDPtr(entry.MessageID)
+		row[6] = nullIDPtr(entry.WebhookID)
+		row[7] = data
+		row[8] = entry.CreatedAt
+		return row, nil
+	}))
 	return err
 }
 

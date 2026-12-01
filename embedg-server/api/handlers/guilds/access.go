@@ -13,6 +13,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/session"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/wire"
+	"github.com/merlinfuchs/embed-generator/embedg-server/audit"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 	"golang.org/x/sync/errgroup"
@@ -154,16 +155,18 @@ func (h *GuildsHanlder) HandleUpdateAccessPolicy(c *fiber.Ctx, req wire.UpdateAc
 		return err
 	}
 
-	logged := make([]map[string]any, len(grants))
-	for i, grant := range grants {
-		logged[i] = map[string]any{"type": grant.Type, "target_id": grant.TargetID}
+	var data model.AuditLogData
+	for _, grant := range grants {
+		if _, ok := existing[grantKey{grant.Type, grant.TargetID}]; !ok {
+			data.Added = append(data.Added, model.AuditLogGrant{Type: grant.Type, TargetID: grant.TargetID})
+		}
 	}
-	h.auditLog.Log(model.AuditLogEntry{
-		GuildID: guildID,
-		UserID:  common.NullIDFrom(session.UserID),
-		Action:  model.AuditLogActionAccessUpdated,
-		Data:    map[string]any{"grants": logged},
-	})
+	for key := range existing {
+		if !seen[key] {
+			data.Removed = append(data.Removed, model.AuditLogGrant{Type: key.Type, TargetID: key.TargetID})
+		}
+	}
+	h.auditLog.Log(audit.ChangeEntry(guildID, session.UserID, model.AuditLogActionAccessUpdated, "", data))
 
 	return c.JSON(wire.UpdateAccessPolicyResponseWire{
 		Success: true,

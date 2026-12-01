@@ -45,16 +45,6 @@ func New(
 	}
 }
 
-func (h *FormsHandler) logChange(userID common.ID, form *model.Form, action model.AuditLogAction) {
-	h.auditLog.Log(model.AuditLogEntry{
-		GuildID:  form.GuildID,
-		UserID:   common.NullIDFrom(userID),
-		Action:   action,
-		TargetID: null.StringFrom(form.ID),
-		Data:     map[string]any{"name": form.Name},
-	})
-}
-
 func (h *FormsHandler) HandleListForms(c *fiber.Ctx) error {
 	guildID, err := handlers.QueryID(c, "guild_id")
 	if err != nil {
@@ -152,7 +142,7 @@ func (h *FormsHandler) HandleCreateForm(c *fiber.Ctx, req wire.FormSaveRequestWi
 	if err != nil {
 		return err
 	}
-	h.logChange(session.UserID, form, model.AuditLogActionFormCreated)
+	h.auditLog.Log(audit.ChangeEntry(guildID, session.UserID, model.AuditLogActionFormCreated, form.ID, model.AuditLogData{Name: form.Name}))
 
 	return c.JSON(wire.FormCreateResponseWire{
 		Success: true,
@@ -200,7 +190,7 @@ func (h *FormsHandler) HandleUpdateForm(c *fiber.Ctx, req wire.FormSaveRequestWi
 		}
 		return err
 	}
-	h.logChange(session.UserID, form, model.AuditLogActionFormUpdated)
+	h.auditLog.Log(audit.ChangeEntry(guildID, session.UserID, model.AuditLogActionFormUpdated, form.ID, model.AuditLogData{Name: form.Name}))
 
 	return c.JSON(wire.FormUpdateResponseWire{
 		Success: true,
@@ -226,7 +216,7 @@ func (h *FormsHandler) HandleDeleteForm(c *fiber.Ctx) error {
 		}
 		return err
 	}
-	h.logChange(session.UserID, form, model.AuditLogActionFormDeleted)
+	h.auditLog.Log(audit.ChangeEntry(guildID, session.UserID, model.AuditLogActionFormDeleted, form.ID, model.AuditLogData{Name: form.Name}))
 
 	return c.JSON(wire.FormDeleteResponseWire{
 		Success: true,

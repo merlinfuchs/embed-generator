@@ -67,18 +67,28 @@ func TestLoggerDropsPastMaxBuffered(t *testing.T) {
 	}
 }
 
+func TestChangeEntry(t *testing.T) {
+	got := ChangeEntry(1, 2, model.AuditLogActionFormCreated, "abc", model.AuditLogData{Name: "Apply"})
+	if got.TargetID.String != "abc" || !got.TargetID.Valid || got.Data.Name != "Apply" {
+		t.Errorf("ChangeEntry() = %+v", got)
+	}
+	if got := ChangeEntry(1, 2, model.AuditLogActionCustomBotDisabled, "", model.AuditLogData{}); got.TargetID.Valid {
+		t.Errorf("ChangeEntry() without a target = %+v", got)
+	}
+}
+
 func TestMessageEntry(t *testing.T) {
 	webhookID := common.ID(30)
 	msg := &discord.Message{ID: 10, ChannelID: 20, WebhookID: &webhookID}
 
 	got := MessageEntry(1, 2, true, msg, model.MessageSourceDashboard)
-	if got.Action != model.AuditLogActionMessageEdited || got.GuildID != 1 || got.UserID.ID != 2 {
+	if got.Action != model.AuditLogActionMessageEdited || got.GuildID != 1 || got.UserID != 2 {
 		t.Errorf("MessageEntry() = %+v", got)
 	}
 	if got.MessageID.ID != 10 || got.ChannelID.ID != 20 || got.WebhookID.ID != 30 {
 		t.Errorf("MessageEntry() ids = %+v", got)
 	}
-	if got.Data["source"] != model.MessageSourceDashboard {
+	if got.Data.Source != model.MessageSourceDashboard {
 		t.Errorf("MessageEntry() data = %v", got.Data)
 	}
 

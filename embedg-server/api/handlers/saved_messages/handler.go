@@ -18,7 +18,6 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 	"github.com/merlinfuchs/embed-generator/embedg-server/store"
-	"gopkg.in/guregu/null.v4"
 )
 
 type SavedMessagesHandler struct {
@@ -39,17 +38,10 @@ func New(savedMessageStore store.SavedMessageStore, am *access.AccessManager, pl
 
 // logGuildChange logs a change to one of a guild's saved messages. Personal saved messages aren't
 // a guild's business, so they aren't logged.
-func (h *SavedMessagesHandler) logGuildChange(userID common.ID, guildID common.NullID, action model.AuditLogAction, messageID string, data map[string]any) {
-	if !guildID.Valid {
-		return
+func (h *SavedMessagesHandler) logGuildChange(userID common.ID, guildID common.NullID, action model.AuditLogAction, message *model.SavedMessage) {
+	if guildID.Valid && message != nil {
+		h.auditLog.Log(audit.ChangeEntry(guildID.ID, userID, action, message.ID, model.AuditLogData{Name: message.Name}))
 	}
-	h.auditLog.Log(model.AuditLogEntry{
-		GuildID:  guildID.ID,
-		UserID:   common.NullIDFrom(userID),
-		Action:   action,
-		TargetID: null.StringFrom(messageID),
-		Data:     data,
-	})
 }
 
 func (h *SavedMessagesHandler) HandleListSavedMessages(c *fiber.Ctx) error {
@@ -124,7 +116,7 @@ func (h *SavedMessagesHandler) HandleCreateSavedMessage(c *fiber.Ctx, req wire.S
 		slog.Error("Failed to create saved message", slog.Any("error", err))
 		return err
 	}
-	h.logGuildChange(session.UserID, guildID, model.AuditLogActionSavedMessageCreated, message.ID, map[string]any{"name": message.Name})
+	h.logGuildChange(session.UserID, guildID, model.AuditLogActionSavedMessageCreated, message)
 
 	return c.JSON(wire.SavedMessageCreateResponseWire{
 		Success: true,
@@ -183,7 +175,7 @@ func (h *SavedMessagesHandler) HandleUpdateSavedMessage(c *fiber.Ctx, req wire.S
 		slog.Error("Failed to update saved message", slog.Any("error", err))
 		return err
 	}
-	h.logGuildChange(session.UserID, guildID, model.AuditLogActionSavedMessageUpdated, message.ID, map[string]any{"name": message.Name})
+	h.logGuildChange(session.UserID, guildID, model.AuditLogActionSavedMessageUpdated, message)
 
 	return c.JSON(wire.SavedMessageUpdateResponseWire{
 		Success: true,
@@ -205,8 +197,9 @@ func (h *SavedMessagesHandler) HandleDeleteSavedMessage(c *fiber.Ctx) error {
 		}
 	}
 
+	var deleted *model.SavedMessage
 	if guildID.Valid {
-		err = h.savedMessageStore.DeleteSavedMessageForGuild(c.UserContext(), guildID.ID, messageID)
+		deleted, err = h.savedMessageStore.DeleteSavedMessageForGuild(c.UserContext(), guildID.ID, messageID)
 	} else {
 		err = h.savedMessageStore.DeleteSavedMessageForCreator(c.UserContext(), session.UserID, messageID)
 	}
@@ -218,7 +211,7 @@ func (h *SavedMessagesHandler) HandleDeleteSavedMessage(c *fiber.Ctx) error {
 		slog.Error("Failed to delete saved message", slog.Any("error", err))
 		return err
 	}
-	h.logGuildChange(session.UserID, guildID, model.AuditLogActionSavedMessageDeleted, messageID, nil)
+	h.logGuildChange(session.UserID, guildID, model.AuditLogActionSavedMessageDeleted, deleted)
 
 	return c.JSON(wire.SavedMessageDeleteResponseWire{
 		Success: true,
@@ -269,7 +262,7 @@ func (h *SavedMessagesHandler) HandleImportSavedMessages(c *fiber.Ctx, req wire.
 			return err
 		}
 		res[i] = savedMessageModelToWire(message)
-		h.logGuildChange(session.UserID, guildID, model.AuditLogActionSavedMessageImported, message.ID, map[string]any{"name": message.Name})
+		h.logGuildChange(session.UserID, guildID, model.AuditLogActionSavedMessageImported, message)
 	}
 
 	return c.JSON(wire.SavedMessagesImportResponseWire{

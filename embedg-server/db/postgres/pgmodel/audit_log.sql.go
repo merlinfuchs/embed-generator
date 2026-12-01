@@ -12,9 +12,9 @@ import (
 )
 
 const deleteAuditLogEntriesBefore = `-- name: DeleteAuditLogEntriesBefore :execrows
-DELETE FROM audit_log WHERE id IN (
-    SELECT old.id FROM audit_log AS old WHERE old.created_at < $1 LIMIT $2
-)
+DELETE FROM audit_log WHERE ctid = ANY(ARRAY(
+    SELECT old.ctid FROM audit_log AS old WHERE old.created_at < $1 LIMIT $2
+))
 `
 
 type DeleteAuditLogEntriesBeforeParams struct {
@@ -22,6 +22,7 @@ type DeleteAuditLogEntriesBeforeParams struct {
 	MaxRows int32
 }
 
+// Deletes by row location, which plans the same however large the table is.
 func (q *Queries) DeleteAuditLogEntriesBefore(ctx context.Context, arg DeleteAuditLogEntriesBeforeParams) (int64, error) {
 	result, err := q.db.Exec(ctx, deleteAuditLogEntriesBefore, arg.Before, arg.MaxRows)
 	if err != nil {

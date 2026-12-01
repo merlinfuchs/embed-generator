@@ -26,7 +26,7 @@ type AssistantPrompt struct {
 type AuditLog struct {
 	ID        int64
 	GuildID   int64
-	UserID    pgtype.Int8
+	UserID    int64
 	Action    string
 	TargetID  pgtype.Text
 	ChannelID pgtype.Int8

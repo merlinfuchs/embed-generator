@@ -45,16 +45,6 @@ func New(scheduledMessageStore store.ScheduledMessageStore, am *access.AccessMan
 	}
 }
 
-func (h *ScheduledMessageHandler) logChange(userID common.ID, guildID common.ID, action model.AuditLogAction, messageID string, data map[string]any) {
-	h.auditLog.Log(model.AuditLogEntry{
-		GuildID:  guildID,
-		UserID:   common.NullIDFrom(userID),
-		Action:   action,
-		TargetID: null.StringFrom(messageID),
-		Data:     data,
-	})
-}
-
 // checkCrosspost rejects publishing in a channel that has no following servers to publish to.
 func checkCrosspost(channel discord.GuildChannel, crosspost bool) error {
 	if crosspost && channel.Type() != discord.ChannelTypeGuildNews {
@@ -199,7 +189,7 @@ func (h *ScheduledMessageHandler) HandleCreateScheduledMessage(c *fiber.Ctx, req
 		slog.Error("Failed to create scheduled message", slog.Any("error", err))
 		return err
 	}
-	h.logChange(session.UserID, guildID, model.AuditLogActionScheduledMessageCreated, msg.ID, map[string]any{"name": msg.Name})
+	h.auditLog.Log(audit.ChangeEntry(guildID, session.UserID, model.AuditLogActionScheduledMessageCreated, msg.ID, model.AuditLogData{Name: msg.Name}))
 
 	return c.JSON(wire.ScheduledMessageCreateResponseWire{
 		Success: true,
@@ -378,7 +368,7 @@ func (h *ScheduledMessageHandler) HandleUpdateScheduledMessage(c *fiber.Ctx, req
 		slog.Error("Failed to update scheduled message", slog.Any("error", err))
 		return err
 	}
-	h.logChange(session.UserID, guildID, model.AuditLogActionScheduledMessageUpdated, msg.ID, map[string]any{"name": msg.Name})
+	h.auditLog.Log(audit.ChangeEntry(guildID, session.UserID, model.AuditLogActionScheduledMessageUpdated, msg.ID, model.AuditLogData{Name: msg.Name}))
 
 	return c.JSON(wire.ScheduledMessageUpdateResponseWire{
 		Success: true,
@@ -563,7 +553,7 @@ func (h *ScheduledMessageHandler) HandleDeleteScheduledMessage(c *fiber.Ctx) err
 		return err
 	}
 
-	err = h.scheduledMessageStore.DeleteScheduledMessage(c.UserContext(), guildID, messageID)
+	deleted, err := h.scheduledMessageStore.DeleteScheduledMessage(c.UserContext(), guildID, messageID)
 	if err != nil {
 		if errors.Is(err, store.ErrNotFound) {
 			return handlers.NotFound("unknown_message", "The scheduled message does not exist.")
@@ -571,7 +561,9 @@ func (h *ScheduledMessageHandler) HandleDeleteScheduledMessage(c *fiber.Ctx) err
 		slog.Error("Failed to delete scheduled message", slog.Any("error", err))
 		return err
 	}
-	h.logChange(session.UserID, guildID, model.AuditLogActionScheduledMessageDeleted, messageID, nil)
+	if deleted != nil {
+		h.auditLog.Log(audit.ChangeEntry(guildID, session.UserID, model.AuditLogActionScheduledMessageDeleted, deleted.ID, model.AuditLogData{Name: deleted.Name}))
+	}
 
 	return c.JSON(wire.ScheduledMessageDeleteResponseWire{
 		Success: true,

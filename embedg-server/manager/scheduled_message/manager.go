@@ -386,12 +386,13 @@ func (m *ScheduledMessageManager) SendScheduledMessage(ctx context.Context, sche
 	}
 
 	// The message is out at this point, failures below must not trigger a resend.
-	entry := audit.MessageEntry(scheduledMessage.GuildID, scheduledMessage.CreatorID, scheduledMessage.MessageID.Valid, msg, model.MessageSourceScheduledMessage)
-	// Test sends have no scheduled message yet.
+	// Test sends from the editor have no scheduled message yet.
+	source := model.MessageSourceScheduledTest
 	if scheduledMessage.ID != "" {
-		entry.TargetID = null.StringFrom(scheduledMessage.ID)
-		entry.Data["name"] = scheduledMessage.Name
+		source = model.MessageSourceScheduledMessage
 	}
+	entry := audit.MessageEntry(scheduledMessage.GuildID, scheduledMessage.CreatorID, scheduledMessage.MessageID.Valid, msg, source)
+	entry.TargetID = null.NewString(scheduledMessage.ID, scheduledMessage.ID != "")
 	m.auditLog.Log(entry)
 
 	if !hasActions {

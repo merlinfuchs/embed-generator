@@ -67,18 +67,9 @@ func New(
 	}
 }
 
-// logChange logs a change the session's user made to the guild's custom bot or its commands.
-func (h *CustomBotsHandler) logChange(c *fiber.Ctx, guildID common.ID, action model.AuditLogAction, commandID string, data map[string]any) {
-	entry := model.AuditLogEntry{
-		GuildID: guildID,
-		UserID:  common.NullIDFrom(c.Locals("session").(*session.Session).UserID),
-		Action:  action,
-		Data:    data,
-	}
-	if commandID != "" {
-		entry.TargetID = null.StringFrom(commandID)
-	}
-	h.auditLog.Log(entry)
+// sessionUserID is who's making the request, for handlers that don't need the session otherwise.
+func sessionUserID(c *fiber.Ctx) common.ID {
+	return c.Locals("session").(*session.Session).UserID
 }
 
 func (h *CustomBotsHandler) HandleConfigureCustomBot(c *fiber.Ctx, req wire.CustomBotConfigureRequestWire) error {
@@ -148,7 +139,7 @@ func (h *CustomBotsHandler) HandleConfigureCustomBot(c *fiber.Ctx, req wire.Cust
 	if err != nil {
 		return fmt.Errorf("failed to upsert custom bot: %w", err)
 	}
-	h.logChange(c, guildID, model.AuditLogActionCustomBotConfigured, "", map[string]any{"name": customBot.UserName})
+	h.auditLog.Log(audit.ChangeEntry(guildID, sessionUserID(c), model.AuditLogActionCustomBotConfigured, "", model.AuditLogData{Name: customBot.UserName}))
 
 	return c.JSON(wire.CustomBotConfigureResponseWire{
 		Success: true,
@@ -209,7 +200,7 @@ func (h *CustomBotsHandler) HandleUpdateCustomBotPresence(c *fiber.Ctx, req wire
 		}
 		return fmt.Errorf("failed to update custom bot presence: %w", err)
 	}
-	h.logChange(c, guildID, model.AuditLogActionCustomBotPresenceUpdated, "", nil)
+	h.auditLog.Log(audit.ChangeEntry(guildID, sessionUserID(c), model.AuditLogActionCustomBotPresenceUpdated, "", model.AuditLogData{}))
 
 	return c.JSON(wire.CustomBotUpdatePresenceResponseWire{
 		Success: true,
@@ -234,7 +225,7 @@ func (h *CustomBotsHandler) HandleDisableCustomBot(c *fiber.Ctx) error {
 		}
 		return fmt.Errorf("failed to delete custom bot: %w", err)
 	}
-	h.logChange(c, guildID, model.AuditLogActionCustomBotDisabled, "", nil)
+	h.auditLog.Log(audit.ChangeEntry(guildID, sessionUserID(c), model.AuditLogActionCustomBotDisabled, "", model.AuditLogData{}))
 
 	return c.JSON(wire.CustomBotDisableResponseWire{
 		Success: true,

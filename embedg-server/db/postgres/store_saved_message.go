@@ -135,12 +135,15 @@ func (c *Client) DeleteSavedMessageForCreator(ctx context.Context, creatorID com
 	return err
 }
 
-func (c *Client) DeleteSavedMessageForGuild(ctx context.Context, guildID common.ID, id string) error {
-	err := c.Q.DeleteSavedMessageForGuild(ctx, pgmodel.DeleteSavedMessageForGuildParams{
+func (c *Client) DeleteSavedMessageForGuild(ctx context.Context, guildID common.ID, id string) (*model.SavedMessage, error) {
+	rows, err := c.Q.DeleteSavedMessageForGuild(ctx, pgmodel.DeleteSavedMessageForGuildParams{
 		ID:      id,
 		GuildID: pgtype.Text{String: guildID.String(), Valid: true},
 	})
-	return err
+	if err != nil || len(rows) == 0 {
+		return nil, err
+	}
+	return rowToSavedMessage(rows[0]), nil
 }
 
 func (c *Client) GetSavedMessagesForCreator(ctx context.Context, creatorID common.ID) ([]model.SavedMessage, error) {

@@ -43,22 +43,41 @@ const (
 type AuditLogEntry struct {
 	GuildID common.ID
 	// UserID is who did it. For scheduled messages that's who created the schedule.
-	UserID    common.NullID
+	UserID    common.ID
 	Action    AuditLogAction
 	TargetID  null.String
 	ChannelID common.NullID
 	MessageID common.NullID
 	WebhookID common.NullID
-	// Data holds details for showing the entry, like the name of a saved message.
-	Data      map[string]any
+	Data      AuditLogData
 	CreatedAt time.Time
 }
 
-// MessageSource says where a sent message came from, in AuditLogEntry.Data.
+// AuditLogData holds the details for showing an entry.
+type AuditLogData struct {
+	// Name is the name of the saved message, scheduled message, form, custom command or custom
+	// bot the entry is about, as it was then.
+	Name string `json:"name,omitempty"`
+	// Source is where a sent or edited message came from.
+	Source MessageSource `json:"source,omitempty"`
+	// Count is how many custom commands were deployed.
+	Count int `json:"count,omitempty"`
+	// Added and Removed are the grants an access change added and removed.
+	Added   []AuditLogGrant `json:"added,omitempty"`
+	Removed []AuditLogGrant `json:"removed,omitempty"`
+}
+
+type AuditLogGrant struct {
+	Type     AccessGrantType `json:"type"`
+	TargetID common.ID       `json:"target_id"`
+}
+
 type MessageSource string
 
 const (
 	MessageSourceDashboard        MessageSource = "dashboard"
 	MessageSourceEmbedCommand     MessageSource = "embed_command"
 	MessageSourceScheduledMessage MessageSource = "scheduled_message"
+	// MessageSourceScheduledTest is a test send from the scheduled message editor.
+	MessageSourceScheduledTest MessageSource = "scheduled_test"
 )
