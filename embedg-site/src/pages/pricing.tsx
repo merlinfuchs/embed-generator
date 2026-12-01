@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import clsx from "clsx";
 import { CheckIcon, XMarkIcon } from "@heroicons/react/20/solid";
 import { Faq, LandingPage, Questions, Section } from "../components/landing";
@@ -16,12 +16,14 @@ const paidPlans = [
   {
     name: "Premium",
     monthly: "$4.99",
+    yearly: "$49.90",
     lifetime: "$99.99",
     tagline: "A custom bot, custom commands, and higher limits for one server.",
   },
   {
     name: "Ultimate",
     monthly: "$9.99",
+    yearly: "$99.90",
     lifetime: "$199.99",
     tagline:
       "Everything in Premium, with much higher limits for large servers.",
@@ -39,11 +41,11 @@ const faq: Faq[] = [
   },
   {
     q: "Can I cancel any time?",
-    a: "Yes. Cancel on the Premium page in the app, or in Discord under User Settings, then Subscriptions, if you subscribed there. The paid features stay until the end of the month you paid for.",
+    a: "Yes. Cancel on the Premium page in the app, or in Discord under User Settings, then Subscriptions, if you subscribed there. The paid features stay until the end of the month or year you paid for.",
   },
   {
     q: "Can I get a refund?",
-    a: "Yes, on request. For a purchase on the website, email contact@message.style within 24 hours of the first payment or a lifetime purchase, or within 3 days of a monthly renewal. Discord handles refunds for purchases in its store.",
+    a: "Yes, on request. For a purchase on the website, email contact@message.style within 24 hours of the first monthly payment or a lifetime purchase, within 3 days of a monthly renewal, or within 7 days of a yearly payment. Discord handles refunds for purchases in its store.",
     link: { label: "Refund policy", href: "/refund" },
   },
   {
@@ -52,8 +54,12 @@ const faq: Faq[] = [
   },
   {
     q: "Can I buy it in Discord instead?",
-    a: "Yes. Premium and Ultimate are also in Discord's store, at the same prices. Discord then takes the payment and handles refunds.",
+    a: "Yes. Premium and Ultimate are also in Discord's store, at the same monthly and lifetime prices. Discord then takes the payment and handles refunds. Paying yearly is only possible on the website.",
     link: { label: "Subscribe in Discord", href: DISCORD_STORE },
+  },
+  {
+    q: "Can I pay yearly?",
+    a: "Yes, on the website. A year of Premium is $49.90 and a year of Ultimate is $99.90, so you get 2 months free. You can switch between monthly and yearly on the Premium page. The new billing starts that day, and the unused part of what you paid is taken off.",
   },
   {
     q: "Can I switch between Premium and Ultimate?",
@@ -157,12 +163,14 @@ function PaidCard({
   previous,
   previousLimits,
   plans,
+  yearly,
 }: {
   plan: (typeof paidPlans)[number];
   limits?: PlanLimits;
   previous?: string;
   previousLimits?: PlanLimits;
   plans: Plans;
+  yearly: boolean;
 }): JSX.Element {
   const v = (value?: React.ReactNode) => <Value plans={plans} value={value} />;
 
@@ -177,9 +185,11 @@ function PaidCard({
         <p className="mb-0 mt-1 text-sm text-mist-400">{plan.tagline}</p>
         <div className="mb-6 mt-5 flex items-baseline gap-1.5">
           <span className="text-4xl font-bold text-mist-100">
-            {plan.monthly}
+            {yearly ? plan.yearly : plan.monthly}
           </span>
-          <span className="text-sm text-mist-400">a month per server</span>
+          <span className="text-sm text-mist-400">
+            {yearly ? "a year per server" : "a month per server"}
+          </span>
         </div>
         <Highlights
           plans={plans}
@@ -218,7 +228,10 @@ function PaidCard({
               : []),
           ]}
         />
-        <a href={APP_PREMIUM} className={clsx(amberButton, "block")}>
+        <a
+          href={yearly ? `${APP_PREMIUM}?billing=yearly` : APP_PREMIUM}
+          className={clsx(amberButton, "block")}
+        >
           Get {plan.name}
         </a>
         <p className={noteClass}>
@@ -412,6 +425,50 @@ function Comparison({ plans }: { plans: Plans }): JSX.Element {
   );
 }
 
+function BillingToggle({
+  yearly,
+  onChange,
+}: {
+  yearly: boolean;
+  onChange: (yearly: boolean) => void;
+}): JSX.Element {
+  const option = (active: boolean) =>
+    clsx(
+      "flex cursor-pointer items-center gap-2 rounded-md border-0 px-3.5 py-1.5 text-sm font-medium transition-colors",
+      active
+        ? "bg-white/10 text-mist-100"
+        : "bg-transparent text-mist-400 hover:text-mist-100",
+    );
+
+  return (
+    <div
+      role="radiogroup"
+      aria-label="Billing"
+      className="mb-5 inline-flex gap-1 rounded-lg border border-solid border-white/10 bg-ink-800 p-1"
+    >
+      <button
+        role="radio"
+        aria-checked={!yearly}
+        className={option(!yearly)}
+        onClick={() => onChange(false)}
+      >
+        Monthly
+      </button>
+      <button
+        role="radio"
+        aria-checked={yearly}
+        className={option(yearly)}
+        onClick={() => onChange(true)}
+      >
+        Yearly
+        <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-xs font-semibold text-amber-300">
+          2 months free
+        </span>
+      </button>
+    </div>
+  );
+}
+
 function paidLimits(plans: Plans, name?: string): PlanLimits | undefined {
   if (plans.status !== "loaded" || !name) return undefined;
   return plans.paid.find((p) => p.plan === name);
@@ -421,6 +478,7 @@ export default function Pricing(): JSX.Element {
   const plans = usePlans();
   // A self-hosted server without plans for sale.
   const nothingForSale = plans.status === "loaded" && plans.paid.length === 0;
+  const [yearly, setYearly] = useState(false);
 
   return (
     <LandingPage title={TITLE} description={DESCRIPTION} faq={faq}>
@@ -446,6 +504,7 @@ export default function Pricing(): JSX.Element {
           )}
           {!nothingForSale && (
             <>
+              <BillingToggle yearly={yearly} onChange={setYearly} />
               <div className="grid gap-5 lg:grid-cols-3">
                 <FreeCard plans={plans} />
                 {paidPlans.map((plan, i) => (
@@ -456,6 +515,7 @@ export default function Pricing(): JSX.Element {
                     limits={paidLimits(plans, plan.name)}
                     previousLimits={paidLimits(plans, paidPlans[i - 1]?.name)}
                     plans={plans}
+                    yearly={yearly}
                   />
                 ))}
               </div>

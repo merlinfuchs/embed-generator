@@ -1,5 +1,8 @@
 import { usePremiumPlansQuery } from "../api/queries";
-import type { GetPremiumPlanFeaturesResponseDataWire } from "../api/wire";
+import type {
+  GetPremiumPlanFeaturesResponseDataWire,
+  PremiumPlanWire,
+} from "../api/wire";
 
 export type Limit =
   | "max_saved_messages"
@@ -25,6 +28,15 @@ export function usePlan(name: string) {
   return usePlans()?.find((p) => p.plan === name);
 }
 
+/** The Paddle price of the plan's subscription, the yearly one if asked for and sold. */
+export function subscriptionPriceId(
+  plan: PremiumPlanWire | undefined,
+  yearly: boolean,
+) {
+  if (!plan) return "";
+  return (yearly && plan.paddle_yearly_price_id) || plan.paddle_price_id;
+}
+
 /**
  * The plans that raise the limit above what the features allow, cheapest
  * first. None while either is unknown.
@@ -37,4 +49,14 @@ export function upgradesFor(
   if (!features || !plans) return [];
 
   return plans.filter((p) => p[limit] > features[limit]);
+}
+
+/**
+ * How many whole months a year at the yearly price saves over 12 monthly payments, or 0. Prices
+ * converted to another currency are rounded, so a year at 10 times the monthly price can come out
+ * a cent off and still counts as 2 months.
+ */
+export function monthsFree(monthly: number, yearly: number) {
+  if (monthly <= 0) return 0;
+  return Math.max(Math.floor(12 - yearly / monthly + 0.01), 0);
 }

@@ -20,6 +20,11 @@ export const changelog: ChangeDay[] = [
     date: "2026-12-01",
     changes: [
       {
+        title: "Pay yearly and get 2 months free",
+        text: "Premium and Ultimate can be paid for a year at a time on the website, at 10 times the monthly price. Pick Yearly above the plans on the Premium page. A server that pays monthly can switch to yearly there too.",
+        href: "/pricing",
+      },
+      {
         title: "Compare the plans on the new pricing page",
         text: "The pricing page shows what Free, Premium, and Ultimate include, with every limit side by side. The Premium page in the app now shows Premium and Ultimate next to each other too.",
         href: "/pricing",

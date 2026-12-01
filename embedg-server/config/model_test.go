@@ -74,6 +74,11 @@ func TestValidatePlans(t *testing.T) {
 		{"unnamed consumable", []model.Plan{{ID: "a", Consumable: true, Features: premium}}, true},
 		{"different paddle prices", []model.Plan{{ID: "a", PaddlePriceID: "pri_a"}, {ID: "b", PaddlePriceID: "pri_b"}}, false},
 		{"same paddle price", []model.Plan{{ID: "a", PaddlePriceID: "pri_a"}, {ID: "b", PaddlePriceID: "pri_a"}}, true},
+		{"yearly price", []model.Plan{{ID: "a", Name: "Premium", PaddlePriceID: "pri_a", PaddleYearlyPriceID: "pri_a_yearly"}}, false},
+		{"yearly price of another plan", []model.Plan{{ID: "a", Name: "Premium", PaddlePriceID: "pri_a", PaddleYearlyPriceID: "pri_y"}, {ID: "b", Name: "Ultimate", PaddlePriceID: "pri_y"}}, true},
+		{"yearly price same as monthly", []model.Plan{{ID: "a", Name: "Premium", PaddlePriceID: "pri_a", PaddleYearlyPriceID: "pri_a"}}, true},
+		{"yearly price on lifetime plan", []model.Plan{{ID: "a", Name: "Premium", Consumable: true, PaddlePriceID: "pri_a", PaddleYearlyPriceID: "pri_y"}}, true},
+		{"yearly price on unnamed plan", []model.Plan{{ID: "a", PaddlePriceID: "pri_a", PaddleYearlyPriceID: "pri_y"}}, true},
 	}
 
 	for _, tt := range tests {

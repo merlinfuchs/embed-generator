@@ -647,10 +647,12 @@ export interface GetPremiumPlanFeaturesResponseDataWire {
 export type GetPremiumPlanFeaturesResponseWire = APIResponse<GetPremiumPlanFeaturesResponseDataWire>;
 export interface PremiumPlanWire extends GetPremiumPlanFeaturesResponseDataWire {
   /**
-   * PaddlePriceID and PaddleLifetimePriceID buy the plan on the website, every month or once.
+   * PaddlePriceID, PaddleYearlyPriceID and PaddleLifetimePriceID buy the plan on the website,
+   * every month, every year or once.
    * They're empty when it's only sold in Discord's store.
    */
   paddle_price_id: string;
+  paddle_yearly_price_id: string;
   paddle_lifetime_price_id: string;
 }
 /**
@@ -720,6 +722,10 @@ export interface PremiumSubscriptionWire {
    * Plan is the name of the plan, like Premium.
    */
   plan: string;
+  /**
+   * Yearly is whether it renews every year instead of every month.
+   */
+  yearly: boolean;
   /**
    * Status is active, past_due, paused or canceled.
    */

@@ -35,9 +35,11 @@ type GetPremiumPlanFeaturesResponseWire APIResponse[GetPremiumPlanFeaturesRespon
 
 type PremiumPlanWire struct {
 	GetPremiumPlanFeaturesResponseDataWire `tstype:",extends"`
-	// PaddlePriceID and PaddleLifetimePriceID buy the plan on the website, every month or once.
+	// PaddlePriceID, PaddleYearlyPriceID and PaddleLifetimePriceID buy the plan on the website,
+	// every month, every year or once.
 	// They're empty when it's only sold in Discord's store.
 	PaddlePriceID         string `json:"paddle_price_id"`
+	PaddleYearlyPriceID   string `json:"paddle_yearly_price_id"`
 	PaddleLifetimePriceID string `json:"paddle_lifetime_price_id"`
 }
 
@@ -116,6 +118,8 @@ type PremiumSubscriptionWire struct {
 	GuildID common.ID `json:"guild_id"`
 	// Plan is the name of the plan, like Premium.
 	Plan string `json:"plan"`
+	// Yearly is whether it renews every year instead of every month.
+	Yearly bool `json:"yearly"`
 	// Status is active, past_due, paused or canceled.
 	Status              string    `json:"status"`
 	CurrentPeriodEndsAt null.Time `json:"current_period_ends_at"`

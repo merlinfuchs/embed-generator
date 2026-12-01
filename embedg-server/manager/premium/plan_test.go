@@ -108,7 +108,7 @@ func TestEmbedLinkAttribution(t *testing.T) {
 func TestPlanForPaddleEntitlements(t *testing.T) {
 	m := NewPremiumManager(Config{Plans: []model.Plan{
 		{ID: "default", Default: true, Features: model.PlanFeatures{MaxSavedMessages: 25}},
-		{ID: "premium_server", Name: "Premium", SKUID: "premium", PaddlePriceID: "pri_premium", Features: model.PlanFeatures{MaxSavedMessages: 100}},
+		{ID: "premium_server", Name: "Premium", SKUID: "premium", PaddlePriceID: "pri_premium", PaddleYearlyPriceID: "pri_premium_yearly", Features: model.PlanFeatures{MaxSavedMessages: 100}},
 		{ID: "ultimate_server", Name: "Ultimate", SKUID: "ultimate", PaddlePriceID: "pri_ultimate", Features: model.PlanFeatures{MaxSavedMessages: 500}},
 	}}, common.Shards{}, nil, nil, nil)
 
@@ -128,6 +128,7 @@ func TestPlanForPaddleEntitlements(t *testing.T) {
 	}{
 		{"paddle subscription", []model.Entitlement{subscription("pri_premium")}, "Premium", 100},
 		{"paddle purchase", []model.Entitlement{purchase("pri_ultimate")}, "Ultimate", 500},
+		{"yearly paddle subscription", []model.Entitlement{subscription("pri_premium_yearly")}, "Premium", 100},
 		{"same plan from both stores", []model.Entitlement{discord("premium"), subscription("pri_premium")}, "Premium", 100},
 		{"highest plan across stores", []model.Entitlement{discord("premium"), subscription("pri_ultimate")}, "Ultimate", 500},
 		{"unknown price", []model.Entitlement{subscription("pri_other")}, "", 25},
@@ -140,5 +141,24 @@ func TestPlanForPaddleEntitlements(t *testing.T) {
 				t.Errorf("got %q with %d saved, want %q with %d", plan, features.MaxSavedMessages, tt.wantPlan, tt.wantSaved)
 			}
 		})
+	}
+}
+
+func TestGetPaddlePrices(t *testing.T) {
+	m := NewPremiumManager(Config{Plans: []model.Plan{
+		{ID: "premium_server", Name: "Premium", PaddlePriceID: "pri_monthly", PaddleYearlyPriceID: "pri_yearly"},
+		{ID: "premium_lifetime", Name: "Premium", Consumable: true, PaddlePriceID: "pri_lifetime"},
+		{ID: "ultimate_server", Name: "Ultimate", PaddlePriceID: "pri_ultimate"},
+	}}, common.Shards{}, nil, nil, nil)
+
+	want := model.PaddlePrices{Monthly: "pri_monthly", Yearly: "pri_yearly", Lifetime: "pri_lifetime"}
+	if got := m.GetPaddlePrices("Premium"); got != want {
+		t.Errorf("GetPaddlePrices(Premium) = %+v, want %+v", got, want)
+	}
+	if got := m.GetPaddlePrices("Ultimate"); got != (model.PaddlePrices{Monthly: "pri_ultimate"}) {
+		t.Errorf("GetPaddlePrices(Ultimate) = %+v, want only monthly", got)
+	}
+	if plan := m.GetPlanByPaddlePriceID("pri_yearly"); plan == nil || plan.ID != "premium_server" {
+		t.Errorf("GetPlanByPaddlePriceID(pri_yearly) = %+v, want premium_server", plan)
 	}
 }
