@@ -216,7 +216,7 @@ export function useCheckout() {
     transactionId.current = waitForPurchase ? id : null;
     paddle.Checkout.open({
       transactionId: id,
-      settings: { displayMode: "overlay", theme: "dark" },
+      settings: { displayMode: "overlay", theme: "light" },
     });
   }
 
