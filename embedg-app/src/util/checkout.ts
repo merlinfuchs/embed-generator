@@ -125,9 +125,9 @@ export function useWaitForWebhook(notifyWhenLate = true) {
         setWaiting(false);
         if (!notifyWhenLate) return;
         createToast({
-          title: "Paddle is still processing it",
+          title: "Your payment went through",
           message:
-            "It can take a few minutes to show up. Reload the page to check again.",
+            "Your purchase can take a few minutes to show up. Reload the page to check again.",
           type: "info",
           timeout: 15000,
         });

@@ -135,7 +135,7 @@ export default function SubscriptionManage({ subscription }: Props) {
       {cancelModal && (
         <ConfirmModal
           title={`Cancel ${plan} for this server?`}
-          subTitle={`${plan} stays until ${renewsAt ?? "the end of the period you paid for"}. You won't be charged again.`}
+          subTitle={`${plan} stays until ${renewsAt ?? "the end of the month you paid for"}. You won't be charged again.`}
           pending={cancel.isPending}
           onClose={() => setCancelModal(false)}
           onConfirm={() =>
