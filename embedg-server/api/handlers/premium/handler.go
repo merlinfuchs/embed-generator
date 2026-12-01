@@ -123,6 +123,7 @@ func planFeaturesToWire(plan string, features model.PlanFeatures) wire.GetPremiu
 		MaxForms:                     features.MaxForms,
 		MaxTemplateOps:               features.MaxTemplateOps,
 		MaxKVKeys:                    features.MaxKVKeys,
+		AuditLogDays:                 features.AuditLogVisibleDays(),
 		EmbedLinkAttribution:         features.EmbedLinkAttribution(),
 	}
 }

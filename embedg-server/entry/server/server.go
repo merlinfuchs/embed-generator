@@ -81,7 +81,7 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 
 	accessManager := access.New(guildState, pg, pg, embedg.Rest(), embedg, sessionManager)
 
-	auditLogger := audit.NewLogger(pg, shards)
+	auditLogger := audit.NewLogger(pg, shards, cfg.Premium.Plans)
 	go auditLogger.Run(ctx)
 	actionParser := parser.New(accessManager, pg, pg, guildState)
 	forwarder, err := forward.New(pg, cfg.Forms.ProxyURL)

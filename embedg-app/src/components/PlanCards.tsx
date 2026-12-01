@@ -68,6 +68,12 @@ function highlights(plan: PremiumPlanWire, previous?: PremiumPlanWire) {
       text: "image uploads",
     });
   }
+  if (!previous || plan.audit_log_days > previous.audit_log_days) {
+    items.push({
+      value: `${plan.audit_log_days} days`,
+      text: "of audit log history",
+    });
+  }
   return items;
 }
 

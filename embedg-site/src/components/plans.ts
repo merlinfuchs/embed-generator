@@ -17,6 +17,7 @@ export interface PlanLimits {
   max_periodic_scheduled_messages: number;
   max_forms: number;
   embed_link_attribution: boolean;
+  audit_log_days: number;
 }
 
 export type Plans =

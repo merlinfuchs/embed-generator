@@ -34,7 +34,7 @@ func (f *fakeStore) ListAuditLogEntries(context.Context, store.ListAuditLogEntri
 
 func TestLoggerLog(t *testing.T) {
 	store := &fakeStore{}
-	logger := NewLogger(store, common.Shards{})
+	logger := NewLogger(store, common.Shards{}, nil)
 
 	// A request that's cancelled by now still gets its entry.
 	ctx, cancel := context.WithCancel(context.Background())
@@ -87,14 +87,16 @@ func TestMessageEntry(t *testing.T) {
 	}
 }
 
-func TestVisibleDays(t *testing.T) {
-	if got := VisibleDays(model.PlanFeatures{}); got != 7 {
-		t.Errorf("VisibleDays(free) = %d, want 7", got)
+func TestNewLoggerRetention(t *testing.T) {
+	plans := []model.Plan{
+		{ID: "default", Default: true, Features: model.PlanFeatures{AuditLogDays: 7}},
+		{ID: "premium", Name: "Premium", Features: model.PlanFeatures{IsPremium: true, AuditLogDays: 30}},
+		{ID: "ultimate", Name: "Ultimate", Features: model.PlanFeatures{IsPremium: true, AuditLogDays: 90}},
 	}
-	if got := VisibleDays(model.PlanFeatures{IsPremium: true}); got != 30 {
-		t.Errorf("VisibleDays(premium) = %d, want 30", got)
+	if got := NewLogger(nil, common.Shards{}, plans).retention; got != 90*24*time.Hour {
+		t.Errorf("retention = %v, want 90 days", got)
 	}
-	if time.Duration(VisibleDays(model.PlanFeatures{IsPremium: true}))*24*time.Hour > retention {
-		t.Error("a plan shows more days than entries are kept")
+	if got := NewLogger(nil, common.Shards{}, nil).retention; got != 7*24*time.Hour {
+		t.Errorf("retention without plans = %v, want 7 days", got)
 	}
 }

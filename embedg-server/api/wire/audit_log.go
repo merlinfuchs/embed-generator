@@ -48,7 +48,7 @@ type AuditLogWire struct {
 	// Users are the users of the entries who logged in to Embed Generator before. The others
 	// can be looked up one at a time.
 	Users []GuildUserWire `json:"users"`
-	// Days is how far back the server's plan shows the log, PremiumDays how far Premium does.
+	// Days is how far back the server's plan shows the log, PremiumDays how far the cheapest paid plan does.
 	Days        int `json:"days"`
 	PremiumDays int `json:"premium_days"`
 	// NextCursor gets the next page of older entries when passed as cursor. It's null on the

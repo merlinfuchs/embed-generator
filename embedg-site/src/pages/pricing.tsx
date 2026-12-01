@@ -1,12 +1,7 @@
 import React from "react";
 import clsx from "clsx";
 import { CheckIcon, XMarkIcon } from "@heroicons/react/20/solid";
-import {
-  Faq,
-  LandingPage,
-  Questions,
-  Section,
-} from "../components/landing";
+import { Faq, LandingPage, Questions, Section } from "../components/landing";
 import { formatMB, PlanLimits, Plans, usePlans } from "../components/plans";
 
 const TITLE = "Pricing for Free, Premium, and Ultimate | Embed Generator";
@@ -28,7 +23,8 @@ const paidPlans = [
     name: "Ultimate",
     monthly: "$9.99",
     lifetime: "$199.99",
-    tagline: "Everything in Premium, with much higher limits for large servers.",
+    tagline:
+      "Everything in Premium, with much higher limits for large servers.",
   },
 ];
 
@@ -141,6 +137,7 @@ function FreeCard({ plans }: { plans: Plans }): JSX.Element {
             menu
           </>,
           <>{v(free?.max_ai_prompts_per_month)} AI assistant prompts a month</>,
+          <>{v(free?.audit_log_days)} days of audit log history</>,
         ]}
       />
       <a
@@ -158,11 +155,13 @@ function PaidCard({
   plan,
   limits,
   previous,
+  previousLimits,
   plans,
 }: {
   plan: (typeof paidPlans)[number];
   limits?: PlanLimits;
   previous?: string;
+  previousLimits?: PlanLimits;
   plans: Plans;
 }): JSX.Element {
   const v = (value?: React.ReactNode) => <Value plans={plans} value={value} />;
@@ -208,9 +207,15 @@ function PaidCard({
               select menu
             </>,
             <>
-              {v(limits?.max_ai_prompts_per_month)} AI assistant prompts a
-              month
+              {v(limits?.max_ai_prompts_per_month)} AI assistant prompts a month
             </>,
+            // Only where it's longer than the plan below.
+            ...(!previous ||
+            (limits &&
+              previousLimits &&
+              limits.audit_log_days > previousLimits.audit_log_days)
+              ? [<>{v(limits?.audit_log_days)} days of audit log history</>]
+              : []),
           ]}
         />
         <a href={APP_PREMIUM} className={clsx(amberButton, "block")}>
@@ -287,6 +292,23 @@ const groups: { title: string; rows: Row[] }[] = [
       {
         label: "AI assistant prompts a month",
         cell: (p) => p.max_ai_prompts_per_month,
+      },
+    ],
+  },
+  {
+    title: "Server management",
+    rows: [
+      {
+        label: "Choose who can use it by permission, role, or member",
+        cell: () => true,
+      },
+      {
+        label: "Every webhook in the server and who created it",
+        cell: () => true,
+      },
+      {
+        label: "Audit log history",
+        cell: (p) => `${p.audit_log_days} days`,
       },
     ],
   },
@@ -390,6 +412,11 @@ function Comparison({ plans }: { plans: Plans }): JSX.Element {
   );
 }
 
+function paidLimits(plans: Plans, name?: string): PlanLimits | undefined {
+  if (plans.status !== "loaded" || !name) return undefined;
+  return plans.paid.find((p) => p.plan === name);
+}
+
 export default function Pricing(): JSX.Element {
   const plans = usePlans();
   // A self-hosted server without plans for sale.
@@ -408,8 +435,7 @@ export default function Pricing(): JSX.Element {
           </h1>
           {nothingForSale ? (
             <p className="m-0 max-w-2xl text-lg leading-relaxed text-mist-400">
-              This site doesn't sell any plans. Everything on it is free to
-              use.
+              This site doesn't sell any plans. Everything on it is free to use.
             </p>
           ) : (
             <p className="mb-12 max-w-2xl text-lg leading-relaxed text-mist-400">
@@ -427,11 +453,8 @@ export default function Pricing(): JSX.Element {
                     key={plan.name}
                     plan={plan}
                     previous={paidPlans[i - 1]?.name}
-                    limits={
-                      plans.status === "loaded"
-                        ? plans.paid.find((p) => p.plan === plan.name)
-                        : undefined
-                    }
+                    limits={paidLimits(plans, plan.name)}
+                    previousLimits={paidLimits(plans, paidPlans[i - 1]?.name)}
                     plans={plans}
                   />
                 ))}

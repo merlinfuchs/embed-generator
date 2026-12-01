@@ -54,7 +54,7 @@ Features (feature | what it means for the user | free or paid):
 - Snowflake Decoder | paste any Discord ID to see when it was created, or turn a date into an ID | free
 - /embed, /message, /format, and /image in Discord | build or copy messages without opening the website | free
 
-Plan limits are read from the prod config on 2026-11-02. That file is the source of truth. https://message.style/api/premium/plans serves the free plan, with an empty name, and the paid plans from it. embedg.example.toml is the dev config and doesn't match production.
+Plan limits are read from the prod config on 2026-11-02. That file is the source of truth. https://message.style/api/premium/plans serves the free plan, with an empty name, and the paid plans from it. embedg.example.toml is the dev config and doesn't match production. The audit log days are audit_log_days in the config. Plans without it get 7 days, or 30 with is_premium, which is what prod has.
 
 Free plan:
 - 25 saved messages, with no earlier versions kept.
@@ -63,12 +63,13 @@ Free plan:
 - 3 forms.
 - 5 AI assistant prompts a month.
 - Images up to 1 MB.
+- Audit log of the last 7 days.
 - No custom bot, no custom commands, no sending to other channels, no replies built in the action.
 - Embed Links with a custom component end with a "Link preview from message.style" line. It's left out only for links created while logged in by someone who bought Premium, Ultimate, or the one-time removal, since a plan bought by someone else for a server doesn't count. Links created before the purchase keep the line.
 
 Paid plans:
-- Premium: $4.99 a month per server. 100 saved messages, 5 versions each. 10 actions per component. 25 scheduled messages, all of them can be recurring. 10 forms. 100 AI prompts a month. Custom bot. 25 custom commands. Images up to 8 MB.
-- Ultimate: $9.99 a month per server. Everything in Premium. 500 saved messages, 50 versions each. 15 actions per component. 100 scheduled messages, all of them can be recurring. 25 forms. 250 AI prompts a month. 50 custom commands. Images up to 8 MB.
+- Premium: $4.99 a month per server. 100 saved messages, 5 versions each. 10 actions per component. 25 scheduled messages, all of them can be recurring. 10 forms. 100 AI prompts a month. Custom bot. 25 custom commands. Images up to 8 MB. Audit log of the last 30 days.
+- Ultimate: $9.99 a month per server. Everything in Premium. 500 saved messages, 50 versions each. 15 actions per component. 100 scheduled messages, all of them can be recurring. 25 forms. 250 AI prompts a month. 50 custom commands. Images up to 8 MB. Audit log of the last 30 days.
 - Premium Lifetime $99.99 and Ultimate Lifetime $199.99, paid once. Discord's store shows them in the buyer's local currency, like €99.99 in Europe, but the prices are set in dollars. On the website the server is picked at checkout, and a server with an active website subscription has to cancel it first. Bought in Discord's store, it's activated on a server from /premium in the app. It can't be moved to another server after that.
 - One-time removal of the embed link line: $2.99, paid once. Live in the store, price checked in the Developer Portal on 2026-11-30. It belongs to your Discord account, not a server, and only removes the "Link preview from message.style" line from Embed Links you create. message.style/premium/embed-links opens its store page in Discord. Its name in the store: Remove Link Attribution. On the website it's bought from the Embed Links page, with Buy in Discord as the other option.
 - Don't mention plans that aren't for sale.

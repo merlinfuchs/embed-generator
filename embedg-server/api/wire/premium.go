@@ -25,6 +25,8 @@ type GetPremiumPlanFeaturesResponseDataWire struct {
 	MaxForms                     int    `json:"max_forms"`
 	MaxTemplateOps               int    `json:"max_template_ops"`
 	MaxKVKeys                    int    `json:"max_kv_keys"`
+	// AuditLogDays is how many days back the server's audit log goes.
+	AuditLogDays int `json:"audit_log_days"`
 	// EmbedLinkAttribution is whether embed links end with the "Link preview from message.style" line.
 	EmbedLinkAttribution bool `json:"embed_link_attribution"`
 }

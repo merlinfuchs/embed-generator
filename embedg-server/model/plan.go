@@ -58,6 +58,8 @@ type PlanFeatures struct {
 	// RemoveEmbedLinkAttribution leaves the attribution line out of the embed links the user
 	// creates. Plans with IsPremium do that already, this is for selling it on its own.
 	RemoveEmbedLinkAttribution bool `toml:"remove_embed_link_attribution"`
+	// AuditLogDays is how many days back the audit log goes, see AuditLogVisibleDays.
+	AuditLogDays int `toml:"audit_log_days"`
 }
 
 func (f *PlanFeatures) Merge(b PlanFeatures) {
@@ -94,6 +96,9 @@ func (f *PlanFeatures) Merge(b PlanFeatures) {
 	if b.MaxAIPromptsPerMonth > f.MaxAIPromptsPerMonth {
 		f.MaxAIPromptsPerMonth = b.MaxAIPromptsPerMonth
 	}
+	if b.AuditLogVisibleDays() > f.AuditLogVisibleDays() {
+		f.AuditLogDays = b.AuditLogVisibleDays()
+	}
 
 	f.AdvancedActionTypes = f.AdvancedActionTypes || b.AdvancedActionTypes
 	f.IsPremium = f.IsPremium || b.IsPremium
@@ -104,4 +109,16 @@ func (f *PlanFeatures) Merge(b PlanFeatures) {
 // EmbedLinkAttribution is whether the embed links the user creates end with the attribution line.
 func (f PlanFeatures) EmbedLinkAttribution() bool {
 	return !f.IsPremium && !f.RemoveEmbedLinkAttribution
+}
+
+// AuditLogVisibleDays is how many days back the audit log goes. Plans configured before
+// audit_log_days existed get 7 days, or 30 with is_premium.
+func (f PlanFeatures) AuditLogVisibleDays() int {
+	if f.AuditLogDays > 0 {
+		return f.AuditLogDays
+	}
+	if f.IsPremium {
+		return 30
+	}
+	return 7
 }
