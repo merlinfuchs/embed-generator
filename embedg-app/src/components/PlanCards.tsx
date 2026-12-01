@@ -1,4 +1,4 @@
-import { CheckIcon } from "@heroicons/react/20/solid";
+import { CheckCircleIcon, CheckIcon } from "@heroicons/react/20/solid";
 import { useState } from "react";
 import { useUserQuery } from "../api/queries";
 import type { PremiumPlanWire } from "../api/wire";
@@ -21,33 +21,52 @@ const taglines: Record<string, string> = {
 const buttonClass =
   "block bg-amber-400 px-4 py-2.5 rounded-lg transition-colors hover:bg-amber-300 text-ink-900 font-semibold w-full text-center";
 
-const noteClass =
-  "rounded-lg border border-white/10 px-4 py-2.5 text-center text-sm text-mist-300";
+// Takes the button's place, at its height, so the cards' bottom edges still line up.
+const statusClass = "flex items-center gap-2 py-2.5 text-sm text-mist-400";
+
+/** What the plan adds. The number leads, so the plans compare at a glance. */
+interface Highlight {
+  value?: string | number;
+  text: string;
+}
 
 /** What the plan adds, with the limits of the config. The cheapest plan is compared to free. */
 function highlights(plan: PremiumPlanWire, previous?: PremiumPlanWire) {
-  const items = previous
-    ? [`Everything in ${previous.plan}`]
+  const items: Highlight[] = previous
+    ? [{ text: `Everything in ${previous.plan}` }]
     : [
-        "A custom bot with your own name and avatar",
-        "Buttons and commands that send messages to other channels",
+        { text: "A custom bot with your own name and avatar" },
+        { text: "Buttons and commands that send messages to other channels" },
       ];
 
   items.push(
-    `${plan.max_custom_commands} custom commands`,
-    `${plan.max_saved_messages} saved messages, ${plan.max_saved_message_versions} earlier versions of each`,
-    `${plan.max_periodic_scheduled_messages} recurring scheduled messages`,
-    `${plan.max_forms} forms`,
-    `${plan.max_actions_per_component} actions per button or select menu`,
-    `${plan.max_ai_prompts_per_month} AI assistant prompts a month`,
+    { value: plan.max_custom_commands, text: "custom commands" },
+    {
+      value: plan.max_saved_messages,
+      text: `saved messages, ${plan.max_saved_message_versions} earlier versions of each`,
+    },
+    {
+      value: plan.max_periodic_scheduled_messages,
+      text: "recurring scheduled messages",
+    },
+    { value: plan.max_forms, text: "forms" },
+    {
+      value: plan.max_actions_per_component,
+      text: "actions per button or select menu",
+    },
+    {
+      value: plan.max_ai_prompts_per_month,
+      text: "AI assistant prompts a month",
+    },
   );
   if (
     !previous ||
     plan.max_image_upload_size > previous.max_image_upload_size
   ) {
-    items.push(
-      `Images up to ${Math.round(plan.max_image_upload_size / 1_000_000)} MB`,
-    );
+    items.push({
+      value: `${Math.round(plan.max_image_upload_size / 1_000_000)} MB`,
+      text: "image uploads",
+    });
   }
   return items;
 }
@@ -126,9 +145,14 @@ function PlanCard({
       )}
       <ul className="relative mt-6 mb-6 flex-auto space-y-2.5">
         {highlights(plan, previous).map((item) => (
-          <li key={item} className="flex gap-2.5 text-sm text-mist-300">
-            <CheckIcon className="mt-0.5 h-4 w-4 flex-none text-amber-300" />
-            {item}
+          <li key={item.text} className="flex gap-2.5 text-sm text-mist-400">
+            <CheckIcon className="mt-0.5 h-4 w-4 flex-none text-mist-500" />
+            <span>
+              {item.value !== undefined && (
+                <span className="font-semibold text-white">{item.value} </span>
+              )}
+              {item.text}
+            </span>
           </li>
         ))}
       </ul>
@@ -138,10 +162,16 @@ function PlanCard({
             Log in to get {plan.plan}
           </LoginLink>
         ) : current ? (
-          <div className={noteClass}>Active on this server</div>
+          <div className={statusClass}>
+            <CheckCircleIcon className="h-5 w-5 flex-none text-amber-300" />
+            Active on this server
+          </div>
         ) : features &&
           plans.findIndex((p) => p.plan === features.plan) > rank ? (
-          <div className={noteClass}>Included in {features.plan}</div>
+          <div className={statusClass}>
+            <CheckCircleIcon className="h-5 w-5 flex-none text-mist-500" />
+            Included in {features.plan}
+          </div>
         ) : (
           <PlanAction plan={plan.plan} upgrade={!!features?.is_premium} />
         )}
@@ -157,7 +187,7 @@ function PlanAction({ plan, upgrade }: { plan: string; upgrade: boolean }) {
 
   if (!guildId) {
     return (
-      <div className={noteClass}>
+      <div className={statusClass}>
         Pick the server to get {plan} for at the top of the sidebar.
       </div>
     );

@@ -22,16 +22,16 @@ export default function PremiumView() {
   return (
     <div className="overflow-y-auto w-full">
       <div className="px-4 max-w-5xl mx-auto mb-20 mt-5 lg:mt-10 w-full">
-        <div className="flex items-center px-3 py-3 space-x-3 mb-8">
-          <StarIcon className="text-amber-300 h-14 w-14 flex-none" />
-          <div className="flex-auto">
+        <div className="flex items-center px-1 py-3 gap-4 mb-6">
+          <StarIcon className="text-amber-300 h-10 w-10 sm:h-12 sm:w-12 flex-none" />
+          <div className="flex-auto max-w-2xl">
             <div className="font-bold text-white text-xl">
               Embed Generator <span className="text-amber-300">{planName}</span>
             </div>
             <div className="text-light text-sm text-mist-400">
               {features?.is_premium
                 ? `This server has ${planName}. Thanks for supporting Embed Generator!`
-                : "Get a custom bot, custom commands, and higher limits for one server. Premium pays for hosting and keeps Embed Generator free for everyone else."}
+                : "Premium pays for hosting and keeps Embed Generator free for everyone else."}
             </div>
           </div>
         </div>

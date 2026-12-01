@@ -2,7 +2,6 @@ import React from "react";
 import clsx from "clsx";
 import { CheckIcon, XMarkIcon } from "@heroicons/react/20/solid";
 import {
-  ClosingCta,
   Faq,
   LandingPage,
   Questions,
@@ -71,7 +70,9 @@ const faq: Faq[] = [
 ];
 
 function Value({ plans, value }: { plans: Plans; value: React.ReactNode }) {
-  if (plans.status === "loaded") return <>{value}</>;
+  if (plans.status === "loaded") {
+    return <span className="font-semibold text-mist-100">{value}</span>;
+  }
   return (
     <span
       className={clsx(
@@ -83,6 +84,13 @@ function Value({ plans, value }: { plans: Plans; value: React.ReactNode }) {
 }
 
 // Items with a limit in them are left out when the limits couldn't be loaded.
+// Buying is amber everywhere, like on the app's Premium page.
+const amberButton =
+  "rounded-lg bg-amber-400 px-5 py-2.5 text-center font-semibold text-ink-900 transition-colors hover:bg-amber-300 hover:text-ink-900 hover:no-underline";
+
+// Two lines high on every card, so the buttons above line up.
+const noteClass = "mb-0 mt-3 min-h-[2.5rem] text-center text-sm text-mist-400";
+
 function Highlights({
   plans,
   items,
@@ -96,8 +104,8 @@ function Highlights({
   return (
     <ul className="m-0 mb-8 flex-auto list-none space-y-3 p-0">
       {shown.map((item, i) => (
-        <li key={i} className="flex gap-3 text-sm text-mist-300">
-          <CheckIcon className="mt-0.5 h-4 w-4 flex-none text-amber-300" />
+        <li key={i} className="flex gap-3 text-sm text-mist-400">
+          <CheckIcon className="mt-0.5 h-4 w-4 flex-none text-mist-500" />
           <span>{item}</span>
         </li>
       ))}
@@ -141,6 +149,7 @@ function FreeCard({ plans }: { plans: Plans }): JSX.Element {
       >
         Open App
       </a>
+      <p className={noteClass}>No account needed to start.</p>
     </div>
   );
 }
@@ -204,13 +213,10 @@ function PaidCard({
             </>,
           ]}
         />
-        <a
-          href={APP_PREMIUM}
-          className="block rounded-lg bg-amber-400 px-4 py-2.5 text-center font-semibold text-ink-900 transition-colors hover:bg-amber-300 hover:text-ink-900 hover:no-underline"
-        >
+        <a href={APP_PREMIUM} className={clsx(amberButton, "block")}>
           Get {plan.name}
         </a>
-        <p className="mb-0 mt-3 text-center text-sm text-mist-400">
+        <p className={noteClass}>
           Cancel any time. Or pay {plan.lifetime} once for lifetime {plan.name}.
         </p>
       </div>
@@ -220,46 +226,69 @@ function PaidCard({
 
 type Cell = boolean | React.ReactNode;
 
-const rows: { label: string; cell: (p: PlanLimits) => Cell }[] = [
-  { label: "Editor, webhooks, and the Embed Generator bot", cell: () => true },
-  { label: "Buttons and select menus with actions", cell: () => true },
+type Row = { label: string; cell: (p: PlanLimits) => Cell };
+
+const groups: { title: string; rows: Row[] }[] = [
   {
-    label: "Actions per button or select menu",
-    cell: (p) => p.max_actions_per_component,
-  },
-  { label: "Saved messages", cell: (p) => p.max_saved_messages },
-  {
-    label: "Earlier versions kept of each saved message",
-    cell: (p) => p.max_saved_message_versions || false,
-  },
-  { label: "Scheduled messages", cell: (p) => p.max_scheduled_messages },
-  {
-    label: "Recurring scheduled messages",
-    cell: (p) => p.max_periodic_scheduled_messages,
-  },
-  { label: "Forms", cell: (p) => p.max_forms },
-  {
-    label: "AI assistant prompts a month",
-    cell: (p) => p.max_ai_prompts_per_month,
-  },
-  { label: "Image uploads", cell: (p) => formatMB(p.max_image_upload_size) },
-  { label: "Custom bot", cell: (p) => p.custom_bot },
-  { label: "Custom commands", cell: (p) => p.max_custom_commands || false },
-  {
-    label: "Send messages to other channels",
-    cell: (p) => p.advanced_action_types,
+    title: "Messages",
+    rows: [
+      {
+        label: "Editor, webhooks, and the Embed Generator bot",
+        cell: () => true,
+      },
+      { label: "Saved messages", cell: (p) => p.max_saved_messages },
+      {
+        label: "Earlier versions kept of each saved message",
+        cell: (p) => p.max_saved_message_versions || false,
+      },
+      { label: "Scheduled messages", cell: (p) => p.max_scheduled_messages },
+      {
+        label: "Recurring scheduled messages",
+        cell: (p) => p.max_periodic_scheduled_messages,
+      },
+      {
+        label: "Image uploads",
+        cell: (p) => formatMB(p.max_image_upload_size),
+      },
+    ],
   },
   {
-    label: "Build replies right in the action",
-    cell: (p) => p.advanced_action_types,
+    title: "Buttons, forms, and commands",
+    rows: [
+      { label: "Buttons and select menus with actions", cell: () => true },
+      {
+        label: "Actions per button or select menu",
+        cell: (p) => p.max_actions_per_component,
+      },
+      {
+        label: "Send messages to other channels",
+        cell: (p) => p.advanced_action_types,
+      },
+      {
+        label: "Build replies right in the action",
+        cell: (p) => p.advanced_action_types,
+      },
+      { label: "Forms", cell: (p) => p.max_forms },
+      {
+        label: "Send form answers to another tool",
+        cell: (p) => p.advanced_action_types,
+      },
+      { label: "Custom commands", cell: (p) => p.max_custom_commands || false },
+    ],
   },
   {
-    label: "Send form answers to another tool",
-    cell: (p) => p.advanced_action_types,
-  },
-  {
-    label: 'Embed Links without the "Link preview from message.style" line',
-    cell: (p) => !p.embed_link_attribution,
+    title: "Branding and AI",
+    rows: [
+      { label: "Custom bot", cell: (p) => p.custom_bot },
+      {
+        label: 'Embed Links without the "Link preview from message.style" line',
+        cell: (p) => !p.embed_link_attribution,
+      },
+      {
+        label: "AI assistant prompts a month",
+        cell: (p) => p.max_ai_prompts_per_month,
+      },
+    ],
   },
 ];
 
@@ -300,7 +329,8 @@ function Comparison({ plans }: { plans: Plans }): JSX.Element {
         </p>
       )}
       <div className="overflow-x-auto">
-        <table className="m-0 w-full table-fixed border-collapse text-xs sm:text-sm">
+        {/* Docusaurus stripes every other row. The groups and lines are enough here. */}
+        <table className="m-0 w-full table-fixed border-collapse text-xs sm:text-sm [&_tr:nth-child(2n)]:bg-transparent">
           <thead>
             <tr>
               <th className="w-2/5 border-0 p-2 text-left font-medium text-mist-500 sm:w-1/2 sm:p-3" />
@@ -317,33 +347,43 @@ function Comparison({ plans }: { plans: Plans }): JSX.Element {
               ))}
             </tr>
           </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr
-                key={row.label}
-                className="border-0 border-t border-solid border-white/5 bg-transparent"
-              >
-                <td className="border-0 p-2 text-mist-300 sm:p-3">
-                  {row.label}
-                </td>
-                {columns.map((c) => {
-                  const l = limits(c);
-                  return (
-                    <td
-                      key={c}
-                      className="border-0 p-2 text-center font-medium text-mist-100 sm:p-3"
-                    >
-                      {l ? (
-                        <CellValue value={row.cell(l)} />
-                      ) : (
-                        <Value plans={plans} value={null} />
-                      )}
-                    </td>
-                  );
-                })}
+          {groups.map((group) => (
+            <tbody key={group.title}>
+              <tr className="border-0 bg-transparent">
+                <th
+                  colSpan={columns.length + 1}
+                  className="border-0 px-2 pb-2 pt-8 text-left text-xs font-semibold uppercase tracking-wider text-mist-500 sm:px-3"
+                >
+                  {group.title}
+                </th>
               </tr>
-            ))}
-          </tbody>
+              {group.rows.map((row) => (
+                <tr
+                  key={row.label}
+                  className="border-0 border-t border-solid border-white/5 bg-transparent"
+                >
+                  <td className="border-0 p-2 text-mist-300 sm:p-3">
+                    {row.label}
+                  </td>
+                  {columns.map((c) => {
+                    const l = limits(c);
+                    return (
+                      <td
+                        key={c}
+                        className="border-0 p-2 text-center font-medium text-mist-100 sm:p-3"
+                      >
+                        {l ? (
+                          <CellValue value={row.cell(l)} />
+                        ) : (
+                          <Value plans={plans} value={null} />
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          ))}
         </table>
       </div>
     </Section>
@@ -413,11 +453,20 @@ export default function Pricing(): JSX.Element {
       {!nothingForSale && <Comparison plans={plans} />}
       {!nothingForSale && <Questions faq={faq} />}
       {!nothingForSale && (
-        <ClosingCta
-          title="Get Premium for your server"
-          text="Embed Generator Premium is $4.99 a month per server. Cancel any time."
-          cta={{ label: "Get Premium", href: APP_PREMIUM }}
-        />
+        <section className="border-0 border-t border-solid border-white/5">
+          <div className="mx-auto flex max-w-7xl flex-col items-center px-5 py-20 text-center md:px-8 lg:py-24">
+            <h2 className="mb-4 mt-0 text-3xl font-bold tracking-tight text-mist-100 sm:text-4xl">
+              Get Premium for your server
+            </h2>
+            <p className="mb-8 mt-0 max-w-md text-lg text-mist-400">
+              Embed Generator Premium is $4.99 a month per server. Cancel any
+              time.
+            </p>
+            <a href={APP_PREMIUM} className={amberButton}>
+              Get Premium
+            </a>
+          </div>
+        </section>
       )}
     </LandingPage>
   );
