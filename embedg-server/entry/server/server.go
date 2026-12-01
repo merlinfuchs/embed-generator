@@ -21,12 +21,14 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/embedg"
 	"github.com/merlinfuchs/embed-generator/embedg-server/embedg/rest"
 	"github.com/merlinfuchs/embed-generator/embedg-server/guildstate"
+	"github.com/merlinfuchs/embed-generator/embedg-server/manager/billing"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/custom_bot"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/guild"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/phishing"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/premium"
 	scheduled_messages "github.com/merlinfuchs/embed-generator/embedg-server/manager/scheduled_message"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/webhook"
+	"github.com/merlinfuchs/embed-generator/embedg-server/paddle"
 	"github.com/openai/openai-go/v2"
 	"github.com/openai/openai-go/v2/option"
 )
@@ -192,6 +194,13 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		})
 	}
 
+	var billingManager *billing.BillingManager
+	if cfg.Paddle.Enabled() {
+		client := paddle.NewClient(cfg.Paddle.Environment, cfg.Paddle.APIKey)
+		billingManager = billing.NewBillingManager(client, pg, premiumManager, shards)
+		go billingManager.Run(ctx)
+	}
+
 	api.Serve(ctx, &api.Env{
 		UserStore:               pg,
 		SharedMessageStore:      pg,
@@ -211,6 +220,7 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		KVEntryStore:            pg,
 		EntitlementStore:        pg,
 		PremiumManager:          premiumManager,
+		BillingManager:          billingManager,
 		PhishingChecker:         phishingChecker,
 		WebhookManager:          webhookManager,
 		AccessManager:           accessManager,
@@ -235,6 +245,8 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		DiscordPublicKey: cfg.Discord.PublicKey,
 		SupportGuildID:   cfg.Discord.SupportGuildID,
 		InsecureCookies:  cfg.API.InsecureCookies,
+
+		PaddleWebhookSecret: cfg.Paddle.WebhookSecret,
 	})
 
 	select {

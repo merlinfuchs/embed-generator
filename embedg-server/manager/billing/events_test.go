@@ -1,0 +1,356 @@
+package billing
+
+import (
+	"context"
+	"encoding/json"
+	"testing"
+	"time"
+
+	"github.com/merlinfuchs/embed-generator/embedg-server/common"
+	"github.com/merlinfuchs/embed-generator/embedg-server/model"
+	"github.com/merlinfuchs/embed-generator/embedg-server/paddle"
+	"github.com/merlinfuchs/embed-generator/embedg-server/store"
+)
+
+type fakePaddle struct {
+	transactions map[string][]paddle.Transaction
+}
+
+func (f *fakePaddle) ListTransactionsForSubscription(_ context.Context, id string) ([]paddle.Transaction, error) {
+	return f.transactions[id], nil
+}
+
+func (f *fakePaddle) ListSubscriptions(context.Context, func([]paddle.Subscription) error) error {
+	return nil
+}
+
+type fakePlans []model.Plan
+
+func (p fakePlans) GetPlanByPaddlePriceID(priceID string) *model.Plan {
+	for _, plan := range p {
+		if plan.PaddlePriceID == priceID {
+			return &plan
+		}
+	}
+	return nil
+}
+
+type fakeStore struct {
+	store.BillingStore
+	subs         map[string]model.Subscription
+	purchases    map[string]model.Purchase
+	entitlements map[string]model.Entitlement
+	refunded     []string
+}
+
+func newFakeStore() *fakeStore {
+	return &fakeStore{
+		subs:         map[string]model.Subscription{},
+		purchases:    map[string]model.Purchase{},
+		entitlements: map[string]model.Entitlement{},
+	}
+}
+
+func (s *fakeStore) GetSubscription(_ context.Context, id string) (*model.Subscription, error) {
+	sub, ok := s.subs[id]
+	if !ok {
+		return nil, store.ErrNotFound
+	}
+	return &sub, nil
+}
+
+func (s *fakeStore) UpsertSubscription(_ context.Context, sub model.Subscription, e model.Entitlement) (bool, error) {
+	if old, ok := s.subs[sub.ID]; ok && old.EventOccurredAt.After(sub.EventOccurredAt) {
+		return false, nil
+	}
+	s.subs[sub.ID] = sub
+	s.entitlements[e.ID] = e
+	return true, nil
+}
+
+func (s *fakeStore) InsertPurchase(_ context.Context, p model.Purchase, e model.Entitlement) (bool, error) {
+	if _, ok := s.purchases[p.ID]; ok {
+		return false, nil
+	}
+	s.purchases[p.ID] = p
+	s.entitlements[e.ID] = e
+	return true, nil
+}
+
+func (s *fakeStore) RefundPurchase(_ context.Context, id string, _ time.Time) error {
+	s.refunded = append(s.refunded, id)
+	return nil
+}
+
+const (
+	userID  = "100000000000000001"
+	guildID = "200000000000000002"
+)
+
+var (
+	t0      = time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	periodE = t0.AddDate(0, 1, 0)
+	plans   = fakePlans{
+		{ID: "premium_server", Name: "Premium", PaddlePriceID: "pri_premium"},
+		{ID: "premium_lifetime", Name: "Premium", PaddlePriceID: "pri_lifetime", Consumable: true},
+		{ID: "embed_link_attribution", PaddlePriceID: "pri_attribution"},
+	}
+)
+
+func newTestManager(txns map[string][]paddle.Transaction) (*BillingManager, *fakeStore) {
+	s := newFakeStore()
+	m := NewBillingManager(&fakePaddle{transactions: txns}, s, plans, common.Shards{})
+	m.now = func() time.Time { return t0 }
+	return m, s
+}
+
+func event(t *testing.T, eventType string, occurredAt time.Time, data any) paddle.Event {
+	raw, err := json.Marshal(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return paddle.Event{EventType: eventType, OccurredAt: occurredAt, Data: raw}
+}
+
+func items(priceID string) []paddle.Item {
+	item := paddle.Item{}
+	item.Price.ID = priceID
+	return []paddle.Item{item}
+}
+
+func ptr[T any](v T) *T { return &v }
+
+func activeSub(priceID string) paddle.Subscription {
+	return paddle.Subscription{
+		ID:                   "sub_1",
+		Status:               paddle.SubscriptionStatusActive,
+		CustomerID:           "ctm_1",
+		Items:                items(priceID),
+		CurrentBillingPeriod: &paddle.BillingPeriod{StartsAt: t0, EndsAt: periodE},
+		CreatedAt:            t0,
+		UpdatedAt:            t0,
+	}
+}
+
+func serverTxns(origin string) map[string][]paddle.Transaction {
+	return map[string][]paddle.Transaction{"sub_1": {{
+		ID:         "txn_1",
+		Origin:     origin,
+		CustomData: &paddle.CustomData{UserID: userID, GuildID: guildID},
+	}}}
+}
+
+func TestNewSubscription(t *testing.T) {
+	m, s := newTestManager(serverTxns(paddle.TransactionOriginAPI))
+
+	if err := m.HandleEvent(context.Background(), event(t, "subscription.created", t0, activeSub("pri_premium"))); err != nil {
+		t.Fatal(err)
+	}
+
+	e, ok := s.entitlements["sub_1"]
+	if !ok {
+		t.Fatal("no entitlement stored")
+	}
+	if e.GuildID.ID.String() != guildID || e.UserID.ID.String() != userID || e.SkuID != "pri_premium" {
+		t.Errorf("entitlement = %+v, want guild %s, user %s and pri_premium", e, guildID, userID)
+	}
+	if want := periodE.Add(renewalGrace); !e.EndsAt.Time.Equal(want) {
+		t.Errorf("ends at %v, want %v", e.EndsAt.Time, want)
+	}
+}
+
+func TestSubscriptionFromUntrustedCheckout(t *testing.T) {
+	m, s := newTestManager(serverTxns("web"))
+
+	if err := m.HandleEvent(context.Background(), event(t, "subscription.created", t0, activeSub("pri_premium"))); err != nil {
+		t.Fatal(err)
+	}
+	if len(s.entitlements) != 0 {
+		t.Errorf("stored %v for a checkout the server didn't create", s.entitlements)
+	}
+}
+
+func TestSubscriptionWithoutTransactionsRetries(t *testing.T) {
+	m, _ := newTestManager(nil)
+
+	if err := m.HandleEvent(context.Background(), event(t, "subscription.created", t0, activeSub("pri_premium"))); err == nil {
+		t.Error("want an error so Paddle sends the event again")
+	}
+}
+
+func TestSubscriptionKeepsStoredOwner(t *testing.T) {
+	// Updates use the stored user and server, not whatever the transactions say now.
+	m, s := newTestManager(map[string][]paddle.Transaction{"sub_1": {{
+		ID: "txn_2", Origin: paddle.TransactionOriginAPI,
+		CustomData: &paddle.CustomData{UserID: "300000000000000003", GuildID: "400000000000000004"},
+	}}})
+	s.subs["sub_1"] = model.Subscription{ID: "sub_1", UserID: common.DefinitelyID(userID), GuildID: common.DefinitelyID(guildID), EventOccurredAt: t0}
+
+	if err := m.HandleEvent(context.Background(), event(t, "subscription.updated", t0.Add(time.Hour), activeSub("pri_premium"))); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.entitlements["sub_1"].GuildID.ID.String(); got != guildID {
+		t.Errorf("guild = %s, want the stored %s", got, guildID)
+	}
+}
+
+func TestSubscriptionEndsAt(t *testing.T) {
+	canceledAt := t0.Add(48 * time.Hour)
+
+	tests := []struct {
+		name string
+		edit func(*paddle.Subscription)
+		want time.Time
+	}{
+		{"active renews", func(*paddle.Subscription) {}, periodE.Add(renewalGrace)},
+		{"past due keeps the plan", func(s *paddle.Subscription) { s.Status = paddle.SubscriptionStatusPastDue }, periodE.Add(renewalGrace)},
+		{"scheduled cancel ends with the period", func(s *paddle.Subscription) {
+			s.ScheduledChange = &paddle.ScheduledChange{Action: paddle.ScheduledChangeCancel, EffectiveAt: periodE}
+		}, periodE},
+		{"canceled", func(s *paddle.Subscription) {
+			s.Status = paddle.SubscriptionStatusCanceled
+			s.CurrentBillingPeriod = nil
+			s.CanceledAt = &canceledAt
+		}, canceledAt},
+		{"paused", func(s *paddle.Subscription) {
+			s.Status = paddle.SubscriptionStatusPaused
+			s.CurrentBillingPeriod = nil
+			s.PausedAt = &canceledAt
+		}, canceledAt},
+		{"unknown status ends now", func(s *paddle.Subscription) { s.Status = "something" }, t0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			sub := activeSub("pri_premium")
+			tt.edit(&sub)
+			if got := subscriptionEndsAt(sub, t0); !got.Equal(tt.want) {
+				t.Errorf("ends at %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestOlderSubscriptionEventIsDropped(t *testing.T) {
+	m, s := newTestManager(serverTxns(paddle.TransactionOriginAPI))
+	ctx := context.Background()
+
+	canceled := activeSub("pri_premium")
+	canceled.Status = paddle.SubscriptionStatusCanceled
+	canceled.CanceledAt = &t0
+
+	if err := m.HandleEvent(ctx, event(t, "subscription.canceled", t0.Add(time.Hour), canceled)); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.HandleEvent(ctx, event(t, "subscription.created", t0, activeSub("pri_premium"))); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.entitlements["sub_1"].EndsAt.Time; !got.Equal(t0) {
+		t.Errorf("ends at %v, want the cancel at %v to stay", got, t0)
+	}
+}
+
+func TestUnknownPriceGrantsNothing(t *testing.T) {
+	m, s := newTestManager(serverTxns(paddle.TransactionOriginAPI))
+
+	if err := m.HandleEvent(context.Background(), event(t, "subscription.created", t0, activeSub("pri_other"))); err != nil {
+		t.Fatal(err)
+	}
+	if len(s.entitlements) != 0 {
+		t.Errorf("stored %v for an unknown price", s.entitlements)
+	}
+}
+
+func completedTxn(priceID string, origin string, guild string) paddle.Transaction {
+	return paddle.Transaction{
+		ID:         "txn_9",
+		Status:     "completed",
+		Origin:     origin,
+		CustomerID: ptr("ctm_1"),
+		CustomData: &paddle.CustomData{UserID: userID, GuildID: guild},
+		Items:      items(priceID),
+		CreatedAt:  t0,
+	}
+}
+
+func TestPurchases(t *testing.T) {
+	tests := []struct {
+		name         string
+		txn          paddle.Transaction
+		wantStored   bool
+		wantGuild    string
+		wantConsumed bool
+	}{
+		{"lifetime activates on the server", completedTxn("pri_lifetime", paddle.TransactionOriginAPI, guildID), true, guildID, true},
+		{"lifetime without a server", completedTxn("pri_lifetime", paddle.TransactionOriginAPI, ""), false, "", false},
+		{"user purchase ignores the server", completedTxn("pri_attribution", paddle.TransactionOriginAPI, guildID), true, "", false},
+		{"checkout the server didn't create", completedTxn("pri_lifetime", "web", guildID), false, "", false},
+		{"unknown price", completedTxn("pri_other", paddle.TransactionOriginAPI, guildID), false, "", false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m, s := newTestManager(nil)
+			if err := m.HandleEvent(context.Background(), event(t, "transaction.completed", t0, tt.txn)); err != nil {
+				t.Fatal(err)
+			}
+
+			e, stored := s.entitlements["txn_9"]
+			if stored != tt.wantStored {
+				t.Fatalf("stored = %v, want %v", stored, tt.wantStored)
+			}
+			if !stored {
+				return
+			}
+			gotGuild := ""
+			if e.ConsumedGuildID.Valid {
+				gotGuild = e.ConsumedGuildID.ID.String()
+			}
+			if gotGuild != tt.wantGuild || e.Consumed != tt.wantConsumed || e.GuildID.Valid || e.UserID.ID.String() != userID {
+				t.Errorf("entitlement = %+v, want consumed %v on %q for user %s", e, tt.wantConsumed, tt.wantGuild, userID)
+			}
+		})
+	}
+}
+
+func TestSubscriptionPaymentIsNotAPurchase(t *testing.T) {
+	m, s := newTestManager(nil)
+	txn := completedTxn("pri_premium", paddle.TransactionOriginAPI, guildID)
+	txn.SubscriptionID = ptr("sub_1")
+
+	if err := m.HandleEvent(context.Background(), event(t, "transaction.completed", t0, txn)); err != nil {
+		t.Fatal(err)
+	}
+	if len(s.purchases) != 0 {
+		t.Errorf("stored %v as a purchase", s.purchases)
+	}
+}
+
+func TestAdjustments(t *testing.T) {
+	tests := []struct {
+		name         string
+		adj          paddle.Adjustment
+		wantRefunded bool
+	}{
+		{"full refund", paddle.Adjustment{Action: "refund", Type: ptr("full"), Status: "approved"}, true},
+		{"chargeback", paddle.Adjustment{Action: "chargeback", Status: "approved"}, true},
+		{"partial refund keeps the plan", paddle.Adjustment{Action: "refund", Type: ptr("partial"), Status: "approved"}, false},
+		{"refund without a type is partial", paddle.Adjustment{Action: "refund", Status: "approved"}, false},
+		{"pending refund", paddle.Adjustment{Action: "refund", Type: ptr("full"), Status: "pending_approval"}, false},
+		{"subscription refund", paddle.Adjustment{Action: "refund", Type: ptr("full"), Status: "approved", SubscriptionID: ptr("sub_1")}, false},
+		{"credit", paddle.Adjustment{Action: "credit", Type: ptr("full"), Status: "approved"}, false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m, s := newTestManager(nil)
+			tt.adj.TransactionID = "txn_9"
+			if err := m.HandleEvent(context.Background(), event(t, "adjustment.created", t0, tt.adj)); err != nil {
+				t.Fatal(err)
+			}
+			if got := len(s.refunded) == 1; got != tt.wantRefunded {
+				t.Errorf("refunded = %v, want %v", got, tt.wantRefunded)
+			}
+		})
+	}
+}
