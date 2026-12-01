@@ -38,8 +38,16 @@ func (n *NullID) UnmarshalJSON(data []byte) error {
 	return json.Unmarshal(data, &n.ID)
 }
 
+const (
+	internalIDAlphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+
+	// 62^12 is about 3e21, so a collision between two IDs is practically impossible. The IDs are
+	// primary keys, and a collision would make the insert fail.
+	internalIDLength = 12
+)
+
 func InternalID() string {
-	id, _ := gonanoid.Generate("abcdefghijklmnopqrstuvwxyzAPCDEFGHIJKLMNOPQRSTUVWXYZ1234567890", 8)
+	id, _ := gonanoid.Generate(internalIDAlphabet, internalIDLength)
 	return id
 }
 
