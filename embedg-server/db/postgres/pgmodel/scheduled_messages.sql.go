@@ -41,7 +41,7 @@ func (q *Queries) CountScheduledMessages(ctx context.Context, guildID string) (i
 	return count, err
 }
 
-const deleteScheduledMessage = `-- name: DeleteScheduledMessage :many
+const deleteScheduledMessage = `-- name: DeleteScheduledMessage :one
 DELETE FROM scheduled_messages WHERE id = $1 AND guild_id = $2 RETURNING id, creator_id, guild_id, channel_id, message_id, saved_message_id, name, description, cron_expression, start_at, end_at, next_at, enabled, created_at, updated_at, cron_timezone, thread_name, message_webhook_id, last_sent_at, last_error, last_error_at, cron_interval, run_times, crosspost, last_crosspost_error
 `
 
@@ -50,50 +50,37 @@ type DeleteScheduledMessageParams struct {
 	GuildID string
 }
 
-func (q *Queries) DeleteScheduledMessage(ctx context.Context, arg DeleteScheduledMessageParams) ([]ScheduledMessage, error) {
-	rows, err := q.db.Query(ctx, deleteScheduledMessage, arg.ID, arg.GuildID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ScheduledMessage
-	for rows.Next() {
-		var i ScheduledMessage
-		if err := rows.Scan(
-			&i.ID,
-			&i.CreatorID,
-			&i.GuildID,
-			&i.ChannelID,
-			&i.MessageID,
-			&i.SavedMessageID,
-			&i.Name,
-			&i.Description,
-			&i.CronExpression,
-			&i.StartAt,
-			&i.EndAt,
-			&i.NextAt,
-			&i.Enabled,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.CronTimezone,
-			&i.ThreadName,
-			&i.MessageWebhookID,
-			&i.LastSentAt,
-			&i.LastError,
-			&i.LastErrorAt,
-			&i.CronInterval,
-			&i.RunTimes,
-			&i.Crosspost,
-			&i.LastCrosspostError,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
+func (q *Queries) DeleteScheduledMessage(ctx context.Context, arg DeleteScheduledMessageParams) (ScheduledMessage, error) {
+	row := q.db.QueryRow(ctx, deleteScheduledMessage, arg.ID, arg.GuildID)
+	var i ScheduledMessage
+	err := row.Scan(
+		&i.ID,
+		&i.CreatorID,
+		&i.GuildID,
+		&i.ChannelID,
+		&i.MessageID,
+		&i.SavedMessageID,
+		&i.Name,
+		&i.Description,
+		&i.CronExpression,
+		&i.StartAt,
+		&i.EndAt,
+		&i.NextAt,
+		&i.Enabled,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.CronTimezone,
+		&i.ThreadName,
+		&i.MessageWebhookID,
+		&i.LastSentAt,
+		&i.LastError,
+		&i.LastErrorAt,
+		&i.CronInterval,
+		&i.RunTimes,
+		&i.Crosspost,
+		&i.LastCrosspostError,
+	)
+	return i, err
 }
 
 const getDueScheduledMessages = `-- name: GetDueScheduledMessages :many

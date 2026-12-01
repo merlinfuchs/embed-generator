@@ -32,8 +32,9 @@ import (
 )
 
 const (
-	gatewayCloseTimeout = 10 * time.Second
-	commandSyncTimeout  = 30 * time.Second
+	gatewayCloseTimeout  = 10 * time.Second
+	commandSyncTimeout   = 30 * time.Second
+	auditLogCloseTimeout = 10 * time.Second
 )
 
 func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.RootConfig) error {
@@ -236,6 +237,11 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		SupportGuildID:   cfg.Discord.SupportGuildID,
 		InsecureCookies:  cfg.API.InsecureCookies,
 	})
+
+	// Serve returns once in-flight requests are done, so nothing logs to the audit log anymore.
+	closeCtx, cancelClose := context.WithTimeout(context.Background(), auditLogCloseTimeout)
+	defer cancelClose()
+	auditLogger.Close(closeCtx)
 
 	select {
 	case err := <-gatewayErr:

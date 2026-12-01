@@ -10,7 +10,7 @@ UPDATE saved_messages SET updated_at = $3, name = $4, description = $5, data = C
 -- name: DeleteSavedMessageForCreator :exec
 DELETE FROM saved_messages WHERE id = $1 AND creator_id = $2;
 
--- name: DeleteSavedMessageForGuild :many
+-- name: DeleteSavedMessageForGuild :one
 DELETE FROM saved_messages WHERE id = $1 AND guild_id = $2 RETURNING *;
 
 -- name: GetSavedMessagesForCreator :many

@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS audit_log (
     created_at TIMESTAMP NOT NULL
 );
 
--- Rows arrive in created_at order, so a BRIN index is enough for the cleanup and costs next to
--- nothing to write. The indexes for reading by guild and by message come with what reads them.
-CREATE INDEX IF NOT EXISTS audit_log_created_at_idx ON audit_log USING BRIN (created_at);
+-- For the cleanup. Rows arrive in created_at order, so inserts only touch the newest pages. BRIN
+-- would be cheaper still, but its ranges only widen as deleted rows' pages get reused. The indexes
+-- for reading by guild and by message come with what reads them.
+CREATE INDEX IF NOT EXISTS audit_log_created_at_idx ON audit_log (created_at);

@@ -166,7 +166,10 @@ func (h *GuildsHanlder) HandleUpdateAccessPolicy(c *fiber.Ctx, req wire.UpdateAc
 			data.Removed = append(data.Removed, model.AuditLogGrant{Type: key.Type, TargetID: key.TargetID})
 		}
 	}
-	h.auditLog.Log(audit.ChangeEntry(guildID, session.UserID, model.AuditLogActionAccessUpdated, "", data))
+	// Saving the default as it is still customizes it, which is worth an entry.
+	if len(data.Added) != 0 || len(data.Removed) != 0 || !access.Policy.Customized {
+		h.auditLog.Log(audit.ChangeEntry(guildID, session.UserID, model.AuditLogActionAccessUpdated, "", data))
+	}
 
 	return c.JSON(wire.UpdateAccessPolicyResponseWire{
 		Success: true,

@@ -7,7 +7,7 @@ SELECT * FROM scheduled_messages WHERE guild_id = $1 ORDER BY updated_at DESC;
 -- name: GetScheduledMessage :one
 SELECT * FROM scheduled_messages WHERE id = $1 AND guild_id = $2;
 
--- name: DeleteScheduledMessage :many
+-- name: DeleteScheduledMessage :one
 DELETE FROM scheduled_messages WHERE id = $1 AND guild_id = $2 RETURNING *;
 
 -- name: InsertScheduledMessage :one

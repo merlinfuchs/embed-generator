@@ -39,7 +39,7 @@ func New(savedMessageStore store.SavedMessageStore, am *access.AccessManager, pl
 // logGuildChange logs a change to one of a guild's saved messages. Personal saved messages aren't
 // a guild's business, so they aren't logged.
 func (h *SavedMessagesHandler) logGuildChange(userID common.ID, guildID common.NullID, action model.AuditLogAction, message *model.SavedMessage) {
-	if guildID.Valid && message != nil {
+	if guildID.Valid {
 		h.auditLog.Log(audit.ChangeEntry(guildID.ID, userID, action, message.ID, model.AuditLogData{Name: message.Name}))
 	}
 }

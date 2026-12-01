@@ -561,9 +561,7 @@ func (h *ScheduledMessageHandler) HandleDeleteScheduledMessage(c *fiber.Ctx) err
 		slog.Error("Failed to delete scheduled message", slog.Any("error", err))
 		return err
 	}
-	if deleted != nil {
-		h.auditLog.Log(audit.ChangeEntry(guildID, session.UserID, model.AuditLogActionScheduledMessageDeleted, deleted.ID, model.AuditLogData{Name: deleted.Name}))
-	}
+	h.auditLog.Log(audit.ChangeEntry(guildID, session.UserID, model.AuditLogActionScheduledMessageDeleted, deleted.ID, model.AuditLogData{Name: deleted.Name}))
 
 	return c.JSON(wire.ScheduledMessageDeleteResponseWire{
 		Success: true,

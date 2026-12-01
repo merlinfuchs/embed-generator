@@ -47,7 +47,7 @@ func (q *Queries) DeleteSavedMessageForCreator(ctx context.Context, arg DeleteSa
 	return err
 }
 
-const deleteSavedMessageForGuild = `-- name: DeleteSavedMessageForGuild :many
+const deleteSavedMessageForGuild = `-- name: DeleteSavedMessageForGuild :one
 DELETE FROM saved_messages WHERE id = $1 AND guild_id = $2 RETURNING id, creator_id, guild_id, updated_at, name, description, data
 `
 
@@ -56,32 +56,19 @@ type DeleteSavedMessageForGuildParams struct {
 	GuildID pgtype.Text
 }
 
-func (q *Queries) DeleteSavedMessageForGuild(ctx context.Context, arg DeleteSavedMessageForGuildParams) ([]SavedMessage, error) {
-	rows, err := q.db.Query(ctx, deleteSavedMessageForGuild, arg.ID, arg.GuildID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []SavedMessage
-	for rows.Next() {
-		var i SavedMessage
-		if err := rows.Scan(
-			&i.ID,
-			&i.CreatorID,
-			&i.GuildID,
-			&i.UpdatedAt,
-			&i.Name,
-			&i.Description,
-			&i.Data,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
+func (q *Queries) DeleteSavedMessageForGuild(ctx context.Context, arg DeleteSavedMessageForGuildParams) (SavedMessage, error) {
+	row := q.db.QueryRow(ctx, deleteSavedMessageForGuild, arg.ID, arg.GuildID)
+	var i SavedMessage
+	err := row.Scan(
+		&i.ID,
+		&i.CreatorID,
+		&i.GuildID,
+		&i.UpdatedAt,
+		&i.Name,
+		&i.Description,
+		&i.Data,
+	)
+	return i, err
 }
 
 const getSavedMessageForGuild = `-- name: GetSavedMessageForGuild :one

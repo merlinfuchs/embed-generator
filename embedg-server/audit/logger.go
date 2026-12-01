@@ -64,8 +64,8 @@ func (l *Logger) take() ([]model.AuditLogEntry, int) {
 	return entries, dropped
 }
 
-// Run writes the buffered entries every second until ctx is done, then writes what's left. The
-// leader also deletes entries past retention.
+// Run writes the buffered entries every second until ctx is done. The leader also deletes entries
+// past retention. Call Close once nothing logs anymore to write what's left.
 func (l *Logger) Run(ctx context.Context) {
 	if l.shards.IsLeader() {
 		go l.sweep(ctx)
@@ -77,12 +77,17 @@ func (l *Logger) Run(ctx context.Context) {
 	for {
 		select {
 		case <-ctx.Done():
-			l.flush(context.WithoutCancel(ctx))
 			return
 		case <-ticker.C:
 			l.flush(ctx)
 		}
 	}
+}
+
+// Close writes the entries logged since the last flush, like those of requests that finished
+// during shutdown.
+func (l *Logger) Close(ctx context.Context) {
+	l.flush(ctx)
 }
 
 func (l *Logger) flush(ctx context.Context) {
@@ -102,27 +107,37 @@ func (l *Logger) flush(ctx context.Context) {
 	}
 }
 
-// sweep deletes old entries in batches, so one statement never holds locks on a whole day of them.
+// sweep deletes old entries right away and then every sweepInterval, so a leader that restarts
+// often still gets to it.
 func (l *Logger) sweep(ctx context.Context) {
 	ticker := time.NewTicker(sweepInterval)
 	defer ticker.Stop()
 
 	for {
+		l.deleteOld(ctx)
+
 		select {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			before := time.Now().UTC().Add(-retention)
-			for {
-				deleted, err := l.store.DeleteAuditLogEntriesBefore(ctx, before, sweepBatch)
-				if err != nil {
-					slog.Error("Failed to delete old audit log entries", slog.Any("error", err))
-					break
-				}
-				if deleted < sweepBatch {
-					break
-				}
+		}
+	}
+}
+
+// deleteOld deletes old entries in batches, so one statement never holds locks on a whole day
+// of them.
+func (l *Logger) deleteOld(ctx context.Context) {
+	before := time.Now().UTC().Add(-retention)
+	for {
+		deleted, err := l.store.DeleteAuditLogEntriesBefore(ctx, before, sweepBatch)
+		if err != nil {
+			if ctx.Err() == nil {
+				slog.Error("Failed to delete old audit log entries", slog.Any("error", err))
 			}
+			return
+		}
+		if deleted < sweepBatch {
+			return
 		}
 	}
 }

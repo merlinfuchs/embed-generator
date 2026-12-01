@@ -97,3 +97,14 @@ func TestMessageEntry(t *testing.T) {
 		t.Errorf("MessageEntry() without webhook = %+v", got)
 	}
 }
+
+func TestLoggerClose(t *testing.T) {
+	store := &fakeStore{}
+	logger := NewLogger(store, common.Shards{})
+
+	logger.Log(model.AuditLogEntry{GuildID: 1})
+	logger.Close(context.Background())
+	if len(store.inserted) != 1 {
+		t.Fatalf("Close() wrote %d batches, want 1", len(store.inserted))
+	}
+}
