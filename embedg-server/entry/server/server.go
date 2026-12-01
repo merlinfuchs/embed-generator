@@ -26,6 +26,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/phishing"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/premium"
 	scheduled_messages "github.com/merlinfuchs/embed-generator/embedg-server/manager/scheduled_message"
+	"github.com/merlinfuchs/embed-generator/embedg-server/manager/shared_message"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/webhook"
 	"github.com/openai/openai-go/v2"
 	"github.com/openai/openai-go/v2/option"
@@ -147,6 +148,9 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 	)
 	embedg.Client().AddEventListeners(scheduledMessageManager)
 	go scheduledMessageManager.Run(ctx)
+
+	sharedMessageCleaner := shared_message.NewCleaner(pg, shards)
+	go sharedMessageCleaner.Run(ctx)
 
 	phishingChecker := phishing.New(phishing.Config{
 		DomainListURL:    cfg.Phishing.DomainListURL,
