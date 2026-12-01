@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/db/postgres/pgmodel"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 	"github.com/merlinfuchs/embed-generator/embedg-server/store"
@@ -15,30 +15,24 @@ import (
 
 var _ store.AuditLogStore = (*Client)(nil)
 
-var auditLogColumns = []string{"guild_id", "user_id", "action", "target_id", "channel_id", "message_id", "webhook_id", "data", "created_at"}
+func (c *Client) InsertAuditLogEntry(ctx context.Context, entry model.AuditLogEntry) error {
+	data, err := json.Marshal(entry.Data)
+	if err != nil {
+		return fmt.Errorf("failed to encode audit log data: %w", err)
+	}
 
-// InsertAuditLogEntries copies the entries in, which is one round trip however many there are.
-func (c *Client) InsertAuditLogEntries(ctx context.Context, entries []model.AuditLogEntry) error {
-	row := make([]any, len(auditLogColumns))
-	_, err := c.DB.CopyFrom(ctx, pgx.Identifier{"audit_log"}, auditLogColumns, pgx.CopyFromSlice(len(entries), func(i int) ([]any, error) {
-		entry := entries[i]
-		data, err := json.Marshal(entry.Data)
-		if err != nil {
-			return nil, fmt.Errorf("failed to encode audit log data: %w", err)
-		}
-
-		row[0] = int64(entry.GuildID)
-		row[1] = int64(entry.UserID)
-		row[2] = string(entry.Action)
-		row[3] = entry.TargetID.Ptr()
-		row[4] = nullIDPtr(entry.ChannelID)
-		row[5] = nullIDPtr(entry.MessageID)
-		row[6] = nullIDPtr(entry.WebhookID)
-		row[7] = data
-		row[8] = entry.CreatedAt
-		return row, nil
-	}))
-	return err
+	return c.Q.InsertAuditLogEntry(ctx, pgmodel.InsertAuditLogEntryParams{
+		GuildID:   int64(entry.GuildID),
+		UserID:    int64(entry.UserID),
+		Entity:    string(entry.Entity),
+		Action:    string(entry.Action),
+		TargetID:  pgtype.Text{String: entry.TargetID.String, Valid: entry.TargetID.Valid},
+		ChannelID: nullIDToInt8(entry.ChannelID),
+		MessageID: nullIDToInt8(entry.MessageID),
+		WebhookID: nullIDToInt8(entry.WebhookID),
+		Data:      data,
+		CreatedAt: pgtype.Timestamp{Time: entry.CreatedAt, Valid: true},
+	})
 }
 
 func (c *Client) DeleteAuditLogEntriesBefore(ctx context.Context, before time.Time, limit int) (int64, error) {
@@ -46,4 +40,8 @@ func (c *Client) DeleteAuditLogEntriesBefore(ctx context.Context, before time.Ti
 		Before:  pgtype.Timestamp{Time: before, Valid: true},
 		MaxRows: int32(limit),
 	})
+}
+
+func nullIDToInt8(id common.NullID) pgtype.Int8 {
+	return pgtype.Int8{Int64: int64(id.ID), Valid: id.Valid}
 }

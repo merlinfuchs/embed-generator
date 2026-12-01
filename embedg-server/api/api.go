@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/url"
-	"time"
 
 	"os"
 
@@ -163,14 +162,9 @@ func Serve(ctx context.Context, env *Env, config APIConfig) {
 
 	slog.Info("Starting API server", slog.String("host", config.Host), slog.Int("port", config.Port))
 
-	// Listen returns as soon as shutdown starts, Serve only once in-flight requests are done.
-	shutdown := make(chan struct{})
 	go func() {
 		<-ctx.Done()
-		if err := app.ShutdownWithTimeout(shutdownTimeout); err != nil {
-			slog.Error("Failed to shut down API server", slog.Any("error", err))
-		}
-		close(shutdown)
+		app.Shutdown()
 	}()
 
 	err := app.Listen(fmt.Sprintf("%s:%d", config.Host, config.Port))
@@ -178,11 +172,7 @@ func Serve(ctx context.Context, env *Env, config APIConfig) {
 		slog.Error("Failed to start server", slog.Any("error", err))
 		os.Exit(1)
 	}
-	<-shutdown
 }
-
-// shutdownTimeout is how long in-flight requests get to finish on shutdown.
-const shutdownTimeout = 10 * time.Second
 
 type Env struct {
 	UserStore             store.UserStore

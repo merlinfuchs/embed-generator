@@ -30,3 +30,37 @@ func (q *Queries) DeleteAuditLogEntriesBefore(ctx context.Context, arg DeleteAud
 	}
 	return result.RowsAffected(), nil
 }
+
+const insertAuditLogEntry = `-- name: InsertAuditLogEntry :exec
+INSERT INTO audit_log (guild_id, user_id, entity, action, target_id, channel_id, message_id, webhook_id, data, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+`
+
+type InsertAuditLogEntryParams struct {
+	GuildID   int64
+	UserID    int64
+	Entity    string
+	Action    string
+	TargetID  pgtype.Text
+	ChannelID pgtype.Int8
+	MessageID pgtype.Int8
+	WebhookID pgtype.Int8
+	Data      []byte
+	CreatedAt pgtype.Timestamp
+}
+
+func (q *Queries) InsertAuditLogEntry(ctx context.Context, arg InsertAuditLogEntryParams) error {
+	_, err := q.db.Exec(ctx, insertAuditLogEntry,
+		arg.GuildID,
+		arg.UserID,
+		arg.Entity,
+		arg.Action,
+		arg.TargetID,
+		arg.ChannelID,
+		arg.MessageID,
+		arg.WebhookID,
+		arg.Data,
+		arg.CreatedAt,
+	)
+	return err
+}

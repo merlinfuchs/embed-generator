@@ -142,7 +142,7 @@ func (h *FormsHandler) HandleCreateForm(c *fiber.Ctx, req wire.FormSaveRequestWi
 	if err != nil {
 		return err
 	}
-	h.auditLog.Log(audit.ChangeEntry(guildID, session.UserID, model.AuditLogActionFormCreated, form.ID, model.AuditLogData{Name: form.Name}))
+	h.auditLog.Log(c.UserContext(), audit.ChangeEntry(guildID, session.UserID, model.AuditLogEntityForm, model.AuditLogActionCreated, form.ID, model.AuditLogData{Name: form.Name}))
 
 	return c.JSON(wire.FormCreateResponseWire{
 		Success: true,
@@ -190,7 +190,7 @@ func (h *FormsHandler) HandleUpdateForm(c *fiber.Ctx, req wire.FormSaveRequestWi
 		}
 		return err
 	}
-	h.auditLog.Log(audit.ChangeEntry(guildID, session.UserID, model.AuditLogActionFormUpdated, form.ID, model.AuditLogData{Name: form.Name}))
+	h.auditLog.Log(c.UserContext(), audit.ChangeEntry(guildID, session.UserID, model.AuditLogEntityForm, model.AuditLogActionUpdated, form.ID, model.AuditLogData{Name: form.Name}))
 
 	return c.JSON(wire.FormUpdateResponseWire{
 		Success: true,
@@ -216,7 +216,7 @@ func (h *FormsHandler) HandleDeleteForm(c *fiber.Ctx) error {
 		}
 		return err
 	}
-	h.auditLog.Log(audit.ChangeEntry(guildID, session.UserID, model.AuditLogActionFormDeleted, form.ID, model.AuditLogData{Name: form.Name}))
+	h.auditLog.Log(c.UserContext(), audit.ChangeEntry(guildID, session.UserID, model.AuditLogEntityForm, model.AuditLogActionDeleted, form.ID, model.AuditLogData{Name: form.Name}))
 
 	return c.JSON(wire.FormDeleteResponseWire{
 		Success: true,

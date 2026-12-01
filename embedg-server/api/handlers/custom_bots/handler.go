@@ -139,7 +139,7 @@ func (h *CustomBotsHandler) HandleConfigureCustomBot(c *fiber.Ctx, req wire.Cust
 	if err != nil {
 		return fmt.Errorf("failed to upsert custom bot: %w", err)
 	}
-	h.auditLog.Log(audit.ChangeEntry(guildID, sessionUserID(c), model.AuditLogActionCustomBotConfigured, "", model.AuditLogData{Name: customBot.UserName}))
+	h.auditLog.Log(c.UserContext(), audit.ChangeEntry(guildID, sessionUserID(c), model.AuditLogEntityCustomBot, model.AuditLogActionConfigured, "", model.AuditLogData{Name: customBot.UserName}))
 
 	return c.JSON(wire.CustomBotConfigureResponseWire{
 		Success: true,
@@ -200,7 +200,7 @@ func (h *CustomBotsHandler) HandleUpdateCustomBotPresence(c *fiber.Ctx, req wire
 		}
 		return fmt.Errorf("failed to update custom bot presence: %w", err)
 	}
-	h.auditLog.Log(audit.ChangeEntry(guildID, sessionUserID(c), model.AuditLogActionCustomBotPresenceUpdated, "", model.AuditLogData{}))
+	h.auditLog.Log(c.UserContext(), audit.ChangeEntry(guildID, sessionUserID(c), model.AuditLogEntityCustomBot, model.AuditLogActionPresenceUpdated, "", model.AuditLogData{}))
 
 	return c.JSON(wire.CustomBotUpdatePresenceResponseWire{
 		Success: true,
@@ -225,7 +225,7 @@ func (h *CustomBotsHandler) HandleDisableCustomBot(c *fiber.Ctx) error {
 		}
 		return fmt.Errorf("failed to delete custom bot: %w", err)
 	}
-	h.auditLog.Log(audit.ChangeEntry(guildID, sessionUserID(c), model.AuditLogActionCustomBotDisabled, "", model.AuditLogData{}))
+	h.auditLog.Log(c.UserContext(), audit.ChangeEntry(guildID, sessionUserID(c), model.AuditLogEntityCustomBot, model.AuditLogActionDisabled, "", model.AuditLogData{}))
 
 	return c.JSON(wire.CustomBotDisableResponseWire{
 		Success: true,

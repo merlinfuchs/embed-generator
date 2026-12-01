@@ -7,35 +7,33 @@ import (
 	"gopkg.in/guregu/null.v4"
 )
 
+// AuditLogEntity is the kind of thing an entry is about.
+type AuditLogEntity string
+
+const (
+	AuditLogEntityMessage          AuditLogEntity = "message"
+	AuditLogEntitySavedMessage     AuditLogEntity = "saved_message"
+	AuditLogEntityScheduledMessage AuditLogEntity = "scheduled_message"
+	AuditLogEntityForm             AuditLogEntity = "form"
+	AuditLogEntityCustomBot        AuditLogEntity = "custom_bot"
+	AuditLogEntityCustomCommand    AuditLogEntity = "custom_command"
+	AuditLogEntityAccess           AuditLogEntity = "access"
+)
+
+// AuditLogAction is what happened to the entity.
 type AuditLogAction string
 
 const (
-	AuditLogActionMessageSent   AuditLogAction = "message.sent"
-	AuditLogActionMessageEdited AuditLogAction = "message.edited"
-
-	AuditLogActionSavedMessageCreated  AuditLogAction = "saved_message.created"
-	AuditLogActionSavedMessageUpdated  AuditLogAction = "saved_message.updated"
-	AuditLogActionSavedMessageDeleted  AuditLogAction = "saved_message.deleted"
-	AuditLogActionSavedMessageImported AuditLogAction = "saved_message.imported"
-
-	AuditLogActionScheduledMessageCreated AuditLogAction = "scheduled_message.created"
-	AuditLogActionScheduledMessageUpdated AuditLogAction = "scheduled_message.updated"
-	AuditLogActionScheduledMessageDeleted AuditLogAction = "scheduled_message.deleted"
-
-	AuditLogActionFormCreated AuditLogAction = "form.created"
-	AuditLogActionFormUpdated AuditLogAction = "form.updated"
-	AuditLogActionFormDeleted AuditLogAction = "form.deleted"
-
-	AuditLogActionCustomBotConfigured      AuditLogAction = "custom_bot.configured"
-	AuditLogActionCustomBotPresenceUpdated AuditLogAction = "custom_bot.presence_updated"
-	AuditLogActionCustomBotDisabled        AuditLogAction = "custom_bot.disabled"
-
-	AuditLogActionCustomCommandCreated   AuditLogAction = "custom_command.created"
-	AuditLogActionCustomCommandUpdated   AuditLogAction = "custom_command.updated"
-	AuditLogActionCustomCommandDeleted   AuditLogAction = "custom_command.deleted"
-	AuditLogActionCustomCommandsDeployed AuditLogAction = "custom_command.deployed"
-
-	AuditLogActionAccessUpdated AuditLogAction = "access.updated"
+	AuditLogActionSent            AuditLogAction = "sent"
+	AuditLogActionEdited          AuditLogAction = "edited"
+	AuditLogActionCreated         AuditLogAction = "created"
+	AuditLogActionUpdated         AuditLogAction = "updated"
+	AuditLogActionDeleted         AuditLogAction = "deleted"
+	AuditLogActionImported        AuditLogAction = "imported"
+	AuditLogActionConfigured      AuditLogAction = "configured"
+	AuditLogActionPresenceUpdated AuditLogAction = "presence_updated"
+	AuditLogActionDisabled        AuditLogAction = "disabled"
+	AuditLogActionDeployed        AuditLogAction = "deployed"
 )
 
 // AuditLogEntry is something a dashboard user did in a guild, or the bot did for them. It never
@@ -43,8 +41,10 @@ const (
 type AuditLogEntry struct {
 	GuildID common.ID
 	// UserID is who did it. For scheduled messages that's who created the schedule.
-	UserID    common.ID
-	Action    AuditLogAction
+	UserID common.ID
+	Entity AuditLogEntity
+	Action AuditLogAction
+	// TargetID is the ID of the entity, empty for things a guild only has one of.
 	TargetID  null.String
 	ChannelID common.NullID
 	MessageID common.NullID

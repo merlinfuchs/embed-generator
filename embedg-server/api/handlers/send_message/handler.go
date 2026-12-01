@@ -167,7 +167,7 @@ func (h *SendMessageHandler) HandleSendMessageToChannel(c *fiber.Ctx, req wire.M
 		}
 		return fmt.Errorf("Failed to send or edit message: %w", err)
 	}
-	h.auditLog.Log(audit.MessageEntry(req.GuildID, session.UserID, req.MessageID.Valid, msg, model.MessageSourceDashboard))
+	h.auditLog.Log(c.UserContext(), audit.MessageEntry(req.GuildID, session.UserID, req.MessageID.Valid, msg, model.MessageSourceDashboard))
 
 	err = h.actionParser.CreateActionsForMessage(c.UserContext(), data.Actions, permContext, msg.ID, false)
 	if err != nil {

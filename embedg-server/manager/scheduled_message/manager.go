@@ -393,7 +393,7 @@ func (m *ScheduledMessageManager) SendScheduledMessage(ctx context.Context, sche
 	}
 	entry := audit.MessageEntry(scheduledMessage.GuildID, scheduledMessage.CreatorID, scheduledMessage.MessageID.Valid, msg, source)
 	entry.TargetID = null.NewString(scheduledMessage.ID, scheduledMessage.ID != "")
-	m.auditLog.Log(entry)
+	m.auditLog.Log(ctx, entry)
 
 	if !hasActions {
 		// An edited message may still have the action sets of what it was before.

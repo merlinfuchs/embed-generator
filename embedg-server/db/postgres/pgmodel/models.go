@@ -27,6 +27,7 @@ type AuditLog struct {
 	ID        int64
 	GuildID   int64
 	UserID    int64
+	Entity    string
 	Action    string
 	TargetID  pgtype.Text
 	ChannelID pgtype.Int8

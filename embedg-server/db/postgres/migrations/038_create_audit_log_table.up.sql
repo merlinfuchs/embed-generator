@@ -5,8 +5,10 @@ CREATE TABLE IF NOT EXISTS audit_log (
     guild_id BIGINT NOT NULL,
     -- Who did it. For scheduled messages that's who created the schedule.
     user_id BIGINT NOT NULL,
+    -- What the entry is about, like 'saved_message', and what happened to it, like 'created'.
+    entity TEXT NOT NULL,
     action TEXT NOT NULL,
-    -- The saved message, scheduled message, form, or custom command the entry is about.
+    -- The ID of the entity, null for things a guild only has one of, like its custom bot.
     target_id TEXT,
     channel_id BIGINT,
     message_id BIGINT,

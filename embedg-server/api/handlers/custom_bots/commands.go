@@ -166,7 +166,7 @@ func (h *CustomBotsHandler) HandleCreateCustomCommand(c *fiber.Ctx, req wire.Cus
 	if err != nil {
 		return err
 	}
-	h.auditLog.Log(audit.ChangeEntry(guildID, session.UserID, model.AuditLogActionCustomCommandCreated, command.ID, model.AuditLogData{Name: command.Name}))
+	h.auditLog.Log(c.UserContext(), audit.ChangeEntry(guildID, session.UserID, model.AuditLogEntityCustomCommand, model.AuditLogActionCreated, command.ID, model.AuditLogData{Name: command.Name}))
 
 	return c.JSON(wire.CustomCommandCreateResponseWire{
 		Success: true,
@@ -240,7 +240,7 @@ func (h *CustomBotsHandler) HandleUpdateCustomCommand(c *fiber.Ctx, req wire.Cus
 	if err != nil {
 		return err
 	}
-	h.auditLog.Log(audit.ChangeEntry(guildID, session.UserID, model.AuditLogActionCustomCommandUpdated, command.ID, model.AuditLogData{Name: command.Name}))
+	h.auditLog.Log(c.UserContext(), audit.ChangeEntry(guildID, session.UserID, model.AuditLogEntityCustomCommand, model.AuditLogActionUpdated, command.ID, model.AuditLogData{Name: command.Name}))
 
 	return c.JSON(wire.CustomCommandCreateResponseWire{
 		Success: true,
@@ -274,7 +274,7 @@ func (h *CustomBotsHandler) HandleDeleteCustomCommand(c *fiber.Ctx) error {
 		}
 		return err
 	}
-	h.auditLog.Log(audit.ChangeEntry(guildID, sessionUserID(c), model.AuditLogActionCustomCommandDeleted, command.ID, model.AuditLogData{Name: command.Name}))
+	h.auditLog.Log(c.UserContext(), audit.ChangeEntry(guildID, sessionUserID(c), model.AuditLogEntityCustomCommand, model.AuditLogActionDeleted, command.ID, model.AuditLogData{Name: command.Name}))
 
 	return c.JSON(wire.CustomCommandDeleteResponseWire{
 		Success: true,
@@ -336,7 +336,7 @@ func (h *CustomBotsHandler) HandleDeployCustomCommands(c *fiber.Ctx) error {
 	if err != nil {
 		return fmt.Errorf("Failed to set deployed_at: %w", err)
 	}
-	h.auditLog.Log(audit.ChangeEntry(guildID, sessionUserID(c), model.AuditLogActionCustomCommandsDeployed, "", model.AuditLogData{Count: len(commands)}))
+	h.auditLog.Log(c.UserContext(), audit.ChangeEntry(guildID, sessionUserID(c), model.AuditLogEntityCustomCommand, model.AuditLogActionDeployed, "", model.AuditLogData{Count: len(commands)}))
 
 	return c.JSON(wire.CustomCommandsDeployResponseWire{
 		Success: true,

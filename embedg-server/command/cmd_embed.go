@@ -427,7 +427,7 @@ func (g *CommandHandler) handleEmbedSendModal(e *handler.ModalEvent) error {
 		})
 	}
 	// embedAccessDenied already made sure this is in a guild.
-	g.auditLog.Log(audit.MessageEntry(*e.GuildID(), e.User().ID, false, sent, model.MessageSourceEmbedCommand))
+	g.auditLog.Log(e.Ctx, audit.MessageEntry(*e.GuildID(), e.User().ID, false, sent, model.MessageSourceEmbedCommand))
 
 	return e.Respond(discord.InteractionResponseTypeDeferredUpdateMessage, discord.MessageUpdate{})
 }

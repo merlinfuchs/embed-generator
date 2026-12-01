@@ -189,7 +189,7 @@ func (h *ScheduledMessageHandler) HandleCreateScheduledMessage(c *fiber.Ctx, req
 		slog.Error("Failed to create scheduled message", slog.Any("error", err))
 		return err
 	}
-	h.auditLog.Log(audit.ChangeEntry(guildID, session.UserID, model.AuditLogActionScheduledMessageCreated, msg.ID, model.AuditLogData{Name: msg.Name}))
+	h.auditLog.Log(c.UserContext(), audit.ChangeEntry(guildID, session.UserID, model.AuditLogEntityScheduledMessage, model.AuditLogActionCreated, msg.ID, model.AuditLogData{Name: msg.Name}))
 
 	return c.JSON(wire.ScheduledMessageCreateResponseWire{
 		Success: true,
@@ -368,7 +368,7 @@ func (h *ScheduledMessageHandler) HandleUpdateScheduledMessage(c *fiber.Ctx, req
 		slog.Error("Failed to update scheduled message", slog.Any("error", err))
 		return err
 	}
-	h.auditLog.Log(audit.ChangeEntry(guildID, session.UserID, model.AuditLogActionScheduledMessageUpdated, msg.ID, model.AuditLogData{Name: msg.Name}))
+	h.auditLog.Log(c.UserContext(), audit.ChangeEntry(guildID, session.UserID, model.AuditLogEntityScheduledMessage, model.AuditLogActionUpdated, msg.ID, model.AuditLogData{Name: msg.Name}))
 
 	return c.JSON(wire.ScheduledMessageUpdateResponseWire{
 		Success: true,
@@ -561,7 +561,7 @@ func (h *ScheduledMessageHandler) HandleDeleteScheduledMessage(c *fiber.Ctx) err
 		slog.Error("Failed to delete scheduled message", slog.Any("error", err))
 		return err
 	}
-	h.auditLog.Log(audit.ChangeEntry(guildID, session.UserID, model.AuditLogActionScheduledMessageDeleted, deleted.ID, model.AuditLogData{Name: deleted.Name}))
+	h.auditLog.Log(c.UserContext(), audit.ChangeEntry(guildID, session.UserID, model.AuditLogEntityScheduledMessage, model.AuditLogActionDeleted, deleted.ID, model.AuditLogData{Name: deleted.Name}))
 
 	return c.JSON(wire.ScheduledMessageDeleteResponseWire{
 		Success: true,
