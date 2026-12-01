@@ -7,9 +7,9 @@ describe("monthsFree", () => {
     expect(monthsFree(999, 9990)).toBe(2);
   });
 
-  it("rounds a year at a round price to the nearest month", () => {
-    expect(monthsFree(499, 5000)).toBe(2);
-    expect(monthsFree(999, 10000)).toBe(2);
+  it("rounds to the nearest month", () => {
+    expect(monthsFree(499, 4999)).toBe(2);
+    expect(monthsFree(999, 9999)).toBe(2);
     expect(monthsFree(458, 4590)).toBe(2);
     expect(monthsFree(499, 5500)).toBe(1);
   });

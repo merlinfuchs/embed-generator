@@ -53,7 +53,7 @@ export function upgradesFor(
 
 /**
  * How many months a year at the yearly price saves over 12 monthly payments, rounded, or 0. A
- * year of $50 against $4.99 a month saves 1.98 months, which counts as 2.
+ * year of $49.99 against $4.99 a month saves 1.98 months, which counts as 2.
  */
 export function monthsFree(monthly: number, yearly: number) {
   if (monthly <= 0) return 0;

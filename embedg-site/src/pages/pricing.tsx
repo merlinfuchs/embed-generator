@@ -16,14 +16,14 @@ const paidPlans = [
   {
     name: "Premium",
     monthly: "$4.99",
-    yearly: "$50",
+    yearly: "$49.99",
     lifetime: "$99.99",
     tagline: "A custom bot, custom commands, and higher limits for one server.",
   },
   {
     name: "Ultimate",
     monthly: "$9.99",
-    yearly: "$100",
+    yearly: "$99.99",
     lifetime: "$199.99",
     tagline:
       "Everything in Premium, with much higher limits for large servers.",
@@ -59,7 +59,7 @@ const faq: Faq[] = [
   },
   {
     q: "Can I pay yearly?",
-    a: "Yes, on the website. A year of Premium is $50 and a year of Ultimate is $100, which is 2 months free. You can switch between monthly and yearly on the Premium page. The new billing starts that day, and the unused part of what you paid is taken off.",
+    a: "Yes, on the website. A year of Premium is $49.99 and a year of Ultimate is $99.99, which is 2 months free. You can switch between monthly and yearly on the Premium page. The new billing starts that day, and the unused part of what you paid is taken off.",
   },
   {
     q: "Can I switch between Premium and Ultimate?",

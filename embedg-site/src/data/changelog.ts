@@ -21,7 +21,7 @@ export const changelog: ChangeDay[] = [
     changes: [
       {
         title: "Pay yearly and get 2 months free",
-        text: "Premium and Ultimate can be paid for a year at a time on the website. A year is $50 for Premium and $100 for Ultimate. Pick Yearly above the plans on the Premium page. A server that pays monthly can switch to yearly there too.",
+        text: "Premium and Ultimate can be paid for a year at a time on the website. A year is $49.99 for Premium and $99.99 for Ultimate. Pick Yearly above the plans on the Premium page. A server that pays monthly can switch to yearly there too.",
         href: "/pricing",
       },
       {
