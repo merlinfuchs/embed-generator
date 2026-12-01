@@ -46,12 +46,15 @@ func (h *GuildWebhooksHandler) HandleListGuildWebhooks(c *fiber.Ctx) error {
 	appIDs := make(map[common.ID]bool)
 	var userIDs []common.ID
 	for i, webhook := range webhooks {
+		// Webhooks have no discriminator, and disgo gives no default avatar without one. "0" picks
+		// it from the ID like Discord does for the new usernames.
+		avatar := discord.User{ID: webhook.ID, Discriminator: "0", Avatar: webhook.Avatar.Ptr()}
 		res[i] = wire.GuildWebhookWire{
 			ID:            webhook.ID,
 			ChannelID:     webhook.ChannelID,
 			Type:          int(webhook.Type),
 			Name:          webhook.Name,
-			AvatarURL:     discord.User{ID: webhook.ID, Avatar: webhook.Avatar.Ptr()}.EffectiveAvatarURL(discord.WithSize(64)),
+			AvatarURL:     avatar.EffectiveAvatarURL(discord.WithSize(64)),
 			ApplicationID: webhook.ApplicationID,
 			CreatorID:     webhook.CreatorID,
 			CreatedAt:     webhook.CreatedAt,
