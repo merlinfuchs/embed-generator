@@ -12,6 +12,11 @@ import Collapsable from "./Collapsable";
 import clsx from "clsx";
 import { PADDED } from "./editorCard";
 import { usePremiumUserFeatures } from "../util/premium";
+import {
+  useAttributionPriceId,
+  useCheckout,
+  usePaddlePrices,
+} from "../util/checkout";
 import ComponentEmbedEditor from "./ComponentEmbedEditor";
 import {
   componentEmbedPayload,
@@ -376,20 +381,57 @@ export default function ToolsEmbedLinks() {
   );
 }
 
+const upsellButtonClass =
+  "px-3 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-ink-900 font-semibold transition-colors whitespace-nowrap disabled:opacity-60 disabled:cursor-default";
+
 function AttributionUpsell({ children }: { children: ReactNode }) {
+  const priceId = useAttributionPriceId();
+  const { available, buy, pending, waiting } = useCheckout();
+  const price = usePaddlePrices([priceId])[priceId];
+  const onWebsite = available && priceId !== "";
+
   return (
     <div className="rounded-lg border border-white/10 bg-ink-900/60 p-4 flex flex-col sm:flex-row sm:items-center gap-3">
       <div className="text-sm text-mist-300 flex-auto">{children}</div>
       <div className="flex-none flex flex-col items-start sm:items-end gap-1">
-        <a
-          href="/premium/embed-links"
-          target="_blank"
-          rel="noopener"
-          className="px-3 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-ink-900 font-semibold transition-colors whitespace-nowrap"
-        >
-          Remove the line
-        </a>
-        <div className="text-xs text-mist-400">Paid once, no subscription</div>
+        {onWebsite ? (
+          <button
+            className={upsellButtonClass}
+            disabled={pending || waiting}
+            onClick={() => buy(priceId, null)}
+          >
+            {waiting
+              ? "Removing the line…"
+              : price
+                ? `Remove the line for ${price}`
+                : "Remove the line"}
+          </button>
+        ) : (
+          <a
+            href="/premium/embed-links"
+            target="_blank"
+            rel="noopener"
+            className={upsellButtonClass}
+          >
+            Remove the line
+          </a>
+        )}
+        <div className="text-xs text-mist-400">
+          Paid once, no subscription
+          {onWebsite && (
+            <>
+              {". "}
+              <a
+                href="/premium/embed-links"
+                target="_blank"
+                rel="noopener"
+                className="underline hover:text-mist-100"
+              >
+                Buy in Discord
+              </a>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

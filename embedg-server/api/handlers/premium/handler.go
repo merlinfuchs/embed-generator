@@ -21,8 +21,9 @@ import (
 
 // CheckoutConfig is what the app needs to sell plans through Paddle.
 type CheckoutConfig struct {
-	PaddleEnvironment string
-	PaddleClientToken string
+	PaddleEnvironment           string
+	PaddleClientToken           string
+	EmbedLinkAttributionPriceID string
 }
 
 type PremiumHandler struct {
@@ -238,9 +239,10 @@ func (h *PremiumHandler) HandleGetCheckoutConfig(c *fiber.Ctx) error {
 	res := wire.CheckoutConfigWire{}
 	if h.billing != nil {
 		res = wire.CheckoutConfigWire{
-			Enabled:     true,
-			Environment: h.checkoutConfig.PaddleEnvironment,
-			ClientToken: h.checkoutConfig.PaddleClientToken,
+			Enabled:                     true,
+			Environment:                 h.checkoutConfig.PaddleEnvironment,
+			ClientToken:                 h.checkoutConfig.PaddleClientToken,
+			EmbedLinkAttributionPriceID: h.checkoutConfig.EmbedLinkAttributionPriceID,
 		}
 	}
 
