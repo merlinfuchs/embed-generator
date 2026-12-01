@@ -167,18 +167,13 @@ export interface AuditLogEntryWire {
   removed: AuditLogGrantWire[];
   created_at: string /* RFC3339 */;
 }
-export interface AuditLogUserWire {
-  id: string;
-  name: string;
-  avatar_url: string;
-}
 export interface AuditLogWire {
   entries: AuditLogEntryWire[];
   /**
    * Users are the users of the entries who logged in to Embed Generator before. The others
    * can be looked up one at a time.
    */
-  users: AuditLogUserWire[];
+  users: GuildUserWire[];
   /**
    * Days is how far back the server's plan shows the log, PremiumDays how far Premium does.
    */
@@ -191,7 +186,6 @@ export interface AuditLogWire {
   next_cursor: null | string;
 }
 export type ListAuditLogResponseWire = APIResponse<AuditLogWire>;
-export type GetAuditLogUserResponseWire = APIResponse<AuditLogUserWire>;
 
 //////////
 // source: custom_bots.go
@@ -431,6 +425,70 @@ export interface GuildBrandingWire {
   default_avatar_url: null | string;
 }
 export type GetGuildBrandingResponseWire = APIResponse<GuildBrandingWire>;
+
+//////////
+// source: guild_users.go
+
+/**
+ * GuildUserWire is someone the Audit Log and Webhooks tabs show, like who sent a message or who
+ * created a webhook.
+ */
+export interface GuildUserWire {
+  id: string;
+  name: string;
+  avatar_url: string;
+}
+export type GetGuildUserResponseWire = APIResponse<GuildUserWire>;
+
+//////////
+// source: guild_webhooks.go
+
+export interface GuildWebhookWire {
+  id: string;
+  channel_id: string;
+  /**
+   * Type is 1 for webhooks created in Discord or by a bot, 2 for following an announcement
+   * channel.
+   */
+  type: number /* int */;
+  name: string;
+  avatar_url: string;
+  /**
+   * ApplicationID is the bot that created the webhook, null when a person created it.
+   */
+  application_id: null | string;
+  /**
+   * CreatorID is who created it. That's the bot's own user, with the application's ID, for
+   * webhooks a bot created itself, and the person who connected the app for apps like Zapier.
+   */
+  creator_id: null | string;
+  created_at: string /* RFC3339 */;
+  /**
+   * DeletedAt is when the bot noticed the webhook was deleted.
+   */
+  deleted_at: null | string /* RFC3339 */;
+}
+export interface GuildWebhookAppWire {
+  id: string;
+  /**
+   * Name and AvatarURL are null when Discord doesn't know the bot anymore.
+   */
+  name: null | string;
+  avatar_url: null | string;
+}
+export interface GuildWebhooksWire {
+  webhooks: GuildWebhookWire[];
+  /**
+   * Apps are the bots that created any of the webhooks.
+   */
+  apps: GuildWebhookAppWire[];
+  /**
+   * Users are the people who created any of the webhooks and logged in to Embed Generator
+   * before. The others can be looked up one at a time.
+   */
+  users: GuildUserWire[];
+}
+export type ListGuildWebhooksResponseWire = APIResponse<GuildWebhooksWire>;
 
 //////////
 // source: images.go

@@ -30,6 +30,10 @@ const (
 	clientCapacity = 1_000
 	// Shared across every guild a bot is in now that a client outlives the request.
 	memberCapacity = 10_000
+	// Users are looked up to show who created a webhook or did something in the audit log. Names
+	// and avatars rarely change, and the same bots show up in a lot of servers.
+	userCapacity = 10_000
+	userTTL      = time.Hour
 )
 
 func newClientCache() *ttlcache.Cache[string, *RestClient] {
@@ -57,6 +61,7 @@ type RestClient struct {
 	rest.Rest
 
 	memberCache  *ttlcache.Cache[string, *discord.Member]
+	userCache    *ttlcache.Cache[string, *discord.User]
 	singleFlight singleflight.Group
 }
 
@@ -70,6 +75,13 @@ func NewRestClient(token string, opts ...rest.ClientConfigOpt) *RestClient {
 	)
 	go memberCache.Start()
 
+	userCache := ttlcache.New(
+		ttlcache.WithTTL[string, *discord.User](userTTL),
+		ttlcache.WithCapacity[string, *discord.User](userCapacity),
+		ttlcache.WithDisableTouchOnHit[string, *discord.User](),
+	)
+	go userCache.Start()
+
 	if ProxyURL != "" {
 		opts = append(opts, rest.WithURL(ProxyURL))
 	}
@@ -77,6 +89,7 @@ func NewRestClient(token string, opts ...rest.ClientConfigOpt) *RestClient {
 	return &RestClient{
 		Rest:        rest.New(rest.NewClient(token, opts...)),
 		memberCache: memberCache,
+		userCache:   userCache,
 	}
 }
 
@@ -89,6 +102,18 @@ func (c *RestClient) GetMember(guildID snowflake.ID, userID snowflake.ID, opts .
 			return nil, err
 		}
 		return member, nil
+	})
+}
+
+// GetUser returns nil without an error for a user Discord doesn't know, which is cached too so a
+// deleted bot isn't asked for again on every page load.
+func (c *RestClient) GetUser(userID snowflake.ID, opts ...rest.RequestOpt) (*discord.User, error) {
+	return common.GetOrSet(&c.singleFlight, "user:"+userID.String(), c.userCache, func() (*discord.User, error) {
+		user, err := c.Rest.GetUser(userID, opts...)
+		if common.IsDiscordRestErrorCode(err, rest.JSONErrorCodeUnknownUser) {
+			return nil, nil
+		}
+		return user, err
 	})
 }
 
@@ -108,10 +133,11 @@ func (c *RestClient) OnEvent(event bot.Event) {
 	}
 }
 
-// Close stops the member cache's janitor goroutine on top of what the embedded client does. A
-// client that is never closed keeps that goroutine forever.
+// Close stops the caches' janitor goroutines on top of what the embedded client does. A client
+// that is never closed keeps those goroutines forever.
 func (c *RestClient) Close(ctx context.Context) {
 	c.memberCache.Stop()
+	c.userCache.Stop()
 	c.Rest.Close(ctx)
 }
 

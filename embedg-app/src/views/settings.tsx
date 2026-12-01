@@ -6,11 +6,13 @@ import PageHeader from "../components/PageHeader";
 import SettingsAccess from "../components/SettingsAccess";
 import SettingsAuditLog from "../components/SettingsAuditLog";
 import SettingsCustomBot from "../components/SettingsCustomBot";
+import SettingsWebhooks from "../components/SettingsWebhooks";
 import { useSendSettingsStore } from "../state/sendSettings";
 
 const TABS = [
   { path: "access", label: "Access", element: <SettingsAccess /> },
   { path: "audit-log", label: "Audit Log", element: <SettingsAuditLog /> },
+  { path: "webhooks", label: "Webhooks", element: <SettingsWebhooks /> },
   { path: "custom-bot", label: "Custom Bot", element: <SettingsCustomBot /> },
 ];
 

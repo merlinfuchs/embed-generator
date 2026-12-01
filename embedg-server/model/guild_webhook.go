@@ -20,6 +20,8 @@ type GuildWebhook struct {
 	ApplicationID common.NullID
 	CreatorID     common.NullID
 	CreatedAt     time.Time
+	// DeletedAt is when the bot noticed the webhook was gone. Syncing ignores it.
+	DeletedAt null.Time
 }
 
 // GuildWebhookFromDiscord takes what's worth keeping from a webhook Discord returned. Tokens are

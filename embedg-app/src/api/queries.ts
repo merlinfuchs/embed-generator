@@ -6,8 +6,9 @@ import {
 import type {
   AssistantUsageResponseWire,
   GetAccessPolicyResponseWire,
-  GetAuditLogUserResponseWire,
+  GetGuildUserResponseWire,
   ListAuditLogResponseWire,
+  ListGuildWebhooksResponseWire,
   CustomBotGetResponseWire,
   GetCheckoutConfigResponseWire,
   GetPremiumPlanFeaturesResponseWire,
@@ -165,13 +166,30 @@ export function useAuditLogQuery(guildId: string | null, entity: string) {
   });
 }
 
+export function useGuildWebhooksQuery(
+  guildId: string | null,
+  includeDeleted: boolean,
+) {
+  return useQuery<ListGuildWebhooksResponseWire>({
+    queryKey: ["guild", guildId, "webhooks", includeDeleted],
+    queryFn: () =>
+      fetch(
+        `/api/guilds/${guildId}/webhooks${includeDeleted ? "?deleted=true" : ""}`,
+      ).then((res) => handleApiResponse(res.json())),
+    enabled: !!guildId,
+    // Keeps the list while Show deleted loads, but not across servers.
+    placeholderData: (prev, prevQuery) =>
+      prevQuery?.queryKey[1] === guildId ? prev : undefined,
+  });
+}
+
 // Never fetched on its own. Each lookup is a request to Discord, so it only runs when someone
 // clicks an ID and calls refetch. Rows showing the same user read the result from the cache.
-export function useAuditLogUserQuery(guildId: string | null, userId: string) {
-  return useQuery<GetAuditLogUserResponseWire>({
-    queryKey: ["guild", guildId, "audit-log", "users", userId],
+export function useGuildUserQuery(guildId: string | null, userId: string) {
+  return useQuery<GetGuildUserResponseWire>({
+    queryKey: ["guild", guildId, "users", userId],
     queryFn: () =>
-      fetch(`/api/guilds/${guildId}/audit-log/users/${userId}`).then((res) =>
+      fetch(`/api/guilds/${guildId}/users/${userId}`).then((res) =>
         handleApiResponse(res.json()),
       ),
     enabled: false,

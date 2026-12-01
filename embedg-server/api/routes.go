@@ -20,6 +20,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/custom_bots"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/embed_links"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/forms"
+	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/guild_webhooks"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/guilds"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/health"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/images"
@@ -86,7 +87,7 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 	assistantGroup.Get("/usage", assistantHandler.HandleGetUsage)
 	assistantGroup.Post("/chat", handlers.WithRequestBodyValidated(assistantHandler.HandleChat))
 
-	guildsHanlder := guilds.New(env.CustomBotStore, env.GuildStore, env.GuildState, env.AccessManager, env.PremiumManager, env.AuditLogger)
+	guildsHanlder := guilds.New(env.CustomBotStore, env.GuildStore, env.GuildState, env.AccessManager, env.PremiumManager, env.AuditLogger, env.Rest)
 	guildsGroup := app.Group("/api/guilds", sessionMiddleware.SessionRequired())
 	guildsGroup.Get("/", guildsHanlder.HandleListGuilds)
 	guildsGroup.Get("/:guildID", guildsHanlder.HandleGetGuild)
@@ -98,11 +99,14 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 	guildsGroup.Get("/:guildID/access", guildsHanlder.HandleGetAccessPolicy)
 	guildsGroup.Put("/:guildID/access", handlers.WithRequestBodyValidated(guildsHanlder.HandleUpdateAccessPolicy))
 
-	auditLogHandler := audit_log.New(env.AccessManager, env.PremiumManager, env.AuditLogStore, env.UserStore, env.Rest, env.AppContext)
+	guildWebhooksHandler := guild_webhooks.New(env.AccessManager, env.GuildWebhookStore, env.UserStore, env.Rest)
+	guildsGroup.Get("/:guildID/webhooks", guildWebhooksHandler.HandleListGuildWebhooks)
+
+	auditLogHandler := audit_log.New(env.AccessManager, env.PremiumManager, env.AuditLogStore, env.UserStore, env.AppContext)
 	guildsGroup.Get("/:guildID/audit-log", auditLogHandler.HandleListAuditLog)
 	// Names of users who never logged in aren't stored, each one is a request to Discord. The
 	// limit is per instance, which is enough to keep one user from making a lot of them.
-	guildsGroup.Get("/:guildID/audit-log/users/:userID", limiter.New(limiter.Config{
+	guildsGroup.Get("/:guildID/users/:userID", limiter.New(limiter.Config{
 		Max:        10,
 		Expiration: time.Minute,
 		KeyGenerator: func(c *fiber.Ctx) string {
@@ -111,7 +115,7 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 		LimitReached: func(c *fiber.Ctx) error {
 			return handlers.TooManyRequests("rate_limited", "You can look up 10 users a minute. Wait a bit and try again.")
 		},
-	}), auditLogHandler.HandleGetAuditLogUser)
+	}), guildsHanlder.HandleGetGuildUser)
 
 	sendMessageHandler := send_message.New(
 		env.Rest,

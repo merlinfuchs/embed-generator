@@ -37,6 +37,51 @@ func (q *Queries) DeleteGuildWebhooksOfGuildsLeftBefore(ctx context.Context, lef
 	return result.RowsAffected(), nil
 }
 
+const listGuildWebhooks = `-- name: ListGuildWebhooks :many
+SELECT id, guild_id, channel_id, type, name, avatar, application_id, creator_id, created_at, updated_at, deleted_at FROM guild_webhooks
+WHERE guild_id = $1 AND type IN (1, 2)
+  AND ($2::bool OR deleted_at IS NULL)
+ORDER BY created_at DESC
+`
+
+type ListGuildWebhooksParams struct {
+	GuildID        int64
+	IncludeDeleted bool
+}
+
+// A guild's incoming and channel follower webhooks, newest first. Deleted ones are kept a year.
+func (q *Queries) ListGuildWebhooks(ctx context.Context, arg ListGuildWebhooksParams) ([]GuildWebhook, error) {
+	rows, err := q.db.Query(ctx, listGuildWebhooks, arg.GuildID, arg.IncludeDeleted)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GuildWebhook
+	for rows.Next() {
+		var i GuildWebhook
+		if err := rows.Scan(
+			&i.ID,
+			&i.GuildID,
+			&i.ChannelID,
+			&i.Type,
+			&i.Name,
+			&i.Avatar,
+			&i.ApplicationID,
+			&i.CreatorID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markMissingChannelWebhooksDeleted = `-- name: MarkMissingChannelWebhooksDeleted :exec
 UPDATE guild_webhooks SET deleted_at = $1, updated_at = $1
 WHERE channel_id = $2

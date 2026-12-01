@@ -43,17 +43,11 @@ type AuditLogEntryWire struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
-type AuditLogUserWire struct {
-	ID        common.ID `json:"id"`
-	Name      string    `json:"name"`
-	AvatarURL string    `json:"avatar_url"`
-}
-
 type AuditLogWire struct {
 	Entries []AuditLogEntryWire `json:"entries"`
 	// Users are the users of the entries who logged in to Embed Generator before. The others
 	// can be looked up one at a time.
-	Users []AuditLogUserWire `json:"users"`
+	Users []GuildUserWire `json:"users"`
 	// Days is how far back the server's plan shows the log, PremiumDays how far Premium does.
 	Days        int `json:"days"`
 	PremiumDays int `json:"premium_days"`
@@ -63,5 +57,3 @@ type AuditLogWire struct {
 }
 
 type ListAuditLogResponseWire APIResponse[AuditLogWire]
-
-type GetAuditLogUserResponseWire APIResponse[AuditLogUserWire]

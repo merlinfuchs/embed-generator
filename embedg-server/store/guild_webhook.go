@@ -17,4 +17,6 @@ type GuildWebhookStore interface {
 	// DeleteGuildWebhooksDeletedBefore deletes webhooks deleted before before, and the webhooks of
 	// guilds the bot left before before.
 	DeleteGuildWebhooksDeletedBefore(ctx context.Context, before time.Time) (int64, error)
+	// ListGuildWebhooks lists the guild's incoming and channel follower webhooks, newest first.
+	ListGuildWebhooks(ctx context.Context, guildID common.ID, includeDeleted bool) ([]model.GuildWebhook, error)
 }
