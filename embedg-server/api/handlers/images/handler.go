@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net/http"
 	"net/url"
-	"strings"
 	"sync"
 	"time"
 
@@ -19,6 +19,27 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 	"github.com/merlinfuchs/embed-generator/embedg-server/store"
 )
+
+// The image types uploads accept, with the extension of the stored file.
+// SVG is left out because it can carry scripts.
+var imageExtensions = map[string]string{
+	"image/png":  ".png",
+	"image/jpeg": ".jpg",
+	"image/gif":  ".gif",
+	"image/webp": ".webp",
+	"image/avif": ".avif",
+}
+
+// sniffImageType is http.DetectContentType plus AVIF, which it doesn't know.
+// "avis" is the brand of animated AVIF.
+func sniffImageType(body []byte) string {
+	if len(body) >= 12 && string(body[4:8]) == "ftyp" {
+		if brand := string(body[8:12]); brand == "avif" || brand == "avis" {
+			return "image/avif"
+		}
+	}
+	return http.DetectContentType(body)
+}
 
 type ImagesHandlerConfig struct {
 	AppPublicURL string
@@ -139,11 +160,6 @@ func (h *ImagesHandler) HandleUploadImage(c *fiber.Ctx) error {
 		return handlers.BadRequest("file_too_large", "File too large")
 	}
 
-	contentType := file.Header.Get("Content-Type")
-	if !strings.HasPrefix(contentType, "image/") {
-		return handlers.BadRequest("invalid_file_type", "Invalid file type")
-	}
-
 	buffer, err := file.Open()
 	if err != nil {
 		return fmt.Errorf("could not open file: %w", err)
@@ -155,8 +171,15 @@ func (h *ImagesHandler) HandleUploadImage(c *fiber.Ctx) error {
 		return fmt.Errorf("could not read file: %w", err)
 	}
 
+	// The Content-Type the browser sends can be anything, so check the bytes.
+	contentType := sniffImageType(body)
+	extension, ok := imageExtensions[contentType]
+	if !ok {
+		return handlers.BadRequest("invalid_file_type", "This file type isn't supported. Upload a PNG, JPEG, GIF, WebP, or AVIF image.")
+	}
+
 	fileHash := common.HashBytes(body)
-	fileKey := fileHash + common.GetFileExtensionFromMimeType(contentType)
+	fileKey := fileHash + extension
 
 	err = h.fileStore.UploadFileIfNotExists(c.UserContext(), model.File{
 		FileName:    fileKey,

@@ -74,3 +74,31 @@ func TestFailureLogCountsEveryFailure(t *testing.T) {
 		t.Errorf("logged %v, want the first failure right away and the other 4 in one line", logged)
 	}
 }
+
+func TestImageExtensions(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+		ext  string
+	}{
+		{"png", "\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR", ".png"},
+		{"jpeg", "\xff\xd8\xff\xe0\x00\x10JFIF", ".jpg"},
+		{"gif", "GIF89a\x01\x00\x01\x00", ".gif"},
+		{"webp", "RIFF\x24\x00\x00\x00WEBPVP8 ", ".webp"},
+		{"avif", "\x00\x00\x00\x1cftypavif\x00\x00\x00\x00avifmif1miaf", ".avif"},
+		{"animated avif", "\x00\x00\x00\x1cftypavis\x00\x00\x00\x00avismsf1miaf", ".avif"},
+		{"heic", "\x00\x00\x00\x18ftypheic\x00\x00\x00\x00mif1heic", ""},
+		{"svg", `<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>`, ""},
+		{"html", "<!DOCTYPE html><html><script>alert(1)</script></html>", ""},
+		{"bmp", "BM\x00\x00\x00\x00\x00\x00\x00\x00", ""},
+		{"empty", "", ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if ext := imageExtensions[sniffImageType([]byte(tt.body))]; ext != tt.ext {
+				t.Fatalf("got %q, want %q", ext, tt.ext)
+			}
+		})
+	}
+}
