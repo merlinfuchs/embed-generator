@@ -177,7 +177,7 @@ yourself, create a `postgres` user and an `embedg` database.
 
 #### Build the server (backend)
 
-Install Go `>=1.25` from [go.dev](https://go.dev/doc/install).
+Install Go `>=1.27` from [go.dev](https://go.dev/doc/install).
 
 ```sh
 # Switch to the backend directory

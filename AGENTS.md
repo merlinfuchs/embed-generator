@@ -2,7 +2,7 @@
 
 Embed Generator (message.style) lets users build Discord messages with embeds, components and interactive actions in a web editor, then send them through webhooks or their own custom bot.
 
-- `embedg-server`: Go backend (fiber API, disgo gateway, Postgres via sqlc, S3). Go 1.25.
+- `embedg-server`: Go backend (fiber API, disgo gateway, Postgres via sqlc, S3). Go 1.27.
 - `embedg-app`: the editor. React 18, Vite, zustand, Tailwind 4, biome, vitest. pnpm.
 - `embedg-site`: landing page and docs. Docusaurus, pnpm.
 
