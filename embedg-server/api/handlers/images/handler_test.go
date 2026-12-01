@@ -3,12 +3,14 @@ package images
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http/httptest"
 	"testing"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/wire"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
+	"github.com/merlinfuchs/embed-generator/embedg-server/store"
 )
 
 type failingFileStore struct{}
@@ -16,7 +18,7 @@ type failingFileStore struct{}
 func (failingFileStore) UploadFile(context.Context, model.File) error            { return nil }
 func (failingFileStore) UploadFileIfNotExists(context.Context, model.File) error { return nil }
 func (failingFileStore) DownloadFile(context.Context, string) (*model.File, error) {
-	return nil, errors.New("Service is unable to handle request.")
+	return nil, fmt.Errorf("%w: Service is unable to handle request.", store.ErrUnavailable)
 }
 
 func TestDownloadImageWhileStorageIsDown(t *testing.T) {

@@ -3,12 +3,26 @@ package s3
 import (
 	"bytes"
 	"context"
+	"errors"
+	"fmt"
 	"io"
+	"net"
 	"strings"
 
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
+	"github.com/merlinfuchs/embed-generator/embedg-server/store"
 	"github.com/minio/minio-go/v7"
 )
+
+// classify marks errors that mean the object storage is down or overloaded with
+// store.ErrUnavailable, so callers can tell them from errors that retrying won't fix.
+func classify(err error) error {
+	var netErr net.Error
+	if minio.ToErrorResponse(err).StatusCode >= 500 || errors.As(err, &netErr) || errors.Is(err, context.DeadlineExceeded) {
+		return fmt.Errorf("%w: %w", store.ErrUnavailable, err)
+	}
+	return err
+}
 
 const imagesBucketName = "embedg-files"
 
@@ -55,7 +69,7 @@ func (s *Client) DownloadFile(ctx context.Context, fileName string) (*model.File
 			return nil, nil
 		}
 
-		return nil, err
+		return nil, classify(err)
 	}
 	// GetObject starts a goroutine that serves reads and only returns when the object is
 	// closed. It doesn't watch the context, so without this every download leaks one.
@@ -67,12 +81,12 @@ func (s *Client) DownloadFile(ctx context.Context, fileName string) (*model.File
 			return nil, nil
 		}
 
-		return nil, err
+		return nil, classify(err)
 	}
 
 	info, err := object.Stat()
 	if err != nil {
-		return nil, err
+		return nil, classify(err)
 	}
 
 	return &model.File{

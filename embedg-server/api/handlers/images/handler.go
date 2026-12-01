@@ -38,8 +38,8 @@ type ImagesHandler struct {
 // downloadRetryAfter is how long a client is asked to wait after a download failed, in seconds.
 const downloadRetryAfter = "30"
 
-// failureLog logs failed downloads at most once a minute with how many there were, so an outage
-// of the object storage doesn't log every request.
+// failureLog logs downloads that failed because the object storage is unavailable at most once a
+// minute with how many there were, so an outage doesn't log every request.
 type failureLog struct {
 	mu     sync.Mutex
 	count  int
@@ -191,10 +191,13 @@ func (h *ImagesHandler) HandleDownloadImage(c *fiber.Ctx) error {
 	}
 
 	file, err := h.fileStore.DownloadFile(c.UserContext(), c.Params("imageKey"))
-	if err != nil {
+	if errors.Is(err, store.ErrUnavailable) {
 		h.downloadFailures.record(err)
 		c.Set("Retry-After", downloadRetryAfter)
 		return handlers.ServiceUnavailable("image_unavailable", "The image can't be loaded right now. Try again in a minute.")
+	}
+	if err != nil {
+		return fmt.Errorf("could not download image: %w", err)
 	}
 
 	if file == nil {
