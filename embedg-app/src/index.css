@@ -60,19 +60,19 @@
    overlays and white/10 hairlines) the primary text. Surfaces follow Discord's
    chat (ink-700) and sidebar (ink-800) colors. Set by util/theme.ts. */
 html[data-theme="light"] {
-  --color-ink-950: #d4d4d8;
-  --color-ink-900: #eeeef0;
-  --color-ink-800: #f2f2f3;
-  --color-ink-700: #fbfbfb;
-  --color-ink-600: #e6e6e9;
-  --color-ink-500: #dcdce0;
+  --color-ink-950: #d4d7dc;
+  --color-ink-900: #ebedef;
+  --color-ink-800: #f2f3f5;
+  --color-ink-700: #ffffff;
+  --color-ink-600: #e3e5e8;
+  --color-ink-500: #d4d7dc;
 
-  --color-mist-100: #28282d;
-  --color-mist-300: #36373e;
-  --color-mist-400: #53545c;
-  --color-mist-500: #6c6d76;
+  --color-mist-100: #060607;
+  --color-mist-300: #313338;
+  --color-mist-400: #4e5058;
+  --color-mist-500: #6d6f78;
 
-  --color-white: #28282d;
+  --color-white: #060607;
 
   --premium-from: #ffffff;
   --premium-mid: #fdf8ee;
@@ -103,20 +103,20 @@ html[data-theme="dark"] {
 
 html[data-theme="onyx"] {
   --color-ink-950: #000000;
-  --color-ink-900: #000000;
-  --color-ink-800: #000000;
-  --color-ink-700: #070709;
-  --color-ink-600: #1a1a1f;
-  --color-ink-500: #2a2a30;
+  --color-ink-900: #1a1b1e;
+  --color-ink-800: #0b0b0c;
+  --color-ink-700: #131416;
+  --color-ink-600: #1f2023;
+  --color-ink-500: #2a2b2f;
 
-  --color-mist-100: #ececee;
-  --color-mist-300: #d1d1d5;
-  --color-mist-400: #a2a2aa;
-  --color-mist-500: #7e7e88;
+  --color-mist-100: #f2f3f5;
+  --color-mist-300: #dadada;
+  --color-mist-400: #a3a6aa;
+  --color-mist-500: #80848a;
 
-  --premium-from: #070709;
-  --premium-mid: #0d0c0b;
-  --premium-to: #1f180d;
+  --premium-from: #131416;
+  --premium-mid: #15130f;
+  --premium-to: #231b0e;
 }
 
 /* Tailwind inlines theme shadows into the utility, so this can't go through

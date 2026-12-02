@@ -7,7 +7,7 @@ const themes: ResolvedTheme[] = ["light", "ash", "dark", "onyx"];
 
 // The browser's top bar on mobile, the same as ink-900. index.html sets it before the app loads.
 const barColors: Record<ResolvedTheme, string> = {
-  light: "#eeeef0",
+  light: "#ebedef",
   ash: "#1e1f22",
   dark: "#0c0c0f",
   onyx: "#000000",
