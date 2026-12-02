@@ -7,20 +7,25 @@ import (
 	"net/http"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/filesystem"
+	"github.com/gofiber/fiber/v2/middleware/limiter"
 	embedgapp "github.com/merlinfuchs/embed-generator/embedg-app"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/assistant"
+	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/audit_log"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/auth"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/custom_bots"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/embed_links"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/forms"
+	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/guild_webhooks"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/guilds"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/health"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/images"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/interaction"
+	paddle_handler "github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/paddle"
 	premium_handler "github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/premium"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/saved_messages"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/scheduled_messages"
@@ -28,11 +33,9 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/shared_messages"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/users"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/session"
+	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 	embedgsite "github.com/merlinfuchs/embed-generator/embedg-site"
 )
-
-// The plan that only removes the attribution line from embed links, see embedg.example.toml.
-const embedLinkAttributionPlanID = "embed_link_attribution"
 
 func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 	healthHandler := health.New(env.ShardManager)
@@ -55,7 +58,7 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 	usersGroup := app.Group("/api/users", sessionMiddleware.SessionRequired())
 	usersGroup.Get("/:userID", usersHandler.HandleGetUser)
 
-	savedMessagesHandler := saved_messages.New(env.SavedMessageStore, env.AccessManager, env.PremiumManager)
+	savedMessagesHandler := saved_messages.New(env.SavedMessageStore, env.AccessManager, env.PremiumManager, env.AuditLogger)
 	savedMessagesGroup := app.Group("/api/saved-messages", sessionMiddleware.SessionRequired())
 	savedMessagesGroup.Get("/", savedMessagesHandler.HandleListSavedMessages)
 	savedMessagesGroup.Post("/", handlers.WithRequestBodyValidated(savedMessagesHandler.HandleCreateSavedMessage))
@@ -84,7 +87,7 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 	assistantGroup.Get("/usage", assistantHandler.HandleGetUsage)
 	assistantGroup.Post("/chat", handlers.WithRequestBodyValidated(assistantHandler.HandleChat))
 
-	guildsHanlder := guilds.New(env.CustomBotStore, env.GuildStore, env.GuildState, env.AccessManager, env.PremiumManager)
+	guildsHanlder := guilds.New(env.CustomBotStore, env.GuildStore, env.GuildState, env.AccessManager, env.PremiumManager, env.AuditLogger, env.Rest)
 	guildsGroup := app.Group("/api/guilds", sessionMiddleware.SessionRequired())
 	guildsGroup.Get("/", guildsHanlder.HandleListGuilds)
 	guildsGroup.Get("/:guildID", guildsHanlder.HandleGetGuild)
@@ -93,6 +96,26 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 	guildsGroup.Get("/:guildID/emojis", guildsHanlder.HandleListGuildEmojis)
 	guildsGroup.Get("/:guildID/stickers", guildsHanlder.HandleListGuildStickers)
 	guildsGroup.Get("/:guildID/branding", guildsHanlder.HandleGetGuildBranding)
+	guildsGroup.Get("/:guildID/access", guildsHanlder.HandleGetAccessPolicy)
+	guildsGroup.Put("/:guildID/access", handlers.WithRequestBodyValidated(guildsHanlder.HandleUpdateAccessPolicy))
+
+	guildWebhooksHandler := guild_webhooks.New(env.AccessManager, env.GuildWebhookStore, env.UserStore, env.Rest)
+	guildsGroup.Get("/:guildID/webhooks", guildWebhooksHandler.HandleListGuildWebhooks)
+
+	auditLogHandler := audit_log.New(env.AccessManager, env.PremiumManager, env.AuditLogStore, env.UserStore, env.AppContext)
+	guildsGroup.Get("/:guildID/audit-log", auditLogHandler.HandleListAuditLog)
+	// Names of users who never logged in aren't stored, each one is a request to Discord. The
+	// limit is per instance, which is enough to keep one user from making a lot of them.
+	guildsGroup.Get("/:guildID/users/:userID", limiter.New(limiter.Config{
+		Max:        10,
+		Expiration: time.Minute,
+		KeyGenerator: func(c *fiber.Ctx) string {
+			return c.Locals("session").(*session.Session).UserID.String()
+		},
+		LimitReached: func(c *fiber.Ctx) error {
+			return handlers.TooManyRequests("rate_limited", "You can look up 10 users a minute. Wait a bit and try again.")
+		},
+	}), guildsHanlder.HandleGetGuildUser)
 
 	sendMessageHandler := send_message.New(
 		env.Rest,
@@ -102,17 +125,36 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 		env.AccessManager,
 		env.ActionParser,
 		env.PremiumManager,
+		env.AuditLogger,
 	)
 	app.Post("/api/send-message/channel", sessionMiddleware.SessionRequired(), handlers.WithRequestBodyValidated(sendMessageHandler.HandleSendMessageToChannel))
 	app.Post("/api/send-message/webhook", handlers.WithRequestBodyValidated(sendMessageHandler.HandleSendMessageToWebhook))
 	app.Post("/api/restore-message/channel", sessionMiddleware.SessionRequired(), handlers.WithRequestBodyValidated(sendMessageHandler.HandleRestoreMessageFromChannel))
 	app.Post("/api/restore-message/webhook", handlers.WithRequestBodyValidated(sendMessageHandler.HandleRestoreMessageFromWebhook))
 
-	premiumHandler := premium_handler.New(env.EntitlementStore, env.Rest, env.AccessManager, env.PremiumManager, env.AppContext)
+	premiumHandler := premium_handler.New(env.EntitlementStore, env.Rest, env.AccessManager, env.PremiumManager, env.AppContext, env.BillingManager, premium_handler.CheckoutConfig{
+		PaddleEnvironment: config.PaddleEnvironment,
+		PaddleClientToken: config.PaddleClientToken,
+	})
 	app.Get("/api/premium/features", sessionMiddleware.SessionRequired(), premiumHandler.HandleGetFeatures)
 	app.Get("/api/premium/plans", premiumHandler.HandleListPlans)
 	app.Get("/api/premium/entitlements", sessionMiddleware.SessionRequired(), premiumHandler.HandleListEntitlements)
 	app.Post("/api/premium/entitlements/:entitlementID/consume", sessionMiddleware.SessionRequired(), handlers.WithRequestBodyValidated(premiumHandler.HandleConsumeEntitlement))
+	app.Get("/api/premium/checkout", premiumHandler.HandleGetCheckoutConfig)
+	app.Get("/api/premium/subscriptions", sessionMiddleware.SessionRequired(), premiumHandler.HandleListSubscriptions)
+
+	// Buying and changing plans on the website only exists while Paddle is on.
+	if env.BillingManager != nil {
+		app.Post("/api/premium/checkout", sessionMiddleware.SessionRequired(), handlers.WithRequestBodyValidated(premiumHandler.HandleCreateCheckout))
+		app.Post("/api/premium/subscriptions/:subscriptionID/change-plan/preview", sessionMiddleware.SessionRequired(), handlers.WithRequestBodyValidated(premiumHandler.HandlePreviewPlanChange))
+		app.Post("/api/premium/subscriptions/:subscriptionID/change-plan", sessionMiddleware.SessionRequired(), handlers.WithRequestBodyValidated(premiumHandler.HandleChangePlan))
+		app.Post("/api/premium/subscriptions/:subscriptionID/cancel", sessionMiddleware.SessionRequired(), premiumHandler.HandleCancelSubscription)
+		app.Post("/api/premium/subscriptions/:subscriptionID/resume", sessionMiddleware.SessionRequired(), premiumHandler.HandleResumeSubscription)
+		app.Post("/api/premium/subscriptions/:subscriptionID/payment-method", sessionMiddleware.SessionRequired(), premiumHandler.HandleUpdatePaymentMethod)
+
+		paddleHandler := paddle_handler.New(config.PaddleWebhookSecret, env.BillingManager)
+		app.Post("/api/paddle/webhook", paddleHandler.HandleWebhook)
+	}
 
 	customBotHandler := custom_bots.New(
 		custom_bots.CustomBotsHandlerConfig{
@@ -125,6 +167,7 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 		env.PremiumManager,
 		env.ActionParser,
 		env.ActionHandler,
+		env.AuditLogger,
 	)
 	app.Post("/api/custom-bot", sessionMiddleware.SessionRequired(), handlers.WithRequestBodyValidated(customBotHandler.HandleConfigureCustomBot))
 	app.Put("/api/custom-bot/presence", sessionMiddleware.SessionRequired(), handlers.WithRequestBodyValidated(customBotHandler.HandleUpdateCustomBotPresence))
@@ -138,7 +181,7 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 	app.Post("/api/custom-bot/commands/deploy", sessionMiddleware.SessionRequired(), customBotHandler.HandleDeployCustomCommands)
 	app.Post("/api/gateway/:customBotID", customBotHandler.HandleCustomBotInteraction)
 
-	formsHandler := forms.New(env.FormStore, env.AccessManager, env.PremiumManager, env.ActionParser)
+	formsHandler := forms.New(env.FormStore, env.AccessManager, env.PremiumManager, env.ActionParser, env.AuditLogger)
 	app.Get("/api/forms", sessionMiddleware.SessionRequired(), formsHandler.HandleListForms)
 	app.Get("/api/forms/:formID", sessionMiddleware.SessionRequired(), formsHandler.HandleGetForm)
 	app.Post("/api/forms", sessionMiddleware.SessionRequired(), handlers.WithRequestBodyValidated(formsHandler.HandleCreateForm))
@@ -164,6 +207,7 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 		env.PremiumManager,
 		env.WebhookManager,
 		env.ScheduledMessageManager,
+		env.AuditLogger,
 	)
 	scheduledMessagesGroup := app.Group("/api/scheduled-messages", sessionMiddleware.SessionRequired())
 	scheduledMessagesGroup.Get("/", scheduledMessagesHandler.HandleListScheduledMessages)
@@ -196,13 +240,17 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 		return c.Redirect(config.SourceLink, 302)
 	})
 
+	// /premium is the link to share, and leads to the plans on the site. Discord's store has its own.
 	app.Get("/premium", func(c *fiber.Ctx) error {
+		return c.Redirect("/pricing", 302)
+	})
+	app.Get("/premium/discord", func(c *fiber.Ctx) error {
 		return c.Redirect(fmt.Sprintf("https://discord.com/application-directory/%s/premium", env.AppContext.ApplicationID()), 302)
 	})
 	app.Get("/premium/embed-links", func(c *fiber.Ctx) error {
-		plan := env.PremiumManager.GetPlanByID(embedLinkAttributionPlanID)
+		plan := env.PremiumManager.GetPlanByID(model.EmbedLinkAttributionPlanID)
 		if plan == nil || plan.SKUID == "" {
-			return c.Redirect("/premium", 302)
+			return c.Redirect("/premium/discord", 302)
 		}
 		return c.Redirect(fmt.Sprintf("https://discord.com/application-directory/%s/store/%s", env.AppContext.ApplicationID(), plan.SKUID), 302)
 	})

@@ -5,7 +5,7 @@ const columns = [
     title: "Product",
     links: [
       { label: "Open App", href: "/app/editor" },
-      { label: "Premium", href: "/premium" },
+      { label: "Pricing", href: "/pricing" },
       { label: "Documentation", href: "/docs" },
       { label: "Blog", href: "/blog" },
       { label: "Changelog", href: "/changelog" },
@@ -46,6 +46,7 @@ const columns = [
     links: [
       { label: "Terms of Service", href: "/terms" },
       { label: "Privacy Policy", href: "/privacy" },
+      { label: "Refund Policy", href: "/refund" },
       { label: "Cookies", href: "/cookies" },
       { label: "Imprint", href: "/imprint" },
     ],

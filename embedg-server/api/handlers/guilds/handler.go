@@ -8,13 +8,16 @@ import (
 	"slices"
 
 	"github.com/disgoorg/disgo/discord"
+	"github.com/disgoorg/disgo/rest"
 	"github.com/gofiber/fiber/v2"
 	"github.com/merlinfuchs/embed-generator/embedg-server/access"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/session"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/wire"
+	"github.com/merlinfuchs/embed-generator/embedg-server/audit"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/guildstate"
+	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 	"github.com/merlinfuchs/embed-generator/embedg-server/store"
 	"gopkg.in/guregu/null.v4"
 )
@@ -25,15 +28,19 @@ type GuildsHanlder struct {
 	guildState     *guildstate.Provider
 	am             *access.AccessManager
 	planStore      store.PlanStore
+	auditLog       *audit.Logger
+	rest           rest.Rest
 }
 
-func New(customBotStore store.CustomBotStore, guildStore store.GuildStore, guildState *guildstate.Provider, am *access.AccessManager, planStore store.PlanStore) *GuildsHanlder {
+func New(customBotStore store.CustomBotStore, guildStore store.GuildStore, guildState *guildstate.Provider, am *access.AccessManager, planStore store.PlanStore, auditLog *audit.Logger, rest rest.Rest) *GuildsHanlder {
 	return &GuildsHanlder{
 		customBotStore: customBotStore,
 		guildStore:     guildStore,
 		guildState:     guildState,
 		am:             am,
 		planStore:      planStore,
+		auditLog:       auditLog,
+		rest:           rest,
 	}
 }
 
@@ -92,7 +99,7 @@ func (h *GuildsHanlder) HandleGetGuild(c *fiber.Ctx) error {
 	}
 
 	// This already resolves the user's and the bot's permissions in the guild and 403s without them.
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityAny); err != nil {
 		return err
 	}
 
@@ -133,7 +140,7 @@ func (h *GuildsHanlder) HandleListGuildChannels(c *fiber.Ctx) error {
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityAny); err != nil {
 		return err
 	}
 
@@ -172,7 +179,7 @@ func (h *GuildsHanlder) HandleListGuildRoles(c *fiber.Ctx) error {
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityAny); err != nil {
 		return err
 	}
 
@@ -206,7 +213,7 @@ func (h *GuildsHanlder) HandleListGuildEmojis(c *fiber.Ctx) error {
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityAny); err != nil {
 		return err
 	}
 
@@ -240,7 +247,7 @@ func (h *GuildsHanlder) HandleListGuildStickers(c *fiber.Ctx) error {
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityAny); err != nil {
 		return err
 	}
 
@@ -278,7 +285,7 @@ func (h *GuildsHanlder) HandleGetGuildBranding(c *fiber.Ctx) error {
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityAny); err != nil {
 		return err
 	}
 

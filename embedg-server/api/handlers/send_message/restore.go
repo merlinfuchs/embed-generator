@@ -14,12 +14,13 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/wire"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
+	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 	"github.com/vincent-petithory/dataurl"
 	"gopkg.in/guregu/null.v4"
 )
 
 func (h *SendMessageHandler) HandleRestoreMessageFromChannel(c *fiber.Ctx, req wire.MessageRestoreFromChannelRequestWire) error {
-	if _, err := h.accessManager.CheckChannelAccessForRequestInGuild(c, req.ChannelID, req.GuildID); err != nil {
+	if _, err := h.accessManager.CheckChannelAccessForRequestInGuild(c, req.ChannelID, req.GuildID, model.CapabilityAny); err != nil {
 		return err
 	}
 

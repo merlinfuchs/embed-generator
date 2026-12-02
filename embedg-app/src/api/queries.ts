@@ -1,7 +1,16 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+} from "@tanstack/react-query";
 import type {
   AssistantUsageResponseWire,
+  GetAccessPolicyResponseWire,
+  GetGuildUserResponseWire,
+  ListAuditLogResponseWire,
+  ListGuildWebhooksResponseWire,
   CustomBotGetResponseWire,
+  GetCheckoutConfigResponseWire,
   GetPremiumPlanFeaturesResponseWire,
   ListChannelsResponseWire,
   CustomCommandsListResponseWire,
@@ -9,6 +18,7 @@ import type {
   ListGuildsResponseWire,
   ListPremiumEntitlementsResponseWire,
   ListPremiumPlansResponseWire,
+  ListPremiumSubscriptionsResponseWire,
   ListRolesResponseWire,
   SavedMessageListResponseWire,
   SavedMessageVersionGetResponseWire,
@@ -124,6 +134,67 @@ export function useGuildRolesQuery(guildId: string | null) {
         .then((res) => sorted(res, byRolePosition));
     },
     enabled: !!guildId,
+  });
+}
+
+export function useAccessPolicyQuery(guildId: string | null) {
+  return useQuery<GetAccessPolicyResponseWire>({
+    queryKey: ["guild", guildId, "access"],
+    queryFn: () =>
+      fetch(`/api/guilds/${guildId}/access`).then((res) =>
+        handleApiResponse(res.json()),
+      ),
+    enabled: !!guildId,
+  });
+}
+
+export function useAuditLogQuery(guildId: string | null, entity: string) {
+  return useInfiniteQuery<ListAuditLogResponseWire>({
+    queryKey: ["guild", guildId, "audit-log", entity],
+    queryFn: ({ pageParam }) => {
+      const params = new URLSearchParams();
+      if (pageParam) params.set("cursor", pageParam as string);
+      if (entity) params.set("entity", entity);
+      return fetch(`/api/guilds/${guildId}/audit-log?${params}`).then((res) =>
+        handleApiResponse(res.json()),
+      );
+    },
+    initialPageParam: null,
+    getNextPageParam: (last) =>
+      (last.success && last.data.next_cursor) || undefined,
+    enabled: !!guildId,
+  });
+}
+
+export function useGuildWebhooksQuery(
+  guildId: string | null,
+  includeDeleted: boolean,
+) {
+  return useQuery<ListGuildWebhooksResponseWire>({
+    queryKey: ["guild", guildId, "webhooks", includeDeleted],
+    queryFn: () =>
+      fetch(
+        `/api/guilds/${guildId}/webhooks${includeDeleted ? "?deleted=true" : ""}`,
+      ).then((res) => handleApiResponse(res.json())),
+    enabled: !!guildId,
+    // Keeps the list while Show deleted loads, but not across servers.
+    placeholderData: (prev, prevQuery) =>
+      prevQuery?.queryKey[1] === guildId ? prev : undefined,
+  });
+}
+
+// Never fetched on its own. Each lookup is a request to Discord, so it only runs when someone
+// clicks an ID and calls refetch. Rows showing the same user read the result from the cache.
+export function useGuildUserQuery(guildId: string | null, userId: string) {
+  return useQuery<GetGuildUserResponseWire>({
+    queryKey: ["guild", guildId, "users", userId],
+    queryFn: () =>
+      fetch(`/api/guilds/${guildId}/users/${userId}`).then((res) =>
+        handleApiResponse(res.json()),
+      ),
+    enabled: false,
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
   });
 }
 
@@ -250,6 +321,31 @@ export function usePremiumPlansQuery() {
       fetch(`/api/premium/plans`).then((res) => handleApiResponse(res.json())),
     // They only change with the config.
     staleTime: Number.POSITIVE_INFINITY,
+  });
+}
+
+export function useCheckoutConfigQuery() {
+  return useQuery<GetCheckoutConfigResponseWire>({
+    queryKey: ["premium", "checkout"],
+    queryFn: () =>
+      fetch(`/api/premium/checkout`).then((res) =>
+        handleApiResponse(res.json()),
+      ),
+    // It only changes with the config.
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+}
+
+export function usePremiumSubscriptionsQuery(enabled = true) {
+  return useQuery<ListPremiumSubscriptionsResponseWire>({
+    queryKey: ["premium", "subscriptions"],
+    queryFn: () =>
+      fetch(`/api/premium/subscriptions`).then((res) =>
+        handleApiResponse(res.json()),
+      ),
+    enabled,
+    // Changing a subscription refetches it, so it doesn't go stale on its own.
+    staleTime: 60 * 1000,
   });
 }
 

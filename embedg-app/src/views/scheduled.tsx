@@ -10,6 +10,7 @@ import LimitButton from "../components/LimitButton";
 import ScheduledMessagesCalendar from "../components/ScheduledMessagesCalendar";
 import SegmentedControl from "../components/SegmentedControl";
 import clsx from "clsx";
+import PageHeader from "../components/PageHeader";
 
 export default function ScheduledMessagesView() {
   const { data: user } = useUserQuery();
@@ -41,20 +42,15 @@ export default function ScheduledMessagesView() {
 
   return (
     <div className="overflow-y-auto w-full">
-      <div className="flex flex-col max-w-5xl mx-auto px-4 w-full my-5 lg:my-20">
-        <div className="mb-10">
-          <div className="text-white font-medium mb-3 flex items-center space-x-3">
-            <div className="text-2xl">Scheduled Messages</div>
-            <div className="font-light italic text-mist-400 flex-none">
-              {messageCount} / {maxMessages}
-            </div>
-          </div>
-          <div className="text-mist-400 font-light text-sm">
-            You can create scheduled messages to send a message at a specific
-            time and date or periodically. This can be useful for announcements,
-            reminders and a lot more.
-          </div>
-        </div>
+      <div className="flex flex-col max-w-5xl mx-auto px-4 w-full my-5 lg:my-10">
+        <PageHeader
+          title="Scheduled Messages"
+          count={`${messageCount} / ${maxMessages}`}
+        >
+          You can create scheduled messages to send a message at a specific time
+          and date or periodically. This can be useful for announcements,
+          reminders and a lot more.
+        </PageHeader>
         {user?.success ? (
           <div className="space-y-5 mb-8">
             {messageCount !== 0 && (

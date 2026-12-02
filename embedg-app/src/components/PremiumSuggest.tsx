@@ -6,6 +6,7 @@ import { PREMIUM_PLAN } from "../util/plans";
 import { useConsumableEntitlement } from "../util/premium";
 import PremiumFeatures from "./PremiumFeatures";
 import ConfirmModal from "./ConfirmModal";
+import PlanCheckout from "./PlanCheckout";
 
 interface Props {
   alwaysExpanded?: boolean;
@@ -54,14 +55,7 @@ export default function PremiumSuggest({ alwaysExpanded }: Props) {
                 <div>Activate Premium</div>
               </button>
             ) : (
-              <a
-                className="bg-amber-400 px-4 py-2.5 rounded-lg transition-colors hover:bg-amber-300 text-ink-900 font-semibold w-full text-center"
-                href="/premium"
-                target="_blank"
-                rel="noopener"
-              >
-                <div>Get Premium</div>
-              </a>
+              <PlanCheckout plan={PREMIUM_PLAN} label="Get Premium" />
             )}
           </div>
         </div>
@@ -69,7 +63,7 @@ export default function PremiumSuggest({ alwaysExpanded }: Props) {
       {activateModal && (
         <ConfirmModal
           title="Are you sure that you want to activate premium for this server?"
-          subTitle={`Premium will be activated for the server with the id '${guildId}'. Once activated you can't move it to another server.`}
+          subTitle={`Premium will be activated for the server with the id '${guildId}'. To move it to another server later, email contact@message.style.`}
           pending={pending}
           onClose={() => setActivateModal(false)}
           onConfirm={() => activate(() => setActivateModal(false))}

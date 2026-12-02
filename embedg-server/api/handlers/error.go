@@ -46,6 +46,14 @@ func BadRequest(code string, message string) *wire.Error {
 	}
 }
 
+func TooManyRequests(code string, message string) *wire.Error {
+	return &wire.Error{
+		Status:  fiber.StatusTooManyRequests,
+		Code:    code,
+		Message: message,
+	}
+}
+
 func ServiceUnavailable(code string, message string) *wire.Error {
 	return &wire.Error{
 		Status:  fiber.StatusServiceUnavailable,

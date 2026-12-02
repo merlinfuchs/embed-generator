@@ -19,9 +19,11 @@ func (m *PremiumManager) GetPlanByID(id string) *model.Plan {
 	return nil
 }
 
-func (m *PremiumManager) GetPlanBySKUID(skuID string) *model.Plan {
+// GetPlanForEntitlement returns the plan the entitlement is for, or nil if no plan has its SKU or
+// price.
+func (m *PremiumManager) GetPlanForEntitlement(e model.Entitlement) *model.Plan {
 	for _, plan := range m.config.Plans {
-		if plan.SKUID == skuID {
+		if plan.Grants(e) {
 			return &plan
 		}
 	}
@@ -29,10 +31,49 @@ func (m *PremiumManager) GetPlanBySKUID(skuID string) *model.Plan {
 	return nil
 }
 
+// GetPlanByPaddlePriceID returns the plan sold at the Paddle price, or nil.
+func (m *PremiumManager) GetPlanByPaddlePriceID(priceID string) *model.Plan {
+	for _, plan := range m.config.Plans {
+		if plan.SoldAt(priceID) {
+			return &plan
+		}
+	}
+
+	return nil
+}
+
+// GetPaddlePrices returns the Paddle prices of the named plan.
+func (m *PremiumManager) GetPaddlePrices(name string) model.PaddlePrices {
+	var prices model.PaddlePrices
+	for _, plan := range m.config.Plans {
+		if plan.Name != name || plan.PaddlePriceID == "" {
+			continue
+		}
+		if plan.Renews() {
+			prices.Monthly = plan.PaddlePriceID
+			prices.Yearly = plan.PaddleYearlyPriceID
+		} else {
+			prices.Lifetime = plan.PaddlePriceID
+		}
+	}
+	return prices
+}
+
+// PlanRank is where the named plan is among GetPaidPlans, from 0 for the cheapest, or -1. A name
+// listed again further down the config keeps the rank of its first listing.
+func (m *PremiumManager) PlanRank(name string) int {
+	return slices.IndexFunc(m.paidPlans, func(p model.Plan) bool { return p.Name == name })
+}
+
 // GetPaidPlans returns the named plans that can be bought, once per name, in the order of the
 // config, which goes from the cheapest to the most expensive plan.
 func (m *PremiumManager) GetPaidPlans() []model.Plan {
 	return m.paidPlans
+}
+
+// GetFreePlanFeatures returns the features of the default plan, which every guild and user has.
+func (m *PremiumManager) GetFreePlanFeatures() model.PlanFeatures {
+	return m.defaultPlanFeatures
 }
 
 func (m *PremiumManager) GetPlanFeaturesForGuild(ctx context.Context, guildID common.ID) (model.PlanFeatures, error) {
@@ -74,16 +115,13 @@ func (m *PremiumManager) planForEntitlements(entitlements []model.Entitlement) (
 	features := m.defaultPlanFeatures
 
 	for _, plan := range m.config.Plans {
-		if plan.SKUID == "" || !slices.ContainsFunc(entitlements, func(e model.Entitlement) bool {
-			return e.SkuID == plan.SKUID
-		}) {
+		if !slices.ContainsFunc(entitlements, plan.Grants) {
 			continue
 		}
 
 		features.Merge(plan.Features)
 
-		// Ranked like GetPaidPlans, so a name listed again further down doesn't move it up.
-		if r := slices.IndexFunc(m.paidPlans, func(p model.Plan) bool { return p.Name == plan.Name }); r > rank {
+		if r := m.PlanRank(plan.Name); r > rank {
 			name, rank = plan.Name, r
 		}
 	}

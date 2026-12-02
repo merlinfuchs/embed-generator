@@ -10,13 +10,20 @@ import {
 interface Props {
   text: string;
   wide?: boolean;
+  /** Below the child by default. */
+  side?: "bottom" | "right";
   children: ReactNode;
 }
 
 // Space kept between the tooltip and the edges of the screen.
 const SCREEN_MARGIN = 8;
 
-export default function Tooltip({ text, wide, children }: Props) {
+export default function Tooltip({
+  text,
+  wide,
+  side = "bottom",
+  children,
+}: Props) {
   const childRef = useRef<HTMLDivElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<[number, number] | null>(null);
@@ -26,10 +33,14 @@ export default function Tooltip({ text, wide, children }: Props) {
 
     const child = childRef.current;
 
-    // Centered below the child.
+    // Centered below or next to the child.
     function open() {
       const rect = (child.firstElementChild ?? child).getBoundingClientRect();
-      setPos([rect.left + rect.width / 2, rect.bottom]);
+      setPos(
+        side === "right"
+          ? [rect.right, rect.top + rect.height / 2]
+          : [rect.left + rect.width / 2, rect.bottom],
+      );
     }
 
     function close() {
@@ -56,12 +67,12 @@ export default function Tooltip({ text, wide, children }: Props) {
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("scroll", close, true);
     };
-  }, []);
+  }, [side]);
 
   // Pushes the tooltip back on screen before it's painted.
   useLayoutEffect(() => {
     const tooltip = tooltipRef.current;
-    if (!tooltip || !pos) return;
+    if (!tooltip || !pos || side === "right") return;
 
     tooltip.style.transform = "translateX(-50%)";
     const rect = tooltip.getBoundingClientRect();
@@ -71,7 +82,7 @@ export default function Tooltip({ text, wide, children }: Props) {
     if (shift) {
       tooltip.style.transform = `translateX(calc(-50% + ${shift}px))`;
     }
-  }, [pos]);
+  }, [pos, side]);
 
   return (
     <div>
@@ -85,11 +96,19 @@ export default function Tooltip({ text, wide, children }: Props) {
             "fixed z-50 rounded-lg bg-black text-white py-1 px-2",
             wide ? "w-72 text-left text-sm whitespace-pre-line" : "w-max",
           )}
-          style={{
-            top: pos[1] + 8,
-            left: pos[0],
-            transform: "translateX(-50%)",
-          }}
+          style={
+            side === "right"
+              ? {
+                  top: pos[1],
+                  left: pos[0] + 8,
+                  transform: "translateY(-50%)",
+                }
+              : {
+                  top: pos[1] + 8,
+                  left: pos[0],
+                  transform: "translateX(-50%)",
+                }
+          }
         >
           {text}
         </div>

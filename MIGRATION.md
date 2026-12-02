@@ -116,5 +116,5 @@ Migration 020 deletes all sessions, so everyone has to log in again. The login n
 
 ## Building from source
 
-Go 1.25 and Node 24 are required. The frontends use pnpm instead of yarn (`corepack enable`, then
+Go 1.27 and Node 24 are required. The frontends use pnpm instead of yarn (`corepack enable`, then
 `pnpm install`).

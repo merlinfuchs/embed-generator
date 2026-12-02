@@ -106,6 +106,7 @@ const config: Config = {
             "/cookies",
             "/imprint",
             "/privacy",
+            "/refund",
             "/terms",
           ],
         },
@@ -167,6 +168,11 @@ const config: Config = {
             label: "Docs",
           },
           {
+            to: "pricing",
+            label: "Pricing",
+            position: "left",
+          },
+          {
             to: "blog",
             label: "Blog",
             position: "left",
@@ -196,7 +202,7 @@ const config: Config = {
             title: "Product",
             items: [
               { label: "Open App", href: "https://message.style/app/editor" },
-              { label: "Premium", href: "https://message.style/premium" },
+              { label: "Pricing", to: "/pricing" },
               { label: "Documentation", to: "/docs" },
               { label: "Blog", to: "/blog" },
               { label: "Changelog", to: "/changelog" },
@@ -237,16 +243,16 @@ const config: Config = {
                 to: "/privacy",
               },
               {
+                label: "Refund Policy",
+                to: "/refund",
+              },
+              {
                 label: "Cookies",
                 to: "/cookies",
               },
               {
                 label: "Imprint",
                 to: "/imprint",
-              },
-              {
-                label: "Cookies",
-                to: "/cookies",
               },
             ],
           },
@@ -269,6 +275,25 @@ const config: Config = {
           postcssOptions.plugins.push(require("tailwindcss"));
           postcssOptions.plugins.push(require("autoprefixer"));
           return postcssOptions;
+        },
+      };
+    },
+    // The pricing page loads the plans from the API. In development the API runs on its own port.
+    function apiProxy() {
+      return {
+        name: "api-proxy",
+        configureWebpack(_config, isServer) {
+          if (isServer) return {};
+          // Docusaurus merges devServer into the dev server's options. Webpack's type doesn't have it.
+          const devServer = {
+            proxy: [
+              {
+                context: ["/api"],
+                target: process.env.API_URL ?? "http://127.0.0.1:8080",
+              },
+            ],
+          };
+          return { devServer } as object;
         },
       };
     },

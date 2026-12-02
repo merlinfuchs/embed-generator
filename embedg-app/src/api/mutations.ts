@@ -4,6 +4,11 @@ import type {
   AssistantChatResponseWire,
   ConsumeEntitlementRequestWire,
   ConsumeEntitlementResponseWire,
+  CreateCheckoutRequestWire,
+  CreateCheckoutResponseWire,
+  SubscriptionActionResponseWire,
+  SubscriptionChangePlanPreviewResponseWire,
+  SubscriptionChangePlanRequestWire,
   CustomBotConfigureRequestWire,
   CustomBotConfigureResponseWire,
   CustomBotDisableResponseWire,
@@ -43,6 +48,8 @@ import type {
   ScheduledMessageUpdateResponseWire,
   SharedMessageCreateRequestWire,
   SharedMessageGetResponseWire,
+  UpdateAccessPolicyRequestWire,
+  UpdateAccessPolicyResponseWire,
   UploadImageResponseWire,
 } from "./wire";
 import { handleApiResponse } from "./queries";
@@ -341,6 +348,35 @@ export function useSharedMessageCreateMutation() {
       );
     },
     onSuccess: trackOnSuccess("message_shared"),
+  });
+}
+
+export function useAccessPolicyUpdateMutation() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      guildId,
+      req,
+    }: {
+      guildId: string;
+      req: UpdateAccessPolicyRequestWire;
+    }) => {
+      return fetch(`/api/guilds/${guildId}/access`, {
+        method: "PUT",
+        body: JSON.stringify(req),
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }).then((res) =>
+        handleApiResponse<UpdateAccessPolicyResponseWire>(res.json()),
+      );
+    },
+    onSuccess: (res, vars) => {
+      if (res.success) {
+        client.setQueryData(["guild", vars.guildId, "access"], res);
+      }
+      trackOnSuccess("access_policy_updated")(res, vars);
+    },
   });
 }
 
@@ -711,5 +747,70 @@ export function usePremiumEntitlementConsumeMutation() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["premium"] });
     },
+  });
+}
+
+function postJSON<R extends APIResponse<unknown>>(url: string, req?: object) {
+  return fetch(url, {
+    method: "POST",
+    body: req ? JSON.stringify(req) : undefined,
+    headers: req ? { "Content-Type": "application/json" } : undefined,
+  }).then((res) => handleApiResponse<R>(res.json()));
+}
+
+export function useCreateCheckoutMutation() {
+  return useMutation({
+    mutationFn: (req: CreateCheckoutRequestWire) =>
+      postJSON<CreateCheckoutResponseWire>("/api/premium/checkout", req),
+  });
+}
+
+export function useSubscriptionPlanPreviewMutation() {
+  return useMutation({
+    mutationFn: ({
+      subscriptionId,
+      req,
+    }: {
+      subscriptionId: string;
+      req: SubscriptionChangePlanRequestWire;
+    }) =>
+      postJSON<SubscriptionChangePlanPreviewResponseWire>(
+        `/api/premium/subscriptions/${subscriptionId}/change-plan/preview`,
+        req,
+      ),
+  });
+}
+
+/** Changes a subscription bought on the website, then refetches it and the plan it gives. */
+export function useSubscriptionActionMutation(
+  action: "change-plan" | "cancel" | "resume",
+) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      subscriptionId,
+      req,
+    }: {
+      subscriptionId: string;
+      req?: SubscriptionChangePlanRequestWire;
+    }) =>
+      postJSON<SubscriptionActionResponseWire>(
+        `/api/premium/subscriptions/${subscriptionId}/${action}`,
+        req,
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["premium", "subscriptions"] });
+      queryClient.invalidateQueries({ queryKey: ["premium", "features"] });
+    },
+  });
+}
+
+export function useSubscriptionPaymentMethodMutation() {
+  return useMutation({
+    mutationFn: (subscriptionId: string) =>
+      postJSON<CreateCheckoutResponseWire>(
+        `/api/premium/subscriptions/${subscriptionId}/payment-method`,
+      ),
   });
 }

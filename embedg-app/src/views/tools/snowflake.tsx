@@ -1,4 +1,4 @@
-import ToolsBackButton from "../../components/ToolsBackButton";
+import PageHeader from "../../components/PageHeader";
 import ToolsSnowflake from "../../components/ToolsSnowflake";
 
 const steps = [
@@ -29,19 +29,21 @@ const faq = [
 export default function SnowflakeToolView() {
   return (
     <div className="overflow-y-auto w-full">
-      <div className="flex flex-col max-w-5xl mx-auto px-4 w-full my-5 mb-20 lg:mt-20 space-y-20">
-        <ToolsBackButton />
+      <div className="flex flex-col max-w-5xl mx-auto px-4 w-full my-5 mb-20 lg:mt-10 space-y-20">
         <div>
-          <div className="mb-10">
-            <h1 className="text-white font-medium mb-3 text-2xl">
-              Discord <span className="text-azure-400">Snowflake</span> Decoder
-            </h1>
-            <p className="text-mist-400 font-light text-sm">
-              Every Discord ID holds the moment it was created. Paste an ID to
-              see when that user, server, channel or message was made, or turn a
-              date into an ID.
-            </p>
-          </div>
+          <PageHeader
+            back={{ to: "/tools", label: "Utility Tools" }}
+            title={
+              <>
+                Discord <span className="text-azure-400">Snowflake</span>{" "}
+                Decoder
+              </>
+            }
+          >
+            Every Discord ID holds the moment it was created. Paste an ID to see
+            when that user, server, channel or message was made, or turn a date
+            into an ID.
+          </PageHeader>
           <ToolsSnowflake />
         </div>
 

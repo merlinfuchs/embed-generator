@@ -12,6 +12,12 @@ import Collapsable from "./Collapsable";
 import clsx from "clsx";
 import { PADDED } from "./editorCard";
 import { usePremiumUserFeatures } from "../util/premium";
+import { useUserQuery } from "../api/queries";
+import {
+  useAttributionPriceId,
+  useCheckout,
+  usePaddlePrices,
+} from "../util/checkout";
 import ComponentEmbedEditor from "./ComponentEmbedEditor";
 import {
   componentEmbedPayload,
@@ -235,41 +241,46 @@ export default function ToolsEmbedLinks() {
             }
           >
             <div className={clsx(PADDED, "space-y-3")}>
-              <div className="flex space-x-3">
+              <div className="flex items-end space-x-3">
                 <EditorInput
+                  className="flex-1 min-w-0"
                   label="Title"
                   value={title}
                   onChange={setTitle}
                   maxLength={256}
                 />
                 <div>
-                  <div className="uppercase text-mist-300 text-sm font-medium mb-1.5">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-mist-400 mb-1.5">
                     Color
                   </div>
                   <ColorPicker value={color} onChange={setColor} />
                 </div>
               </div>
-              <div className="flex space-x-3">
+              <div className="flex items-end space-x-3">
                 <EditorInput
+                  className="flex-1 min-w-0"
                   label="Provider"
                   value={providerName}
                   onChange={setProviderName}
                   maxLength={256}
                 />
                 <EditorInput
+                  className="flex-1 min-w-0"
                   label="Provider URL"
                   value={providerUrl}
                   onChange={setProviderUrl}
                 />
               </div>
-              <div className="flex space-x-3">
+              <div className="flex items-end space-x-3">
                 <EditorInput
+                  className="flex-1 min-w-0"
                   label="Author"
                   value={authorName}
                   onChange={setAuthorName}
                   maxLength={256}
                 />
                 <EditorInput
+                  className="flex-1 min-w-0"
                   label="Author URL"
                   value={authorUrl}
                   onChange={setAuthorUrl}
@@ -284,7 +295,7 @@ export default function ToolsEmbedLinks() {
               />
               <div className="flex space-x-3">
                 <div>
-                  <div className="uppercase text-mist-300 text-sm font-medium mb-1.5">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-mist-400 mb-1.5">
                     Large
                   </div>
                   <CheckBox
@@ -371,22 +382,70 @@ export default function ToolsEmbedLinks() {
   );
 }
 
+const upsellButtonClass =
+  "px-3 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-ink-900 font-semibold transition-colors whitespace-nowrap disabled:opacity-60 disabled:cursor-default";
+
 function AttributionUpsell({ children }: { children: ReactNode }) {
+  const priceId = useAttributionPriceId();
+  const { data: user } = useUserQuery();
+  // Buying on the website needs a login, the purchase belongs to the account. Discord's store
+  // doesn't.
+  const onWebsite = priceId !== "" && !!user?.success;
+
   return (
     <div className="rounded-lg border border-white/10 bg-ink-900/60 p-4 flex flex-col sm:flex-row sm:items-center gap-3">
       <div className="text-sm text-mist-300 flex-auto">{children}</div>
       <div className="flex-none flex flex-col items-start sm:items-end gap-1">
-        <a
-          href="/premium/embed-links"
-          target="_blank"
-          rel="noopener"
-          className="px-3 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-ink-900 font-semibold transition-colors whitespace-nowrap"
-        >
-          Remove the line
-        </a>
-        <div className="text-xs text-mist-400">Paid once, no subscription</div>
+        {onWebsite ? (
+          <AttributionCheckoutButton priceId={priceId} />
+        ) : (
+          <a
+            href="/premium/embed-links"
+            target="_blank"
+            rel="noopener"
+            className={upsellButtonClass}
+          >
+            Remove the line
+          </a>
+        )}
+        <div className="text-xs text-mist-400">
+          Paid once, no subscription
+          {onWebsite && (
+            <>
+              {". "}
+              <a
+                href="/premium/embed-links"
+                target="_blank"
+                rel="noopener"
+                className="underline hover:text-mist-100"
+              >
+                Buy in Discord
+              </a>
+            </>
+          )}
+        </div>
       </div>
     </div>
+  );
+}
+
+/** Mounted only when the removal can be bought on the website, so Paddle loads only then. */
+function AttributionCheckoutButton({ priceId }: { priceId: string }) {
+  const { buy, pending, waiting } = useCheckout();
+  const price = usePaddlePrices([priceId])[priceId];
+
+  return (
+    <button
+      className={upsellButtonClass}
+      disabled={pending || waiting}
+      onClick={() => buy(priceId, null)}
+    >
+      {waiting
+        ? "Removing the line…"
+        : price
+          ? `Remove the line for ${price}`
+          : "Remove the line"}
+    </button>
   );
 }
 

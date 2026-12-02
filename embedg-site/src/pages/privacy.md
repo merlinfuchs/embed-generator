@@ -20,15 +20,21 @@ We collect personal information that you provide to us when you register, use th
 - usernames
 - names
 - billing addresses
-- payment card details
 - contact preferences
 - contact or authentication data
 
 We do not process sensitive personal information.
 
-**Payment data.** If you make a purchase, we collect the data necessary to process your payment. All payment data is stored by [Stripe](https://stripe.com/privacy), we never store your card details ourselves.
+**Payment data.** We never receive or store your card details. Payments are handled by one of two providers, depending on where you buy:
+
+- **Paddle.** Purchases on our website are processed by Paddle.com, which acts as the Merchant of Record and collects your payment and billing details itself. We and Paddle exchange the order details needed to give you the plan, such as your email address, country, the plan you bought, and the server it's for. See [Paddle's privacy notice](https://www.paddle.com/legal/privacy).
+- **Discord.** Purchases in Discord's store are processed by Discord. Discord tells us which plan your account or server has. See [Discord's privacy policy](https://discord.com/privacy).
 
 **Discord login data.** You register and log in with your Discord account. Discord provides us with profile information such as your user ID, username, avatar, email address, and the servers you have access to. See [How We Handle Your Discord Login](#how-we-handle-your-discord-login) below.
+
+**Webhooks in Discord servers.** When our bot is in a Discord server, we keep a record of the webhooks in the channels where the bot has the Manage Webhooks permission. The record holds each webhook's ID, name, avatar, channel, and the Discord user ID of whoever created it. We never store webhook tokens. The record lets server staff find out who created a webhook, even after it was deleted. We delete it a year after the webhook is deleted or our bot leaves the server.
+
+**Activity in Discord servers.** When you change something for a server in Embed Generator, we record what you did, when, and your Discord user ID. That covers sending and editing messages, including scheduled messages and messages sent with /embed, and changes to saved messages, scheduled messages, forms, the custom bot, and who has access. The record holds the IDs and names of what changed, never the content of messages. It lets the server's staff see who did what. We delete it after 30 days.
 
 All personal information that you provide to us must be true, complete, and accurate, and you must notify us of any changes to it.
 
@@ -71,7 +77,7 @@ If you are located in Canada, we process your information based on your express 
 
 We do not sell your personal information and we do not share it for advertising purposes.
 
-We share information with the service providers that run the Services on our behalf, such as our payment provider and our hosting and infrastructure providers, under a contract that obliges them to protect it. We may also share or transfer your information in connection with, or during negotiations of, a merger, a sale of company assets, financing, or an acquisition of all or part of our business.
+We share information with the service providers that run the Services on our behalf, such as our hosting and infrastructure providers, under a contract that obliges them to protect it. When you buy a plan, we share the details needed for the order with Paddle or Discord, as described under Payment data above. We may also share or transfer your information in connection with, or during negotiations of, a merger, a sale of company assets, financing, or an acquisition of all or part of our business.
 
 ## Cookies and Tracking Technologies
 
@@ -85,7 +91,7 @@ We use this information only for the purposes described in this notice. We do no
 
 ## How Long We Keep Your Information
 
-We keep your personal information only as long as necessary for the purposes set out in this notice, unless a longer retention period is required or permitted by law (such as tax or accounting requirements). No purpose in this notice requires us to keep your personal information for longer than you have an account with us.
+We keep your personal information only as long as necessary for the purposes set out in this notice, unless a longer retention period is required or permitted by law (such as tax or accounting requirements). Apart from the webhook records and server activity described above, no purpose in this notice requires us to keep your personal information for longer than you have an account with us.
 
 When we no longer have a legitimate business need to process your personal information, we delete or anonymize it. If that is not possible, for example because it is stored in backup archives, we securely store it and isolate it from further processing until deletion is possible.
 
@@ -158,4 +164,4 @@ Alte Str. 5
 04229 Leipzig  
 Germany
 
-_Last updated September 25, 2026_
+_Last updated December 1, 2026_
