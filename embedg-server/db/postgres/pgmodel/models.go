@@ -23,6 +23,20 @@ type AssistantPrompt struct {
 	UpdatedAt         pgtype.Timestamp
 }
 
+type AuditLog struct {
+	ID        int64
+	GuildID   int64
+	UserID    int64
+	Entity    string
+	Action    string
+	TargetID  pgtype.Text
+	ChannelID pgtype.Int8
+	MessageID pgtype.Int8
+	WebhookID pgtype.Int8
+	Data      []byte
+	CreatedAt pgtype.Timestamp
+}
+
 type CustomBot struct {
 	ID                      string
 	GuildID                 string
@@ -92,6 +106,8 @@ type Entitlement struct {
 	EndsAt          pgtype.Timestamp
 	Consumed        bool
 	ConsumedGuildID pgtype.Text
+	SubscriptionID  pgtype.Text
+	PurchaseID      pgtype.Text
 }
 
 type Form struct {
@@ -117,6 +133,35 @@ type Guild struct {
 	JoinedAt  pgtype.Timestamp
 	LeftAt    pgtype.Timestamp
 	UpdatedAt pgtype.Timestamp
+}
+
+type GuildAccessGrant struct {
+	GuildID      int64
+	Type         string
+	TargetID     int64
+	Capabilities int64
+	CreatedBy    int64
+	CreatedAt    pgtype.Timestamp
+}
+
+type GuildAccessPolicy struct {
+	GuildID   int64
+	UpdatedBy int64
+	UpdatedAt pgtype.Timestamp
+}
+
+type GuildWebhook struct {
+	ID            int64
+	GuildID       int64
+	ChannelID     int64
+	Type          int16
+	Name          string
+	Avatar        pgtype.Text
+	ApplicationID pgtype.Int8
+	CreatorID     pgtype.Int8
+	CreatedAt     pgtype.Timestamp
+	UpdatedAt     pgtype.Timestamp
+	DeletedAt     pgtype.Timestamp
 }
 
 type Image struct {
@@ -147,6 +192,18 @@ type MessageActionSet struct {
 	DerivedPermissions []byte
 	LastUsedAt         pgtype.Timestamp
 	Ephemeral          bool
+}
+
+type Purchase struct {
+	ID         string
+	Type       string
+	UserID     string
+	GuildID    pgtype.Text
+	CustomerID string
+	PriceID    string
+	RefundedAt pgtype.Timestamp
+	CreatedAt  pgtype.Timestamp
+	UpdatedAt  pgtype.Timestamp
 }
 
 type SavedMessage struct {
@@ -212,6 +269,21 @@ type SharedMessage struct {
 	CreatedAt pgtype.Timestamp
 	ExpiresAt pgtype.Timestamp
 	Data      []byte
+}
+
+type Subscription struct {
+	ID                  string
+	Type                string
+	UserID              string
+	GuildID             string
+	CustomerID          string
+	PriceID             string
+	Status              string
+	CurrentPeriodEndsAt pgtype.Timestamp
+	CanceledAt          pgtype.Timestamp
+	EventOccurredAt     pgtype.Timestamp
+	CreatedAt           pgtype.Timestamp
+	UpdatedAt           pgtype.Timestamp
 }
 
 type User struct {

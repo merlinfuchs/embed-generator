@@ -54,8 +54,9 @@ func NewEmbedGenerator(config EmbedGeneratorConfig) (*EmbedGenerator, error) {
 				// message sent in every guild, which at this scale is tens of MB a second that
 				// stalls the shard read loops until they miss heartbeats and reconnect. The only
 				// thing it bought was deleting action sets for deleted messages, which can be a
-				// sweep instead.
-				gateway.WithIntents(gateway.IntentGuilds),
+				// sweep instead. GuildWebhooks is one event per webhook change, which the webhook
+				// tracker records who created each webhook from.
+				gateway.WithIntents(gateway.IntentGuilds, gateway.IntentGuildWebhooks),
 			),
 		}
 
@@ -110,7 +111,7 @@ func (g *EmbedGenerator) Close(ctx context.Context) {
 }
 
 func (g *EmbedGenerator) AppInviteURL() string {
-	return fmt.Sprintf("https://discord.com/oauth2/authorize?client_id=%s&scope=bot%%20applications.commands&permissions=536945664", g.client.ApplicationID)
+	return fmt.Sprintf("https://discord.com/oauth2/authorize?client_id=%s&scope=bot%%20applications.commands&permissions=536945792", g.client.ApplicationID)
 }
 
 func (g *EmbedGenerator) ApplicationID() common.ID {

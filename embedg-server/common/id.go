@@ -38,8 +38,13 @@ func (n *NullID) UnmarshalJSON(data []byte) error {
 	return json.Unmarshal(data, &n.ID)
 }
 
+const (
+	internalIDAlphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+	internalIDLength   = 8
+)
+
 func InternalID() string {
-	id, _ := gonanoid.Generate("abcdefghijklmnopqrstuvwxyzAPCDEFGHIJKLMNOPQRSTUVWXYZ1234567890", 8)
+	id, _ := gonanoid.Generate(internalIDAlphabet, internalIDLength)
 	return id
 }
 
@@ -61,4 +66,9 @@ func NullIDFromPtr(id *ID) NullID {
 		return NullID{Valid: false}
 	}
 	return NullID{Valid: true, ID: *id}
+}
+
+// NullIDFrom treats 0 as no ID, which is how Discord leaves optional IDs out.
+func NullIDFrom(id ID) NullID {
+	return NullID{Valid: id != 0, ID: id}
 }

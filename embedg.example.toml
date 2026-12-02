@@ -32,6 +32,15 @@ domain_list_url = "https://phish.sinking.yachts/v2/all"
 [forms]
 # proxy_url = "http://egress-proxy:4750"
 
+# Sells the plans on the website through Paddle, next to Discord's store. Leave api_key empty to
+# sell them only in Discord. Use "sandbox" with keys from sandbox-vendors.paddle.com for testing.
+# webhook_secret is the secret key of the notification destination that points at /api/paddle/webhook.
+[paddle]
+environment = "sandbox"
+# api_key = ""
+# client_token = ""
+# webhook_secret = ""
+
 [database.postgres]
 host = "localhost"
 port = 5432
@@ -60,6 +69,10 @@ port = 8080
 
 [cdn]
 public_url = "http://localhost:8080/cdn"
+# Keeps a copy of served images on disk, so they still load while the object storage is down.
+# Empty turns it off. Images are deleted least recently used first once the cache passes cache_max_size_mb
+# cache_dir = "/var/cache/embedg/images"
+# cache_max_size_mb = 5000
 
 # These links are used in help commands and for redirects
 [links]
@@ -92,12 +105,18 @@ max_periodic_scheduled_messages = 1
 max_forms = 3
 max_template_ops = 1000
 max_kv_keys = 10
+# How many days back the audit log in Server Settings goes. Entries are kept as long as the plan with the most days shows them
+audit_log_days = 7
 
 # An additional premium plan that will apply when the user or guild has the SKU
+# paddle_price_id is the Paddle price it's sold at on the website. Keep it at the same base price as the SKU
 [[premium.plans]]
 id = "premium_server"
 name = "Premium"
 sku_id = "123"
+# paddle_price_id = "pri_..."
+# The Paddle price of a year of the plan. Leave it out to only sell it monthly
+# paddle_yearly_price_id = "pri_..."
 
 [premium.plans.features]
 max_saved_messages = 100
@@ -114,6 +133,7 @@ max_periodic_scheduled_messages = 25
 max_forms = 10
 max_template_ops = 10000
 max_kv_keys = 1000
+audit_log_days = 30
 
 # A higher plan on top of premium. Features are merged, so each limit is the highest of all plans the user or guild has
 [[premium.plans]]
@@ -136,6 +156,7 @@ max_periodic_scheduled_messages = 100
 max_forms = 25
 max_template_ops = 10000
 max_kv_keys = 5000
+audit_log_days = 30
 
 # Bought once instead of a subscription, and only leaves the "Link preview from message.style" line
 # out of the embed links the user creates. Plans with is_premium leave it out already. Use a durable

@@ -3,8 +3,11 @@ package handlers
 import (
 	"fmt"
 
+	"github.com/disgoorg/disgo/discord"
 	"github.com/gofiber/fiber/v2"
+	"github.com/merlinfuchs/embed-generator/embedg-server/api/wire"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
+	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 )
 
 func ParamID(c *fiber.Ctx, name string) (common.ID, error) {
@@ -86,4 +89,19 @@ func ValidateBody(c *fiber.Ctx, v RequestBodyValidatable) error {
 		return ValidationError(err)
 	}
 	return nil
+}
+
+// GuildUser is the user as the Audit Log and Webhooks tabs show them. avatarURL is a user's or
+// member's EffectiveAvatarURL.
+func GuildUser(id common.ID, name string, avatarURL func(...discord.CDNOpt) string) wire.GuildUserWire {
+	return wire.GuildUserWire{ID: id, Name: name, AvatarURL: avatarURL(discord.WithSize(64))}
+}
+
+// GuildUsers is GuildUser for users who logged in before, which is where the names come from.
+func GuildUsers(users []model.User) []wire.GuildUserWire {
+	res := make([]wire.GuildUserWire, len(users))
+	for i, user := range users {
+		res[i] = GuildUser(user.ID, user.Name, discord.User{ID: user.ID, Avatar: user.Avatar.Ptr()}.EffectiveAvatarURL)
+	}
+	return res
 }

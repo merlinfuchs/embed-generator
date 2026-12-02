@@ -6,13 +6,12 @@ import {
   slotLimit,
   useDocumentStoreApi,
 } from "../state/document";
-import { nodeField, slotScope } from "../state/validationError";
+import { slotScope } from "../state/validationError";
 import { AutoAnimate } from "../util/autoAnimate";
-import CheckBox from "./CheckBox";
 import Collapsable from "./Collapsable";
 import EditorSlotButtons from "./EditorSlotButtons";
 import EditorComponentSelectMenuOption from "./EditorComponentSelectMenuOption";
-import EditorInput from "./EditorInput";
+import EditorSelectMenuSettings from "./EditorSelectMenuSettings";
 
 interface Props {
   id: NodeId;
@@ -21,46 +20,13 @@ interface Props {
 export default function EditorComponentSelectMenu({ id }: Props) {
   const data = useNode<SelectMenuNode>(id);
   const optionIds = useChildIds(id, "options");
-  const { update, insert, removeChildren } = useDocumentStoreApi().getState();
+  const { insert, removeChildren } = useDocumentStoreApi().getState();
 
   if (!data) return null;
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-3">
-        <EditorInput
-          label="Placeholder"
-          maxLength={150}
-          value={data.placeholder || ""}
-          onChange={(v) =>
-            update<SelectMenuNode>(id, { placeholder: v || undefined })
-          }
-          className="flex-auto basis-56"
-          validationPath={nodeField<SelectMenuNode>(id, "placeholder")}
-        />
-        <div className="flex-none">
-          <div className="uppercase text-mist-300 text-sm font-medium mb-1.5">
-            Disabled
-          </div>
-          <CheckBox
-            label="Disabled"
-            checked={data.disabled ?? false}
-            onChange={(v) => update<SelectMenuNode>(id, { disabled: v })}
-          />
-        </div>
-        <div className="flex-none">
-          <div className="uppercase text-mist-300 text-sm font-medium mb-1.5 whitespace-nowrap">
-            Clear after use
-          </div>
-          <CheckBox
-            label="Show the placeholder again after each pick"
-            checked={data.reset_selection ?? false}
-            onChange={(v) =>
-              update<SelectMenuNode>(id, { reset_selection: v || undefined })
-            }
-          />
-        </div>
-      </div>
+      <EditorSelectMenuSettings id={id} />
       <Collapsable
         id={`${id}.options`}
         validationPathPrefix={slotScope(id, "options")}

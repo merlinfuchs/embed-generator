@@ -2,6 +2,50 @@
 import {APIResponse} from "./base"
 
 //////////
+// source: access.go
+
+export interface AccessGrantWire {
+  /**
+   * Type is "permission", "role" or "user".
+   */
+  type: string;
+  /**
+   * TargetID is the permission bit for permission grants, otherwise the role or user id.
+   */
+  target_id: string;
+  /**
+   * UserName and UserAvatar describe the user of a user grant. They're null when Discord no
+   * longer knows the user as a member of the server.
+   */
+  user_name: null | string;
+  user_avatar: null | string;
+}
+/**
+ * MaxRoleAndUserAccessGrants is how many roles and users a server can give access to.
+ */
+export const MaxRoleAndUserAccessGrants = 5;
+export interface AccessPolicyWire {
+  /**
+   * Grants holds the default grant until someone saves the server's access settings.
+   */
+  grants: AccessGrantWire[];
+  /**
+   * CanEdit is whether the user can change the settings, which only the owner and
+   * administrators can.
+   */
+  can_edit: boolean;
+}
+export type GetAccessPolicyResponseWire = APIResponse<AccessPolicyWire>;
+export interface AccessGrantRequestWire {
+  type: string;
+  target_id: string;
+}
+export interface UpdateAccessPolicyRequestWire {
+  grants: AccessGrantRequestWire[];
+}
+export type UpdateAccessPolicyResponseWire = APIResponse<AccessPolicyWire>;
+
+//////////
 // source: assistant.go
 
 export interface AssistantChatMessageWire {
@@ -72,6 +116,76 @@ export interface AssistantFieldWire {
   options: string[];
   default: string;
 }
+
+//////////
+// source: audit_log.go
+
+/**
+ * AuditLogPageSize is how many entries one page of the audit log holds.
+ */
+export const AuditLogPageSize = 50;
+export interface AuditLogGrantWire {
+  /**
+   * Type is "permission", "role" or "user".
+   */
+  type: string;
+  target_id: string;
+}
+export interface AuditLogEntryWire {
+  /**
+   * UserID is who did it, null when nobody is known, like for a deleted webhook.
+   */
+  user_id: null | string;
+  /**
+   * Entity is what the entry is about: "message", "saved_message", "scheduled_message", "form",
+   * "custom_bot", "custom_command", "access" or "webhook".
+   */
+  entity: string;
+  /**
+   * Action is what happened to it, like "sent" or "created".
+   */
+  action: string;
+  target_id: null | string;
+  channel_id: null | string;
+  message_id: null | string;
+  webhook_id: null | string;
+  /**
+   * Name is the name of what the entry is about, as it was then. Webhooks have their latest
+   * name.
+   */
+  name: null | string;
+  /**
+   * Source is where a sent or edited message came from: "dashboard", "embed_command",
+   * "scheduled_message" or "scheduled_test".
+   */
+  source: null | string;
+  /**
+   * Count is how many custom commands were deployed.
+   */
+  count: null | number;
+  added: AuditLogGrantWire[];
+  removed: AuditLogGrantWire[];
+  created_at: string /* RFC3339 */;
+}
+export interface AuditLogWire {
+  entries: AuditLogEntryWire[];
+  /**
+   * Users are the users of the entries who logged in to Embed Generator before. The others
+   * can be looked up one at a time.
+   */
+  users: GuildUserWire[];
+  /**
+   * Days is how far back the server's plan shows the log, PremiumDays how far the cheapest paid plan does.
+   */
+  days: number /* int */;
+  premium_days: number /* int */;
+  /**
+   * NextCursor gets the next page of older entries when passed as cursor. It's null on the
+   * last page.
+   */
+  next_cursor: null | string;
+}
+export type ListAuditLogResponseWire = APIResponse<AuditLogWire>;
 
 //////////
 // source: custom_bots.go
@@ -313,6 +427,70 @@ export interface GuildBrandingWire {
 export type GetGuildBrandingResponseWire = APIResponse<GuildBrandingWire>;
 
 //////////
+// source: guild_users.go
+
+/**
+ * GuildUserWire is someone the Audit Log and Webhooks tabs show, like who sent a message or who
+ * created a webhook.
+ */
+export interface GuildUserWire {
+  id: string;
+  name: string;
+  avatar_url: string;
+}
+export type GetGuildUserResponseWire = APIResponse<GuildUserWire>;
+
+//////////
+// source: guild_webhooks.go
+
+export interface GuildWebhookWire {
+  id: string;
+  channel_id: string;
+  /**
+   * Type is 1 for webhooks created in Discord or by a bot, 2 for following an announcement
+   * channel.
+   */
+  type: number /* int */;
+  name: string;
+  avatar_url: string;
+  /**
+   * ApplicationID is the bot that created the webhook, null when a person created it.
+   */
+  application_id: null | string;
+  /**
+   * CreatorID is who created it. That's the bot's own user, with the application's ID, for
+   * webhooks a bot created itself, and the person who connected the app for apps like Zapier.
+   */
+  creator_id: null | string;
+  created_at: string /* RFC3339 */;
+  /**
+   * DeletedAt is when the bot noticed the webhook was deleted.
+   */
+  deleted_at: null | string /* RFC3339 */;
+}
+export interface GuildWebhookAppWire {
+  id: string;
+  /**
+   * Name and AvatarURL are null when Discord doesn't know the bot anymore.
+   */
+  name: null | string;
+  avatar_url: null | string;
+}
+export interface GuildWebhooksWire {
+  webhooks: GuildWebhookWire[];
+  /**
+   * Apps are the bots that created any of the webhooks.
+   */
+  apps: GuildWebhookAppWire[];
+  /**
+   * Users are the people who created any of the webhooks and logged in to Embed Generator
+   * before. The others can be looked up one at a time.
+   */
+  users: GuildUserWire[];
+}
+export type ListGuildWebhooksResponseWire = APIResponse<GuildWebhooksWire>;
+
+//////////
 // source: images.go
 
 export interface ImageWire {
@@ -458,15 +636,59 @@ export interface GetPremiumPlanFeaturesResponseDataWire {
   max_template_ops: number /* int */;
   max_kv_keys: number /* int */;
   /**
+   * AuditLogDays is how many days back the server's audit log goes.
+   */
+  audit_log_days: number /* int */;
+  /**
    * EmbedLinkAttribution is whether embed links end with the "Link preview from message.style" line.
    */
   embed_link_attribution: boolean;
 }
 export type GetPremiumPlanFeaturesResponseWire = APIResponse<GetPremiumPlanFeaturesResponseDataWire>;
+export interface PremiumPlanWire extends GetPremiumPlanFeaturesResponseDataWire {
+  /**
+   * PaddlePriceID, PaddleYearlyPriceID and PaddleLifetimePriceID buy the plan on the website,
+   * every month, every year or once.
+   * They're empty when it's only sold in Discord's store.
+   */
+  paddle_price_id: string;
+  paddle_yearly_price_id: string;
+  paddle_lifetime_price_id: string;
+}
 /**
- * ListPremiumPlansResponseWire has the plans that can be bought, from the cheapest to the most expensive.
+ * ListPremiumPlansResponseWire has the free plan, with an empty name, then the plans that can be
+ * bought, from the cheapest to the most expensive.
  */
-export type ListPremiumPlansResponseWire = APIResponse<GetPremiumPlanFeaturesResponseDataWire[]>;
+export type ListPremiumPlansResponseWire = APIResponse<PremiumPlanWire[]>;
+/**
+ * CheckoutConfigWire is what Paddle.js needs to run in the app. Enabled is false when plans are
+ * only sold in Discord's store.
+ */
+export interface CheckoutConfigWire {
+  enabled: boolean;
+  environment: string;
+  client_token: string;
+  /**
+   * EmbedLinkAttributionPriceID buys the removal of the embed link attribution line. Empty when
+   * it's only sold in Discord's store.
+   */
+  embed_link_attribution_price_id: string;
+}
+export type GetCheckoutConfigResponseWire = APIResponse<CheckoutConfigWire>;
+export interface CreateCheckoutRequestWire {
+  price_id: string;
+  /**
+   * GuildID is the server a plan for a server is bought for. Plans of the user leave it out.
+   */
+  guild_id: null | string;
+}
+export interface CreateCheckoutResponseDataWire {
+  /**
+   * TransactionID is opened with Paddle.Checkout.open({ transactionId }).
+   */
+  transaction_id: string;
+}
+export type CreateCheckoutResponseWire = APIResponse<CreateCheckoutResponseDataWire>;
 export interface PremiumEntitlementWire {
   id: string;
   sku_id: string;
@@ -489,6 +711,50 @@ export interface ConsumeEntitlementRequestWire {
   guild_id: string;
 }
 export type ConsumeEntitlementResponseWire = APIResponse<{
+  }>;
+/**
+ * PremiumSubscriptionWire is a subscription the user bought on the website.
+ */
+export interface PremiumSubscriptionWire {
+  id: string;
+  guild_id: string;
+  /**
+   * Plan is the name of the plan, like Premium.
+   */
+  plan: string;
+  /**
+   * Yearly is whether it renews every year instead of every month.
+   */
+  yearly: boolean;
+  /**
+   * Status is active, past_due, paused or canceled.
+   */
+  status: string;
+  current_period_ends_at: null | string /* RFC3339 */;
+  /**
+   * CanceledAt is when a canceled subscription ends or ended. It's set as soon as the cancel is
+   * scheduled.
+   */
+  canceled_at: null | string /* RFC3339 */;
+}
+export type ListPremiumSubscriptionsResponseWire = APIResponse<PremiumSubscriptionWire[]>;
+export interface SubscriptionChangePlanRequestWire {
+  price_id: string;
+}
+export interface SubscriptionChangePlanPreviewWire {
+  /**
+   * Action is "charge" when the change costs something now, or "credit" when it leaves a credit
+   * that pays for later renewals.
+   */
+  action: string;
+  /**
+   * Amount is in the lowest denomination of the currency, like cents.
+   */
+  amount: string;
+  currency_code: string;
+}
+export type SubscriptionChangePlanPreviewResponseWire = APIResponse<SubscriptionChangePlanPreviewWire>;
+export type SubscriptionActionResponseWire = APIResponse<{
   }>;
 
 //////////
@@ -618,6 +884,11 @@ export type ScheduledMessageTestResponseWire = APIResponse<{
 //////////
 // source: shared_message.go
 
+/**
+ * MaxSharedMessageDataBytes caps a shared message's data. Sharing needs no login, so without a cap
+ * anyone could fill the database. A whole editor message stays well under it.
+ */
+export const MaxSharedMessageDataBytes = 1024 * 1024;
 export interface SharedMessageWire {
   id: string;
   created_at: string /* RFC3339 */;

@@ -15,7 +15,9 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/actions/handler"
 	"github.com/merlinfuchs/embed-generator/embedg-server/actions/parser"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers"
+	"github.com/merlinfuchs/embed-generator/embedg-server/api/session"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/wire"
+	"github.com/merlinfuchs/embed-generator/embedg-server/audit"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/embedg/rest"
 	"github.com/merlinfuchs/embed-generator/embedg-server/guildstate"
@@ -38,6 +40,7 @@ type CustomBotsHandler struct {
 	planStore          store.PlanStore
 	actionParser       *parser.ActionParser
 	actionHandler      *handler.ActionHandler
+	auditLog           *audit.Logger
 }
 
 func New(
@@ -49,6 +52,7 @@ func New(
 	planStore store.PlanStore,
 	actionParser *parser.ActionParser,
 	actionHandler *handler.ActionHandler,
+	auditLog *audit.Logger,
 ) *CustomBotsHandler {
 	return &CustomBotsHandler{
 		config:             config,
@@ -59,7 +63,13 @@ func New(
 		planStore:          planStore,
 		actionParser:       actionParser,
 		actionHandler:      actionHandler,
+		auditLog:           auditLog,
 	}
+}
+
+// sessionUserID is who's making the request, for handlers that don't need the session otherwise.
+func sessionUserID(c *fiber.Ctx) common.ID {
+	return c.Locals("session").(*session.Session).UserID
 }
 
 func (h *CustomBotsHandler) HandleConfigureCustomBot(c *fiber.Ctx, req wire.CustomBotConfigureRequestWire) error {
@@ -68,7 +78,7 @@ func (h *CustomBotsHandler) HandleConfigureCustomBot(c *fiber.Ctx, req wire.Cust
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityCustomBot); err != nil {
 		return err
 	}
 
@@ -129,6 +139,7 @@ func (h *CustomBotsHandler) HandleConfigureCustomBot(c *fiber.Ctx, req wire.Cust
 	if err != nil {
 		return fmt.Errorf("failed to upsert custom bot: %w", err)
 	}
+	h.auditLog.Log(c.UserContext(), audit.ChangeEntry(guildID, sessionUserID(c), model.AuditLogEntityCustomBot, model.AuditLogActionConfigured, "", model.AuditLogData{Name: customBot.UserName}))
 
 	return c.JSON(wire.CustomBotConfigureResponseWire{
 		Success: true,
@@ -162,7 +173,7 @@ func (h *CustomBotsHandler) HandleUpdateCustomBotPresence(c *fiber.Ctx, req wire
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityCustomBot); err != nil {
 		return err
 	}
 
@@ -189,6 +200,7 @@ func (h *CustomBotsHandler) HandleUpdateCustomBotPresence(c *fiber.Ctx, req wire
 		}
 		return fmt.Errorf("failed to update custom bot presence: %w", err)
 	}
+	h.auditLog.Log(c.UserContext(), audit.ChangeEntry(guildID, sessionUserID(c), model.AuditLogEntityCustomBot, model.AuditLogActionPresenceUpdated, "", model.AuditLogData{}))
 
 	return c.JSON(wire.CustomBotUpdatePresenceResponseWire{
 		Success: true,
@@ -202,7 +214,7 @@ func (h *CustomBotsHandler) HandleDisableCustomBot(c *fiber.Ctx) error {
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityCustomBot); err != nil {
 		return err
 	}
 
@@ -213,6 +225,7 @@ func (h *CustomBotsHandler) HandleDisableCustomBot(c *fiber.Ctx) error {
 		}
 		return fmt.Errorf("failed to delete custom bot: %w", err)
 	}
+	h.auditLog.Log(c.UserContext(), audit.ChangeEntry(guildID, sessionUserID(c), model.AuditLogEntityCustomBot, model.AuditLogActionDisabled, "", model.AuditLogData{}))
 
 	return c.JSON(wire.CustomBotDisableResponseWire{
 		Success: true,
@@ -245,7 +258,7 @@ func (h *CustomBotsHandler) HandleGetCustomBot(c *fiber.Ctx) error {
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityCustomBot); err != nil {
 		return err
 	}
 

@@ -5,7 +5,7 @@ import ToolsColoredText, {
   backgroundColors,
   foregroundColors,
 } from "../../components/ToolsColoredText";
-import ToolsBackButton from "../../components/ToolsBackButton";
+import PageHeader from "../../components/PageHeader";
 
 const steps = [
   "Type or paste your text into the box above.",
@@ -36,20 +36,21 @@ const faq = [
 export default function ColoredTextToolView() {
   return (
     <div className="overflow-y-auto w-full">
-      <div className="flex flex-col max-w-5xl mx-auto px-4 w-full my-5 mb-20 lg:mt-20 space-y-20">
-        <ToolsBackButton />
+      <div className="flex flex-col max-w-5xl mx-auto px-4 w-full my-5 mb-20 lg:mt-10 space-y-20">
         <div>
-          <div className="mb-10">
-            <h1 className="text-white font-medium mb-3 text-2xl">
-              Discord <span className="text-azure-400">Colored</span> Text
-              Generator
-            </h1>
-            <p className="text-mist-400 font-light text-sm">
-              Discord supports colored text via ANSI color codes in code blocks.
-              Pick text and background colors for any part of your message here,
-              then copy and paste the result into Discord.
-            </p>
-          </div>
+          <PageHeader
+            back={{ to: "/tools", label: "Utility Tools" }}
+            title={
+              <>
+                Discord <span className="text-azure-400">Colored</span> Text
+                Generator
+              </>
+            }
+          >
+            Discord supports colored text via ANSI color codes in code blocks.
+            Pick text and background colors for any part of your message here,
+            then copy and paste the result into Discord.
+          </PageHeader>
           <ToolsColoredText />
         </div>
 

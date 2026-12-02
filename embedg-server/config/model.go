@@ -21,6 +21,7 @@ type RootConfig struct {
 	Assistant AssistantConfig `toml:"assistant"`
 	Phishing  PhishingConfig  `toml:"phishing"`
 	Forms     FormsConfig     `toml:"forms"`
+	Paddle    PaddleConfig    `toml:"paddle"`
 }
 
 func (cfg *RootConfig) Validate() error {
@@ -30,6 +31,10 @@ func (cfg *RootConfig) Validate() error {
 	}
 
 	if err := cfg.Premium.validatePlans(); err != nil {
+		return err
+	}
+
+	if err := cfg.Paddle.validate(); err != nil {
 		return err
 	}
 
@@ -48,6 +53,12 @@ type APIConfig struct {
 
 type CDNConfig struct {
 	PublicURL string `toml:"public_url" validate:"required"`
+	// CacheDir keeps a copy of the images the CDN serves on disk, so they still load while the
+	// object storage is down. Empty turns it off.
+	CacheDir string `toml:"cache_dir"`
+	// CacheMaxSizeMB is how large the cache gets before the least recently used images are
+	// deleted.
+	CacheMaxSizeMB int `toml:"cache_max_size_mb" validate:"required_with=CacheDir,min=0"`
 }
 
 type AppConfig struct {
@@ -139,11 +150,50 @@ func (c PremiumConfig) validatePlans() error {
 		if a.Consumable && a.Name == "" {
 			return fmt.Errorf("premium plan %s is consumable and needs a name", a.ID)
 		}
+		if a.PaddleYearlyPriceID != "" && !a.Renews() {
+			return fmt.Errorf("premium plan %s has a paddle_yearly_price_id but doesn't renew", a.ID)
+		}
+		if a.PaddleYearlyPriceID != "" && a.PaddleYearlyPriceID == a.PaddlePriceID {
+			return fmt.Errorf("premium plan %s has the same monthly and yearly paddle price", a.ID)
+		}
 		for _, b := range c.Plans[:i] {
 			if a.Name != "" && a.Name == b.Name && a.Features != b.Features {
 				return fmt.Errorf("premium plans %s and %s are both named %q but have different features", b.ID, a.ID, a.Name)
 			}
+			if b.SoldAt(a.PaddlePriceID) || b.SoldAt(a.PaddleYearlyPriceID) {
+				return fmt.Errorf("premium plans %s and %s share a paddle price", b.ID, a.ID)
+			}
 		}
+	}
+	return nil
+}
+
+// PaddleConfig sets up selling plans on the website through Paddle. An empty api_key turns it off,
+// and plans are then only sold in Discord's store.
+type PaddleConfig struct {
+	// Environment is "sandbox" for testing with Paddle's test cards, or "production".
+	Environment string `toml:"environment"`
+	APIKey      string `toml:"api_key"`
+	// ClientToken is the client-side token Paddle.js runs with in the app. It's public.
+	ClientToken string `toml:"client_token"`
+	// WebhookSecret is the secret key of the notification destination, used to verify that
+	// webhooks come from Paddle.
+	WebhookSecret string `toml:"webhook_secret"`
+}
+
+func (c PaddleConfig) Enabled() bool {
+	return c.APIKey != ""
+}
+
+func (c PaddleConfig) validate() error {
+	if !c.Enabled() {
+		return nil
+	}
+	if c.Environment != "sandbox" && c.Environment != "production" {
+		return fmt.Errorf("paddle.environment must be sandbox or production, got %q", c.Environment)
+	}
+	if c.ClientToken == "" || c.WebhookSecret == "" {
+		return fmt.Errorf("paddle.client_token and paddle.webhook_secret are required with paddle.api_key")
 	}
 	return nil
 }

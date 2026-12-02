@@ -17,6 +17,66 @@ export interface ChangeDay {
 
 export const changelog: ChangeDay[] = [
   {
+    date: "2026-12-01",
+    changes: [
+      {
+        title: "Pay yearly and get 2 months free",
+        text: "Premium and Ultimate can be paid for a year at a time on the website. A year is $49.99 for Premium and $99.99 for Ultimate. Pick Yearly above the plans on the Premium page. A server that pays monthly can switch to yearly there too.",
+        href: "/pricing",
+      },
+      {
+        title: "Compare the plans on the new pricing page",
+        text: "The pricing page shows what Free, Premium, and Ultimate include, with every limit side by side. The Premium page in the app now shows Premium and Ultimate next to each other too.",
+        href: "/pricing",
+      },
+      {
+        title: "Buy Premium on the website",
+        text: "Premium and Ultimate can be bought on the Premium page in the app, monthly or once, with a card or PayPal. The price shows in your currency. The same page lets you switch between Premium and Ultimate, change the card, or cancel. Discord's store still works too.",
+        href: "/docs/premium#subscribing-and-canceling",
+      },
+      {
+        title: "See what people did in your server",
+        text: "The new Audit Log tab in Server Settings shows who sent, edited, or changed what in Embed Generator, plus webhooks created or deleted in Discord. The server owner and administrators can see the last 7 days, or 30 days with Premium.",
+        href: "/docs/guides/server-access#audit-log",
+      },
+      {
+        title: "See every webhook in your server and who created it",
+        text: "The new Webhooks tab in Server Settings lists your server's webhooks, grouped by the bot that made them. Deleted ones stay in the list for a year.",
+        href: "/docs/guides/webhooks#see-every-webhook-in-your-server",
+      },
+      {
+        title: "Find out who sent a webhook message",
+        text: "Right-click a message and pick Apps > Who Sent This. It names who sent it through Embed Generator, or for other webhooks, who created the webhook. Members with Manage Messages or Manage Webhooks can use it.",
+        href: "/docs/guides/webhooks#find-out-who-sent-a-webhook-message",
+      },
+    ],
+  },
+  {
+    date: "2026-11-30",
+    changes: [
+      {
+        title: "Choose who has access to your server",
+        text: "Server owners and administrators can now pick who can use Embed Generator for their server, in the Access section of Server Settings. Give access by permission, or to up to 5 roles and members whatever their permissions.",
+        href: "/docs/guides/server-access",
+      },
+      {
+        title:
+          "The sidebar groups your server's pages and stays open on laptop screens",
+      },
+      { title: "Custom bot settings moved to Server Settings in the sidebar" },
+    ],
+  },
+  {
+    date: "2026-11-29",
+    changes: [
+      {
+        title: "User, role, and channel selects",
+        text: "Messages can have select menus where members pick users, roles, or channels from your server. The actions run on every pick and can mention what was picked with {{.Selected}}.",
+        href: "/docs/guides/interactive-components#user-role-and-channel-selects",
+      },
+    ],
+  },
+  {
     date: "2026-11-26",
     changes: [
       { title: "Send a message silently, without notifying anyone" },

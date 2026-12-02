@@ -19,6 +19,7 @@
     "@formkit/auto-animate": "^1.0.0-beta.6",
     "@heroicons/react": "^2.2.0",
     "@openpanel/web": "^1.4.1",
+    "@paddle/paddle-js": "^1.6.6",
     "@tanstack/react-query": "^5",
     "@types/react-twemoji": "^0.4.1",
     "@uiw/codemirror-theme-github": "^4.19.11",

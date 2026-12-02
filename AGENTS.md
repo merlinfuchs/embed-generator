@@ -2,7 +2,7 @@
 
 Embed Generator (message.style) lets users build Discord messages with embeds, components and interactive actions in a web editor, then send them through webhooks or their own custom bot.
 
-- `embedg-server`: Go backend (fiber API, disgo gateway, Postgres via sqlc, S3). Go 1.25.
+- `embedg-server`: Go backend (fiber API, disgo gateway, Postgres via sqlc, S3). Go 1.27.
 - `embedg-app`: the editor. React 18, Vite, zustand, Tailwind 4, biome, vitest. pnpm.
 - `embedg-site`: landing page and docs. Docusaurus, pnpm.
 
@@ -75,6 +75,6 @@ Read `FACTS.md` before writing anything a user sees, on the site, in the docs, i
 - Don't delete or loosen `.gitignore`, validation, tests or existing comments unless that's the point of the change.
 - Every handler that touches a guild or channel checks access through `access.AccessManager` (`CheckGuildAccessForRequest`, `CheckChannelAccessForRequest`, ...). Don't trust IDs from the request.
 - Plan limits (`model.PlanFeatures`) are enforced on the server. Hiding something in the app is not enough.
-- The bot runs in hundreds of thousands of guilds. There is no in-memory guild cache: read Discord state through the REST client, which caches briefly. Don't add privileged intents; the bot only has `GUILDS`.
+- The bot runs in hundreds of thousands of guilds. There is no in-memory guild cache: read Discord state through the REST client, which caches briefly. Don't add privileged intents; the bot only has `GUILDS` and `GUILD_WEBHOOKS`.
 - The server runs as several instances that never talk to each other. Work that must happen once per guild is gated on `Shards.Owns`, work that must happen once per deployment on `Shards.IsLeader`.
 - Treat message and template input as untrusted. Enforce Discord's limits and fail on invalid input instead of silently picking a default.

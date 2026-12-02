@@ -133,10 +133,10 @@ export default function SettingsCustomBot() {
 
   return (
     <div className="bg-ink-700 rounded-lg p-5">
-      <div className="text-white text-2xl font-medium mb-10 flex items-center space-x-3">
-        <SparklesIcon className="h-7 w-7 text-amber-300" />
-        <div>Custom Bot</div>
-      </div>
+      <h2 className="text-mist-100 text-lg font-semibold mb-6 flex items-center gap-2.5">
+        <SparklesIcon className="h-5 w-5 text-amber-300" />
+        Custom Bot
+      </h2>
       {!customBot?.success || confiure ? (
         customBotAllowed ? (
           <div>

@@ -197,6 +197,17 @@ var commands = []discord.ApplicationCommandCreate{
 			discord.ApplicationIntegrationTypeUserInstall,
 		},
 	},
+	// Manage Webhooks is accepted too, but Discord's default can only require one permission.
+	discord.MessageCommandCreate{
+		Name:                     "Who Sent This",
+		DefaultMemberPermissions: omit.NewPtr(discord.PermissionManageMessages),
+		Contexts: []discord.InteractionContextType{
+			discord.InteractionContextTypeGuild,
+		},
+		IntegrationTypes: []discord.ApplicationIntegrationType{
+			discord.ApplicationIntegrationTypeGuildInstall,
+		},
+	},
 	discord.UserCommandCreate{
 		Name: "Avatar Url",
 		IntegrationTypes: []discord.ApplicationIntegrationType{

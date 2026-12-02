@@ -14,6 +14,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/session"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/wire"
+	"github.com/merlinfuchs/embed-generator/embedg-server/audit"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 	"github.com/merlinfuchs/embed-generator/embedg-server/store"
@@ -25,6 +26,7 @@ type FormsHandler struct {
 	am           *access.AccessManager
 	planStore    store.PlanStore
 	actionParser *parser.ActionParser
+	auditLog     *audit.Logger
 }
 
 func New(
@@ -32,12 +34,14 @@ func New(
 	am *access.AccessManager,
 	planStore store.PlanStore,
 	actionParser *parser.ActionParser,
+	auditLog *audit.Logger,
 ) *FormsHandler {
 	return &FormsHandler{
 		formStore:    formStore,
 		am:           am,
 		planStore:    planStore,
 		actionParser: actionParser,
+		auditLog:     auditLog,
 	}
 }
 
@@ -47,7 +51,7 @@ func (h *FormsHandler) HandleListForms(c *fiber.Ctx) error {
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityForms); err != nil {
 		return err
 	}
 
@@ -73,7 +77,7 @@ func (h *FormsHandler) HandleGetForm(c *fiber.Ctx) error {
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityForms); err != nil {
 		return err
 	}
 
@@ -100,7 +104,7 @@ func (h *FormsHandler) HandleCreateForm(c *fiber.Ctx, req wire.FormSaveRequestWi
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityForms); err != nil {
 		return err
 	}
 
@@ -138,6 +142,7 @@ func (h *FormsHandler) HandleCreateForm(c *fiber.Ctx, req wire.FormSaveRequestWi
 	if err != nil {
 		return err
 	}
+	h.auditLog.Log(c.UserContext(), audit.ChangeEntry(guildID, session.UserID, model.AuditLogEntityForm, model.AuditLogActionCreated, form.ID, model.AuditLogData{Name: form.Name}))
 
 	return c.JSON(wire.FormCreateResponseWire{
 		Success: true,
@@ -154,7 +159,7 @@ func (h *FormsHandler) HandleUpdateForm(c *fiber.Ctx, req wire.FormSaveRequestWi
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityForms); err != nil {
 		return err
 	}
 
@@ -185,6 +190,7 @@ func (h *FormsHandler) HandleUpdateForm(c *fiber.Ctx, req wire.FormSaveRequestWi
 		}
 		return err
 	}
+	h.auditLog.Log(c.UserContext(), audit.ChangeEntry(guildID, session.UserID, model.AuditLogEntityForm, model.AuditLogActionUpdated, form.ID, model.AuditLogData{Name: form.Name}))
 
 	return c.JSON(wire.FormUpdateResponseWire{
 		Success: true,
@@ -193,22 +199,24 @@ func (h *FormsHandler) HandleUpdateForm(c *fiber.Ctx, req wire.FormSaveRequestWi
 }
 
 func (h *FormsHandler) HandleDeleteForm(c *fiber.Ctx) error {
+	session := c.Locals("session").(*session.Session)
 	guildID, err := handlers.QueryID(c, "guild_id")
 	if err != nil {
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityForms); err != nil {
 		return err
 	}
 
-	_, err = h.formStore.DeleteForm(c.UserContext(), guildID, c.Params("formID"))
+	form, err := h.formStore.DeleteForm(c.UserContext(), guildID, c.Params("formID"))
 	if err != nil {
 		if errors.Is(err, store.ErrNotFound) {
 			return handlers.NotFound("form_not_found", "No form found with this ID")
 		}
 		return err
 	}
+	h.auditLog.Log(c.UserContext(), audit.ChangeEntry(guildID, session.UserID, model.AuditLogEntityForm, model.AuditLogActionDeleted, form.ID, model.AuditLogData{Name: form.Name}))
 
 	return c.JSON(wire.FormDeleteResponseWire{
 		Success: true,
