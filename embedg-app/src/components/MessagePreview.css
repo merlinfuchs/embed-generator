@@ -1523,40 +1523,42 @@ I don't think this is used anywhere, but I'm keeping it here just in case.
 }
 
 /*
- * Discord's themes. Everything above is Ash, so the surfaces and muted text
- * read these variables, which hold the Ash values unless a theme sets them.
+ * Discord's themes. The surfaces and muted text read these variables, which
+ * hold the Ash values unless a theme sets them.
  * Light also recolors the text, since Ash's is white.
  */
 :root {
-  --dm-chat: #2b2d31;
-  --dm-text: #dcddde;
+  /* Ash, measured from Discord. The code, spoiler, button and modal colors
+     aren't in view there and follow its steps. */
+  --dm-chat: #323339;
+  --dm-text: #fbfbfb;
   --dm-text-strong: #fff;
-  --dm-link: #00aff4;
-  --dm-muted: #72767d;
-  --dm-muted-2: #949ba4;
-  --dm-replied: #b9bbbe;
-  --dm-icon: #b5bac1;
-  --dm-embed-bg: #2f3136;
-  --dm-embed-border: rgba(46, 48, 54, 0.6);
-  --dm-embed-bar: #1f2225;
-  --dm-code-bg: #202225;
-  --dm-code-border: #18191c;
-  --dm-spoiler: #202225;
-  --dm-spoiler-hover: rgba(32, 34, 37, 0.8);
-  --dm-quote: #4f545c;
-  --dm-button-secondary: #4f545c;
-  --dm-button-secondary-hover: #5d6269;
-  --dm-file-bg: #2b2d31;
-  --dm-file-border: #1e1f22;
-  --dm-divider: #3f4147;
-  --dm-poll-bg: #2b2d31;
-  --dm-poll-text: #dbdee1;
-  --dm-poll-answer: #1e1f22;
-  --dm-select-bg: rgb(30, 31, 34);
-  --dm-timestamp-bg: #404146;
-  --dm-modal-bg: #313338;
-  --dm-modal-footer: #2b2d31;
-  --dm-input-bg: #1e1f22;
+  --dm-link: #76aff6;
+  --dm-muted: #9899a0;
+  --dm-muted-2: #999aa1;
+  --dm-replied: #b4b5bb;
+  --dm-icon: #b4b5bb;
+  --dm-embed-bg: #393a41;
+  --dm-embed-border: #44454c;
+  --dm-embed-bar: #44454c;
+  --dm-code-bg: #2c2d32;
+  --dm-code-border: #44454c;
+  --dm-spoiler: #414248;
+  --dm-spoiler-hover: rgba(65, 66, 72, 0.8);
+  --dm-quote: #4e4f56;
+  --dm-button-secondary: #44454c;
+  --dm-button-secondary-hover: #4e4f56;
+  --dm-file-bg: #323339;
+  --dm-file-border: #44454c;
+  --dm-divider: #44454c;
+  --dm-poll-bg: #393a41;
+  --dm-poll-text: #fbfbfb;
+  --dm-poll-answer: #323339;
+  --dm-select-bg: #2c2d32;
+  --dm-timestamp-bg: #44454c;
+  --dm-modal-bg: #393a41;
+  --dm-modal-footer: #323339;
+  --dm-input-bg: #2c2d32;
   --dm-ansi-default: #b9bbbe;
   --dm-ansi-31: #ec6361;
   --dm-ansi-32: #45a366;

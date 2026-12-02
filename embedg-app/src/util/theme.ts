@@ -6,7 +6,7 @@ const themes: Theme[] = ["light", "ash", "dark", "onyx"];
 // The browser's top bar on mobile, the same as the server rail. index.html sets it before the app loads.
 const barColors: Record<Theme, string> = {
   light: "#f3f3f4",
-  ash: "#1e1f22",
+  ash: "#2c2d32",
   dark: "#121214",
   onyx: "#000000",
 };

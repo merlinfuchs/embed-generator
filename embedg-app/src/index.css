@@ -2,13 +2,14 @@
 
 @theme {
   /* Brand palette shared with embedg-site: navy/azure accent, neutrals
-     close to Discord's own dark theme. */
-  --color-ink-950: #111214;
-  --color-ink-900: #1e1f22;
-  --color-ink-800: #2b2d31;
-  --color-ink-700: #313338;
-  --color-ink-600: #404249;
-  --color-ink-500: #4e5058;
+     that are Discord's Ash theme, measured from the app: sidebar and rail,
+     chat, raised surfaces such as embeds, and hover. */
+  --color-ink-950: #26272b;
+  --color-ink-900: #393a41;
+  --color-ink-800: #2c2d32;
+  --color-ink-700: #323339;
+  --color-ink-600: #393a41;
+  --color-ink-500: #414248;
 
   --color-azure-300: #a3b6ff;
   --color-azure-400: #6f8cff;
@@ -20,10 +21,10 @@
   --color-amber-400: #f5b544;
   --color-amber-500: #e09b1f;
 
-  --color-mist-100: #f2f3f5;
-  --color-mist-300: #dbdee1;
-  --color-mist-400: #b5bac1;
-  --color-mist-500: #949ba4;
+  --color-mist-100: #fbfbfb;
+  --color-mist-300: #dcdce0;
+  --color-mist-400: #b4b5bb;
+  --color-mist-500: #999aa1;
 
   /* Discord semantics, for things that should look like Discord. */
   --color-blurple: #5865f2;
@@ -174,26 +175,26 @@ html[data-theme="light"]
   .hover\:bg-red:hover,
   .hover\:bg-green:hover
 ) {
-  --color-ink-950: #111214;
-  --color-ink-900: #1e1f22;
-  --color-ink-800: #2b2d31;
-  --color-ink-700: #313338;
-  --color-ink-600: #404249;
-  --color-ink-500: #4e5058;
-  --color-mist-100: #f2f3f5;
-  --color-mist-300: #dbdee1;
-  --color-mist-400: #b5bac1;
-  --color-mist-500: #949ba4;
+  --color-ink-950: #26272b;
+  --color-ink-900: #393a41;
+  --color-ink-800: #2c2d32;
+  --color-ink-700: #323339;
+  --color-ink-600: #393a41;
+  --color-ink-500: #414248;
+  --color-mist-100: #fbfbfb;
+  --color-mist-300: #dcdce0;
+  --color-mist-400: #b4b5bb;
+  --color-mist-500: #999aa1;
   --color-white: #fff;
 }
 
 /* Warm card behind the premium upsells and plans. Ash is the default. */
 :root {
-  /* The server rail on the left, which is Discord's darkest layer in Ash. */
-  --rail: #1e1f22;
-  --premium-from: #2b2d31;
-  --premium-mid: #2f2e2c;
-  --premium-to: #3a3222;
+  /* The server rail on the left. */
+  --rail: #2c2d32;
+  --premium-from: #323339;
+  --premium-mid: #36342f;
+  --premium-to: #403625;
 }
 
 @utility bg-premium {
