@@ -76,7 +76,7 @@ export default function EditorView() {
               <EditorComponents defaultCollapsed={!componentsV2Enabled} />
             </div>
           </div>
-          <div className="hidden lg:block lg:flex-1 lg:min-w-0 h-full bg-ink-800 lg:border-l border-white/5 px-5 py-2 overflow-y-auto no-scrollbar">
+          <div className="hidden lg:block lg:flex-1 lg:min-w-0 h-full bg-(--dm-chat) lg:border-l border-white/5 px-5 py-2 overflow-y-auto no-scrollbar">
             <EditorMessagePreview />
           </div>
 

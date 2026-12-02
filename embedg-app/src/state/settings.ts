@@ -2,8 +2,8 @@ import { localStorageJSON } from "./storage";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-/** Discord's four default themes, or whichever of Light and Dark the device uses. */
-export type Theme = "light" | "ash" | "dark" | "onyx" | "system";
+/** Discord's four default themes. */
+export type Theme = "light" | "ash" | "dark" | "onyx";
 
 interface Settings {
   theme: Theme;

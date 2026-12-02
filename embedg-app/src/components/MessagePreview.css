@@ -1528,6 +1528,7 @@ I don't think this is used anywhere, but I'm keeping it here just in case.
  * Light also recolors the text, since Ash's is white.
  */
 :root {
+  --dm-chat: #2b2d31;
   --dm-text: #dcddde;
   --dm-text-strong: #fff;
   --dm-link: #00aff4;
@@ -1566,34 +1567,37 @@ I don't think this is used anywhere, but I'm keeping it here just in case.
 }
 
 html[data-theme="light"] {
-  --dm-text: #313338;
-  --dm-text-strong: #060607;
-  --dm-link: #006ce7;
-  --dm-muted: #5c5e66;
-  --dm-muted-2: #5c5e66;
-  --dm-replied: #4f5660;
-  --dm-icon: #4e5058;
-  --dm-embed-bg: #f2f3f5;
-  --dm-embed-border: rgba(204, 204, 204, 0.3);
-  --dm-embed-bar: #e3e5e8;
-  --dm-code-bg: #ebedef;
-  --dm-code-border: #e3e5e8;
-  --dm-spoiler: #e3e5e8;
-  --dm-spoiler-hover: #d4d7dc;
-  --dm-quote: #c4c9ce;
+  /* Measured from Discord's Light theme. The code, spoiler, button and modal
+     colors aren't in view there and follow its steps. */
+  --dm-chat: #fbfbfb;
+  --dm-text: #2e2e34;
+  --dm-text-strong: #28282d;
+  --dm-link: #006dd4;
+  --dm-muted: #70717a;
+  --dm-muted-2: #6c6d76;
+  --dm-replied: #666770;
+  --dm-icon: #666770;
+  --dm-embed-bg: #ffffff;
+  --dm-embed-border: #e2e2e4;
+  --dm-embed-bar: #e2e2e4;
+  --dm-code-bg: #f3f3f4;
+  --dm-code-border: #e2e2e4;
+  --dm-spoiler: #dddde0;
+  --dm-spoiler-hover: #cfcfd3;
+  --dm-quote: #c9c9ce;
   --dm-button-secondary: #6d6f78;
   --dm-button-secondary-hover: #4e5058;
-  --dm-file-bg: #ffffff;
-  --dm-file-border: #e3e5e8;
-  --dm-divider: #dcdee1;
-  --dm-poll-bg: #f2f3f5;
-  --dm-poll-text: #313338;
-  --dm-poll-answer: #ffffff;
-  --dm-select-bg: #ebedef;
-  --dm-timestamp-bg: #e3e5e8;
+  --dm-file-bg: #f3f3f4;
+  --dm-file-border: #e2e2e4;
+  --dm-divider: #e2e2e4;
+  --dm-poll-bg: #ffffff;
+  --dm-poll-text: #2e2e34;
+  --dm-poll-answer: #f3f3f4;
+  --dm-select-bg: #f3f3f4;
+  --dm-timestamp-bg: #e7e7e9;
   --dm-modal-bg: #ffffff;
-  --dm-modal-footer: #f2f3f5;
-  --dm-input-bg: #ebedef;
+  --dm-modal-footer: #f3f3f4;
+  --dm-input-bg: #f3f3f4;
   --dm-ansi-default: #36373e;
   --dm-ansi-31: #e75858;
   --dm-ansi-32: #399b5d;
@@ -1606,6 +1610,7 @@ html[data-theme="light"] {
 html[data-theme="dark"] {
   /* Measured from Discord's Dark theme. The code, spoiler, button and modal
      colors aren't in view there and follow its steps. */
+  --dm-chat: #1a1a1e;
   --dm-text: #fbfbfb;
   --dm-link: #4d96ee;
   --dm-muted: #81828a;
@@ -1643,33 +1648,36 @@ html[data-theme="dark"] {
 }
 
 html[data-theme="onyx"] {
-  --dm-text: #dadada;
-  --dm-link: #4d96ee;
-  --dm-muted: #80848a;
-  --dm-muted-2: #80848a;
-  --dm-replied: #a3a6aa;
-  --dm-icon: #a3a6aa;
-  --dm-embed-bg: #1a1b1e;
-  --dm-embed-border: rgba(255, 255, 255, 0.08);
-  --dm-embed-bar: #2a2b2f;
-  --dm-code-bg: #0b0b0c;
-  --dm-code-border: #2a2b2f;
-  --dm-spoiler: #0b0b0c;
-  --dm-spoiler-hover: rgba(11, 11, 12, 0.8);
-  --dm-quote: #2a2b2f;
-  --dm-button-secondary: #26272b;
-  --dm-button-secondary-hover: #34353a;
-  --dm-file-bg: #0b0b0c;
-  --dm-file-border: #2a2b2f;
-  --dm-divider: #1f2023;
-  --dm-poll-bg: #1a1b1e;
-  --dm-poll-text: #dadada;
-  --dm-poll-answer: #0b0b0c;
-  --dm-select-bg: #0b0b0c;
-  --dm-timestamp-bg: #2a2b2f;
-  --dm-modal-bg: #131416;
-  --dm-modal-footer: #0b0b0c;
-  --dm-input-bg: #1a1b1e;
+  /* Measured from Discord's Onyx theme. The code, spoiler, button and modal
+     colors aren't in view there and follow its steps. */
+  --dm-chat: #000000;
+  --dm-text: #fbfbfb;
+  --dm-link: #2781e7;
+  --dm-muted: #73747d;
+  --dm-muted-2: #7a7b83;
+  --dm-replied: #96979e;
+  --dm-icon: #96979e;
+  --dm-embed-bg: #0a0a0c;
+  --dm-embed-border: #26262a;
+  --dm-embed-bar: #26262a;
+  --dm-code-bg: #101013;
+  --dm-code-border: #26262a;
+  --dm-spoiler: #242426;
+  --dm-spoiler-hover: rgba(36, 36, 38, 0.8);
+  --dm-quote: #2e2e31;
+  --dm-button-secondary: #242426;
+  --dm-button-secondary-hover: #2e2e31;
+  --dm-file-bg: #000000;
+  --dm-file-border: #26262a;
+  --dm-divider: #26262a;
+  --dm-poll-bg: #0a0a0c;
+  --dm-poll-text: #fbfbfb;
+  --dm-poll-answer: #000000;
+  --dm-select-bg: #101013;
+  --dm-timestamp-bg: #242426;
+  --dm-modal-bg: #0a0a0c;
+  --dm-modal-footer: #000000;
+  --dm-input-bg: #101013;
   --dm-ansi-default: #d1d1d5;
   --dm-ansi-31: #d22d39;
   --dm-ansi-32: #008043;

@@ -80,7 +80,7 @@ export default function SideNav() {
     <nav
       aria-label="Main"
       className={clsx(
-        "hidden lg:flex flex-col relative h-dvh bg-ink-900 border-r border-white/5 flex-none transition-[width] z-30",
+        "hidden lg:flex flex-col relative h-dvh bg-(--rail) border-r border-white/5 flex-none transition-[width] z-30",
         collapsed ? "w-16" : "w-60",
       )}
     >

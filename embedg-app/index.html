@@ -27,19 +27,14 @@
     <script>
       (() => {
         const bars = {
-          light: "#ebedef",
+          light: "#f3f3f4",
           ash: "#1e1f22",
-          dark: "#0c0c0f",
+          dark: "#121214",
           onyx: "#000000",
         };
         let theme = "ash";
         try {
           theme = JSON.parse(localStorage.getItem("settings")).state.theme;
-          if (theme === "system") {
-            theme = window.matchMedia("(prefers-color-scheme: dark)").matches
-              ? "dark"
-              : "light";
-          }
         } catch {}
         if (!(theme in bars)) theme = "ash";
         document.documentElement.dataset.theme = theme;

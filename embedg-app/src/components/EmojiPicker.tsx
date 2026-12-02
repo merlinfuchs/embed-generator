@@ -3,7 +3,7 @@ import ClickOutsideHandler from "./ClickOutsideHandler";
 import { useGuildEmojisQuery } from "../api/queries";
 import clsx from "clsx";
 import { lazyView } from "../util/lazyView";
-import { isLightTheme, useResolvedTheme } from "../util/theme";
+import { useResolvedTheme } from "../util/theme";
 
 // The picker and its dataset are only needed once someone opens it, and they
 // are a sizeable part of the main chunk otherwise.
@@ -97,7 +97,7 @@ export default function EmojiPicker({
                 "symbols",
                 "flags",
               ]}
-              theme={isLightTheme(theme) ? "light" : "dark"}
+              theme={theme === "light" ? "light" : "dark"}
               set="twitter"
               getSpritesheetURL={() => {
                 return "https://cdn.jsdelivr.net/npm/emoji-datasource-twitter@15.0.0/img/twitter/sheets-256/64.png";

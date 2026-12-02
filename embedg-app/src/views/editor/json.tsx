@@ -8,7 +8,7 @@ import {
 } from "../../state/currentMessage";
 import { json, jsonParseLinter } from "@codemirror/lang-json";
 import { githubDark, githubLight } from "@uiw/codemirror-theme-github";
-import { isLightTheme, useResolvedTheme } from "../../util/theme";
+import { useResolvedTheme } from "../../util/theme";
 import { linter, lintGutter } from "@codemirror/lint";
 import { parseMessageWithAction } from "../../discord/importSchema";
 import { exportMessage } from "../../discord/exportMessage";
@@ -63,7 +63,7 @@ export default function JsonView() {
             indentOnInput: true,
           }}
           extensions={[lintGutter(), json(), linter(jsonParseLinter())]}
-          theme={isLightTheme(resolvedTheme) ? githubLight : githubDark}
+          theme={resolvedTheme === "light" ? githubLight : githubDark}
           onChange={(v) => {
             setRaw(v);
             setEdited(true);

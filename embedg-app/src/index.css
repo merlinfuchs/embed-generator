@@ -60,19 +60,22 @@
    overlays and white/10 hairlines) the primary text. Surfaces follow Discord's
    chat (ink-700) and sidebar (ink-800) colors. Set by util/theme.ts. */
 html[data-theme="light"] {
-  --color-ink-950: #d4d7dc;
-  --color-ink-900: #ebedef;
-  --color-ink-800: #f2f3f5;
-  --color-ink-700: #ffffff;
-  --color-ink-600: #e3e5e8;
-  --color-ink-500: #d4d7dc;
+  /* Measured from Discord's Light theme. */
+  --color-ink-950: #dddde0;
+  --color-ink-900: #ffffff;
+  --color-ink-800: #f3f3f4;
+  --color-ink-700: #fbfbfb;
+  --color-ink-600: #e7e7e9;
+  --color-ink-500: #dddde0;
 
-  --color-mist-100: #060607;
-  --color-mist-300: #313338;
-  --color-mist-400: #4e5058;
-  --color-mist-500: #6d6f78;
+  --color-mist-100: #28282d;
+  --color-mist-300: #3c3d44;
+  --color-mist-400: #666770;
+  --color-mist-500: #84858d;
 
-  --color-white: #060607;
+  --color-white: #28282d;
+
+  --rail: #f3f3f4;
 
   --premium-from: #ffffff;
   --premium-mid: #fdf8ee;
@@ -81,9 +84,9 @@ html[data-theme="light"] {
 
 html[data-theme="dark"] {
   /* Measured from Discord's Dark theme: sidebar and server rail, chat, raised
-     surfaces such as embeds, hover and selection, and the search box. */
+     surfaces such as embeds, hover and selection, and the message box. */
   --color-ink-950: #0e0e10;
-  --color-ink-900: #17171a;
+  --color-ink-900: #222327;
   --color-ink-800: #121214;
   --color-ink-700: #1a1a1e;
   --color-ink-600: #242429;
@@ -96,26 +99,34 @@ html[data-theme="dark"] {
 
   --color-white: #fbfbfb;
 
+  --rail: #121214;
+
   --premium-from: #1a1a1e;
   --premium-mid: #1e1c1b;
   --premium-to: #2d2619;
 }
 
 html[data-theme="onyx"] {
+  /* Measured from Discord's Onyx theme. The sidebar, rail and chat are all
+     black there, so cards use its raised black to stand out. */
   --color-ink-950: #000000;
-  --color-ink-900: #1a1b1e;
-  --color-ink-800: #0b0b0c;
-  --color-ink-700: #131416;
-  --color-ink-600: #1f2023;
-  --color-ink-500: #2a2b2f;
+  --color-ink-900: #101013;
+  --color-ink-800: #000000;
+  --color-ink-700: #0a0a0c;
+  --color-ink-600: #242426;
+  --color-ink-500: #2e2e31;
 
-  --color-mist-100: #f2f3f5;
-  --color-mist-300: #dadada;
-  --color-mist-400: #a3a6aa;
-  --color-mist-500: #80848a;
+  --color-mist-100: #fbfbfb;
+  --color-mist-300: #d6d6d8;
+  --color-mist-400: #96979e;
+  --color-mist-500: #7a7b83;
 
-  --premium-from: #131416;
-  --premium-mid: #15130f;
+  --color-white: #fbfbfb;
+
+  --rail: #000000;
+
+  --premium-from: #0a0a0c;
+  --premium-mid: #110f0c;
   --premium-to: #231b0e;
 }
 
@@ -178,6 +189,8 @@ html[data-theme="light"]
 
 /* Warm card behind the premium upsells and plans. Ash is the default. */
 :root {
+  /* The server rail on the left, which is Discord's darkest layer in Ash. */
+  --rail: #1e1f22;
   --premium-from: #2b2d31;
   --premium-mid: #2f2e2c;
   --premium-to: #3a3222;

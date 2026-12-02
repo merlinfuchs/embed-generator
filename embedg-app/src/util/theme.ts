@@ -1,46 +1,19 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 import { type Theme, useSettingsStore } from "../state/settings";
 
-export type ResolvedTheme = Exclude<Theme, "system">;
+const themes: Theme[] = ["light", "ash", "dark", "onyx"];
 
-const themes: ResolvedTheme[] = ["light", "ash", "dark", "onyx"];
-
-// The browser's top bar on mobile, the same as ink-900. index.html sets it before the app loads.
-const barColors: Record<ResolvedTheme, string> = {
-  light: "#ebedef",
+// The browser's top bar on mobile, the same as the server rail. index.html sets it before the app loads.
+const barColors: Record<Theme, string> = {
+  light: "#f3f3f4",
   ash: "#1e1f22",
-  dark: "#0c0c0f",
+  dark: "#121214",
   onyx: "#000000",
 };
 
-const darkQuery = "(prefers-color-scheme: dark)";
-
-function subscribeSystemTheme(onChange: () => void) {
-  const media = window.matchMedia?.(darkQuery);
-  media?.addEventListener("change", onChange);
-  return () => media?.removeEventListener("change", onChange);
-}
-
-function systemPrefersLight() {
-  return window.matchMedia?.(darkQuery).matches === false;
-}
-
-/** Whether a theme is one of the light ones, which the browser draws its own controls for. */
-export function isLightTheme(theme: ResolvedTheme) {
-  return theme === "light";
-}
-
-/**
- * The theme actually shown, with "system" resolved to Light or Dark like Discord's
- * "Sync with computer". An unknown stored value falls back to Ash.
- */
-export function useResolvedTheme(): ResolvedTheme {
+/** The theme actually shown. An unknown stored value falls back to Ash. */
+export function useResolvedTheme(): Theme {
   const theme = useSettingsStore((s) => s.theme);
-  const prefersLight = useSyncExternalStore(
-    subscribeSystemTheme,
-    systemPrefersLight,
-  );
-  if (theme === "system") return prefersLight ? "light" : "dark";
   return themes.includes(theme) ? theme : "ash";
 }
 
@@ -53,7 +26,7 @@ export function useApplyTheme() {
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = resolved;
-    root.style.colorScheme = isLightTheme(resolved) ? "light" : "dark";
+    root.style.colorScheme = resolved === "light" ? "light" : "dark";
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute("content", barColors[resolved]);

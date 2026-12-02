@@ -35,14 +35,6 @@ test("each theme is applied to the page", () => {
   }
 });
 
-test("syncing with the computer picks Light or Dark", () => {
-  const { result } = renderHook(() => useResolvedTheme());
-
-  // The test environment reports a device that doesn't prefer dark.
-  setTheme("system");
-  expect(result.current).toBe("light");
-});
-
 test("an unknown stored theme falls back to Ash", () => {
   const { result } = renderHook(() => useResolvedTheme());
 
@@ -53,13 +45,16 @@ test("an unknown stored theme falls back to Ash", () => {
 test("the settings page lists Discord's themes and switches between them", () => {
   render(<SettingsGeneral />);
 
-  for (const name of ["Light", "Ash", "Dark", "Onyx", "Sync with computer"]) {
+  for (const name of ["Light", "Ash", "Dark", "Onyx"]) {
     expect(screen.getByRole("button", { name })).toBeInTheDocument();
   }
   expect(screen.getByRole("button", { name: "Ash" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
+  expect(
+    screen.queryByRole("button", { name: "Sync with computer" }),
+  ).not.toBeInTheDocument();
 
   fireEvent.click(screen.getByRole("button", { name: "Onyx" }));
 

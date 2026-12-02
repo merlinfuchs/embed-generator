@@ -11,7 +11,6 @@ const themeOptions: { value: Theme; label: string }[] = [
   { value: "ash", label: "Ash" },
   { value: "dark", label: "Dark" },
   { value: "onyx", label: "Onyx" },
-  { value: "system", label: "Sync with computer" },
 ];
 
 export default function SettingsGeneral() {
@@ -42,8 +41,7 @@ export default function SettingsGeneral() {
           <div>
             <div className="text-white font-medium text-lg">Theme</div>
             <div className="text-mist-400 font-light text-sm">
-              The same themes as Discord. Sync with computer uses Light or Dark
-              depending on your device.
+              The same themes as Discord.
             </div>
           </div>
           <SegmentedControl
