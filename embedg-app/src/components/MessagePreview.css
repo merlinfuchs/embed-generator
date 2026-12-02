@@ -1530,6 +1530,7 @@ I don't think this is used anywhere, but I'm keeping it here just in case.
 :root {
   --dm-text: #dcddde;
   --dm-text-strong: #fff;
+  --dm-link: #00aff4;
   --dm-muted: #72767d;
   --dm-muted-2: #949ba4;
   --dm-replied: #b9bbbe;
@@ -1567,6 +1568,7 @@ I don't think this is used anywhere, but I'm keeping it here just in case.
 html[data-theme="light"] {
   --dm-text: #36373e;
   --dm-text-strong: #28282d;
+  --dm-link: #006ce7;
   --dm-muted: #6c6d76;
   --dm-muted-2: #6c6d76;
   --dm-replied: #53545c;
@@ -1602,32 +1604,35 @@ html[data-theme="light"] {
 }
 
 html[data-theme="dark"] {
-  --dm-text: #e4e4e6;
-  --dm-muted: #8c8c96;
-  --dm-muted-2: #8c8c96;
-  --dm-replied: #b0b0b8;
-  --dm-icon: #b0b0b8;
-  --dm-embed-bg: #121214;
-  --dm-embed-border: rgba(255, 255, 255, 0.06);
-  --dm-embed-bar: #0a0a0c;
-  --dm-code-bg: #0c0c0f;
-  --dm-code-border: #08080a;
-  --dm-spoiler: #0c0c0f;
-  --dm-spoiler-hover: rgba(12, 12, 15, 0.8);
-  --dm-quote: #3a3a40;
-  --dm-button-secondary: #36363c;
-  --dm-button-secondary-hover: #44444b;
-  --dm-file-bg: #0e0e11;
-  --dm-file-border: #08080a;
-  --dm-divider: #28282d;
-  --dm-poll-bg: #121214;
-  --dm-poll-text: #e4e4e6;
-  --dm-poll-answer: #0c0c0f;
-  --dm-select-bg: #0c0c0f;
-  --dm-timestamp-bg: #28282d;
-  --dm-modal-bg: #1a1a1e;
-  --dm-modal-footer: #121214;
-  --dm-input-bg: #0c0c0f;
+  /* Measured from Discord's Dark theme. The code, spoiler, button and modal
+     colors aren't in view there and follow its steps. */
+  --dm-text: #fbfbfb;
+  --dm-link: #4d96ee;
+  --dm-muted: #81828a;
+  --dm-muted-2: #81828a;
+  --dm-replied: #96979e;
+  --dm-icon: #96979e;
+  --dm-embed-bg: #242429;
+  --dm-embed-border: #323237;
+  --dm-embed-bar: #323237;
+  --dm-code-bg: #17171a;
+  --dm-code-border: #323237;
+  --dm-spoiler: #2c2c30;
+  --dm-spoiler-hover: rgba(44, 44, 48, 0.8);
+  --dm-quote: #3c3c40;
+  --dm-button-secondary: #323237;
+  --dm-button-secondary-hover: #3c3c40;
+  --dm-file-bg: #1a1a1e;
+  --dm-file-border: #323237;
+  --dm-divider: #323237;
+  --dm-poll-bg: #242429;
+  --dm-poll-text: #fbfbfb;
+  --dm-poll-answer: #1a1a1e;
+  --dm-select-bg: #17171a;
+  --dm-timestamp-bg: #323237;
+  --dm-modal-bg: #242429;
+  --dm-modal-footer: #1a1a1e;
+  --dm-input-bg: #17171a;
   --dm-ansi-default: #e4e4e6;
   --dm-ansi-31: #de464a;
   --dm-ansi-32: #1b8d4d;
@@ -1639,6 +1644,7 @@ html[data-theme="dark"] {
 
 html[data-theme="onyx"] {
   --dm-text: #d1d1d5;
+  --dm-link: #4d96ee;
   --dm-muted: #7e7e88;
   --dm-muted-2: #7e7e88;
   --dm-replied: #a2a2aa;
@@ -1796,6 +1802,14 @@ html[data-theme="onyx"] {
   background-color: var(--dm-ansi-36);
 }
 
+.discord-message a,
+.discord-embed .discord-embed-title a,
+.discord-message-ephemeral .discord-message-ephemeral-link {
+  color: var(--dm-link);
+}
+.discord-message a.discord-button {
+  color: #fff;
+}
 /* Light is the only theme with dark text, so the rest of its colors are here. */
 html[data-theme="light"] .discord-messages {
   color: var(--dm-text-strong);
@@ -1823,13 +1837,6 @@ html[data-theme="light"] .discord-component-spoiler-label {
 html[data-theme="light"] .discord-message small {
   color: var(--dm-muted);
 }
-html[data-theme="light"] .discord-message a,
-html[data-theme="light"] .discord-embed .discord-embed-title a,
-html[data-theme="light"]
-  .discord-message-ephemeral
-  .discord-message-ephemeral-link {
-  color: #006ce7;
-}
 html[data-theme="light"] .discord-message .discord-mention,
 html[data-theme="light"] .discord-message .message-variable {
   color: #505cdc;
@@ -1838,9 +1845,6 @@ html[data-theme="light"] .discord-message .message-variable {
 html[data-theme="light"] .discord-message .discord-mention:hover {
   color: #fff;
   background-color: #5865f2;
-}
-html[data-theme="light"] .discord-message a.discord-button {
-  color: #fff;
 }
 html[data-theme="light"] .discord-message .discord-message-body u {
   text-decoration-color: var(--dm-text);

@@ -80,17 +80,21 @@ html[data-theme="light"] {
 }
 
 html[data-theme="dark"] {
-  --color-ink-950: #050507;
-  --color-ink-900: #0c0c0f;
+  /* Measured from Discord's Dark theme: sidebar and server rail, chat, raised
+     surfaces such as embeds, hover and selection, and the search box. */
+  --color-ink-950: #0e0e10;
+  --color-ink-900: #17171a;
   --color-ink-800: #121214;
   --color-ink-700: #1a1a1e;
-  --color-ink-600: #28282d;
-  --color-ink-500: #36363c;
+  --color-ink-600: #242429;
+  --color-ink-500: #2c2c30;
 
-  --color-mist-100: #f2f2f4;
-  --color-mist-300: #dcdce0;
-  --color-mist-400: #b0b0b8;
-  --color-mist-500: #8c8c96;
+  --color-mist-100: #fbfbfb;
+  --color-mist-300: #d6d6d7;
+  --color-mist-400: #96979e;
+  --color-mist-500: #81828a;
+
+  --color-white: #fbfbfb;
 
   --premium-from: #1a1a1e;
   --premium-mid: #1e1c1b;
