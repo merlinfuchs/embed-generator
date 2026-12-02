@@ -265,7 +265,11 @@ func checkIDs(sets map[string]actions.ActionSet, guild Guild) []string {
 					unknown = append(unknown, "saved message "+action.TargetID)
 				}
 			case actions.ActionTypePermissionCheck:
-				for _, id := range action.RoleIDs {
+				ids := slices.Clone(action.RoleIDs)
+				for _, c := range action.Conditions {
+					ids = append(ids, c.RoleIDs...)
+				}
+				for _, id := range ids {
 					if !roles[id] {
 						unknown = append(unknown, "role "+id)
 					}

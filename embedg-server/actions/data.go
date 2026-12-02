@@ -334,6 +334,8 @@ type Action struct {
 	// User is the member the role actions act on. Without it they act on whoever used the
 	// component, command or form.
 	User *UserRef `json:"user,omitempty"`
+	// Conditions are what a Check Permissions action checks besides Permissions and RoleIDs.
+	Conditions []Condition `json:"conditions,omitempty"`
 }
 
 type ActionSet struct {

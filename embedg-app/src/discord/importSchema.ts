@@ -13,6 +13,7 @@
 import { z } from "zod";
 import { getUniqueId } from "../util";
 import {
+  actionConditionSchema,
   actionUserRefSchema,
   COMPONENTS_V2_FLAG,
   entitySelectTypeSchema,
@@ -689,6 +690,10 @@ export const messageActionSchema = z
       role_ids: z.preprocess(
         (d) => d ?? undefined,
         z.array(z.string()).default([]),
+      ),
+      conditions: z.preprocess(
+        (d) => d ?? undefined,
+        z.array(actionConditionSchema).optional(),
       ),
       disable_default_response: z.preprocess(
         (d) => d ?? undefined,

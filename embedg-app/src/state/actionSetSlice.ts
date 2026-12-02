@@ -1,4 +1,5 @@
 import type {
+  ActionCondition,
   ActionUserRef,
   MessageAction,
   MessageActionSet,
@@ -38,6 +39,8 @@ export interface ActionSetActions {
   ) => void;
   setActionPermissions: (id: string, i: number, val: string) => void;
   setActionRoleIds: (id: string, i: number, val: string[]) => void;
+  /** Sets the conditions of a Check Permissions action. */
+  setActionConditions: (id: string, i: number, val: ActionCondition[]) => void;
   /** Sets the member a role action acts on, undefined for whoever used it. */
   setActionUser: (
     id: string,
@@ -272,6 +275,16 @@ export function createActionSetSlice<T extends ActionSetState>(
     setActionRoleIds: (id, i, val) =>
       withAction(id, i, (action) => {
         if (action.type === 10) action.role_ids = val;
+      }),
+
+    setActionConditions: (id, i, val) =>
+      withAction(id, i, (action) => {
+        if (action.type !== 10) return;
+        if (val.length) {
+          action.conditions = val;
+        } else {
+          delete action.conditions;
+        }
       }),
 
     setActionUser: (id, i, val) =>

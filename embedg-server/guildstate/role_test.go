@@ -1,4 +1,4 @@
-package parser
+package guildstate
 
 import (
 	"testing"
@@ -26,8 +26,8 @@ func TestRoleBelow(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			if got := roleBelow(test.a, test.b); got != test.want {
-				t.Fatalf("roleBelow = %v, want %v", got, test.want)
+			if got := RoleBelow(test.a, test.b); got != test.want {
+				t.Fatalf("RoleBelow = %v, want %v", got, test.want)
 			}
 		})
 	}

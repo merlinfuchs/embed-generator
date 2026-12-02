@@ -12,10 +12,12 @@ import { RoleSelect } from "./RoleSelect";
 import FormSelect from "./FormSelect";
 import SavedMessageSelect from "./SavedMessageSelect";
 import { Suspense, useMemo, useState } from "react";
-import type {
-  ActionUserRef,
-  MessageAction,
-  ResponseMessage,
+import {
+  ACTION_CONDITIONS_LIMIT,
+  type ActionCondition,
+  type ActionUserRef,
+  type MessageAction,
+  type ResponseMessage,
 } from "../discord/schema";
 import { actionName } from "../discord/actionNames";
 import CheckBox from "./CheckBox";
@@ -28,6 +30,8 @@ import PremiumSuggest from "./PremiumSuggest";
 import ValidationErrorIndicator from "./ValidationErrorIndicator";
 import { lazyView } from "../util/lazyView";
 import { isRoleAction } from "../state/actionSetSlice";
+import ActionConditions from "./ActionConditions";
+import ActionMemberSelect from "./ActionMemberSelect";
 
 const ResponseMessageModal = lazyView(() => import("./ResponseMessageModal"));
 
@@ -71,17 +75,13 @@ interface Props {
   setRoleIds(roleIds: string[]): void;
   setPermissions(permissions: string): void;
   setUser(user: ActionUserRef | undefined): void;
+  setConditions(conditions: ActionCondition[]): void;
 }
 
 /** Something a role action can take the member it acts on from. */
 export interface ActionUserSource {
   ref: ActionUserRef;
   label: string;
-}
-
-function userRefKey(ref: ActionUserRef | undefined) {
-  if (!ref || ref.source === "invoker") return "invoker";
-  return ref.name ? `${ref.source}:${ref.name}` : ref.source;
 }
 
 const actionDescriptions = {
@@ -94,7 +94,7 @@ const actionDescriptions = {
   7: "Send a saved message to the user via DM.",
   8: "Edit the message with a new text message.",
   9: "Edit the message with a saved message.",
-  10: "Check if the user has the required permissions and roles.",
+  10: "Check if the user has the required permissions and roles, and that every condition passes. Otherwise the actions after this one don't run.",
   11: "Send a text message to another channel.",
   12: "Send a saved message to another channel.",
   13: "Open a form for the user to fill in. This has to be the last action, and no action before it can reply. The form's own actions run when it's submitted.",
@@ -150,13 +150,11 @@ export default function Action({
   setRoleIds,
   setPermissions,
   setUser,
+  setConditions,
 }: Props) {
   const roleAction = isRoleAction(action.type);
   const userRef = "user" in action ? action.user : undefined;
   const targetsOthers = !!userRef && userRef.source !== "invoker";
-  const userRefAvailable =
-    !userRef ||
-    !!userSources?.some((s) => userRefKey(s.ref) === userRefKey(userRef));
 
   // Until the features load the server is the one to enforce this.
   const features = usePremiumGuildFeatures(guildId);
@@ -380,40 +378,11 @@ export default function Action({
               )}
               {/* A member whose option or field was removed still needs the picker to change it. */}
               {roleAction && (!!userSources?.length || targetsOthers) && (
-                <div className="flex-none">
-                  <div className="mb-1.5 flex">
-                    <div className="uppercase text-mist-300 text-sm font-medium">
-                      Member
-                    </div>
-                  </div>
-                  <select
-                    aria-label="Member"
-                    className="bg-ink-900 rounded-lg p-2 w-full font-light cursor-pointer text-white"
-                    value={userRefKey(userRef)}
-                    onChange={(v) => {
-                      const source = userSources?.find(
-                        (s) => userRefKey(s.ref) === v.target.value,
-                      );
-                      setUser(
-                        source && source.ref.source !== "invoker"
-                          ? source.ref
-                          : undefined,
-                      );
-                    }}
-                  >
-                    <option value="invoker">Whoever uses it</option>
-                    {userSources?.map((s) => (
-                      <option key={userRefKey(s.ref)} value={userRefKey(s.ref)}>
-                        {s.label}
-                      </option>
-                    ))}
-                    {userRef && !userRefAvailable && (
-                      <option value={userRefKey(userRef)}>
-                        {userRef.name ?? "Picked members"} (removed)
-                      </option>
-                    )}
-                  </select>
-                </div>
+                <ActionMemberSelect
+                  value={userRef}
+                  onChange={setUser}
+                  userSources={userSources ?? []}
+                />
               )}
             </div>
             <div className="contents">
@@ -587,6 +556,25 @@ export default function Action({
                   guildId={guildId}
                   roleIds={action.role_ids}
                   onChange={setRoleIds}
+                />
+              </div>
+              <div className="flex-none">
+                <div className="mb-1.5 flex items-baseline gap-2">
+                  <div className="uppercase text-mist-300 text-sm font-medium">
+                    Conditions
+                  </div>
+                  {!!action.conditions?.length && (
+                    <div className="text-sm italic font-light text-mist-400">
+                      {action.conditions.length} / {ACTION_CONDITIONS_LIMIT}
+                    </div>
+                  )}
+                </div>
+                <ActionConditions
+                  guildId={guildId}
+                  conditions={action.conditions ?? []}
+                  onChange={setConditions}
+                  userSources={userSources}
+                  advancedLocked={advancedLocked}
                 />
               </div>
               {action.disable_default_response && (

@@ -63,6 +63,7 @@ export default function EditorAction({
     setRoleIds,
     setPermissions,
     setUser,
+    setConditions,
   ] = useStore(
     useShallow((state) => [
       state.setActionType,
@@ -76,6 +77,7 @@ export default function EditorAction({
       state.setActionRoleIds,
       state.setActionPermissions,
       state.setActionUser,
+      state.setActionConditions,
     ]),
   );
 
@@ -113,6 +115,9 @@ export default function EditorAction({
         setPermissions(cmdId, actionIndex, permissions)
       }
       setUser={(user) => setUser(cmdId, actionIndex, user)}
+      setConditions={(conditions) =>
+        setConditions(cmdId, actionIndex, conditions)
+      }
     />
   );
 }

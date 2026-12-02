@@ -103,3 +103,42 @@ test("a check that requires nothing doesn't count as one", () => {
   expect(hasCheckBefore({ actions: [check("0", ["7"]), role] }, 1)).toBe(true);
   expect(hasCheckBefore({ actions: [role, check("8", [])] }, 1)).toBe(false);
 });
+
+test("a check keeps its conditions and drops them when cleared", () => {
+  const { setActionType, setActionConditions } =
+    useCommandActionsStore.getState();
+  setActionType(CMD, 0, 10);
+
+  setActionConditions(CMD, 0, [
+    { type: "not_self", user: { source: "option", name: "member" } },
+  ]);
+  expect(messageActionSchema.safeParse(firstAction()).success).toBe(true);
+  expect(firstAction()).toMatchObject({
+    conditions: [{ type: "not_self" }],
+  });
+
+  setActionConditions(CMD, 0, []);
+  expect("conditions" in firstAction()).toBe(false);
+});
+
+test("a condition without permissions doesn't validate", () => {
+  const { setActionType, setActionConditions } =
+    useCommandActionsStore.getState();
+  setActionType(CMD, 0, 10);
+  setActionConditions(CMD, 0, [{ type: "has_permissions", permissions: "0" }]);
+  expect(messageActionSchema.safeParse(firstAction()).success).toBe(false);
+});
+
+test("a text condition without a value loads, as the server leaves it out", () => {
+  const parsed = messageActionSchema.safeParse({
+    id: 1,
+    type: 10,
+    permissions: "0",
+    role_ids: [],
+    disable_default_response: false,
+    conditions: [
+      { type: "compare", text: "{{.Channel.ID}}", operator: "not_equals" },
+    ],
+  });
+  expect(parsed.success).toBe(true);
+});
