@@ -12,6 +12,7 @@ import (
 	"github.com/disgoorg/disgo/rest"
 	"github.com/merlinfuchs/embed-generator/embedg-server/access"
 	"github.com/merlinfuchs/embed-generator/embedg-server/actions/parser"
+	"github.com/merlinfuchs/embed-generator/embedg-server/audit"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/guildstate"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/webhook"
@@ -32,6 +33,11 @@ type CommandHandler struct {
 	sharedMessageStore store.SharedMessageStore
 	actionParser       *parser.ActionParser
 	webhookManager     *webhook.WebhookManager
+	auditLog           *audit.Logger
+	auditLogStore      store.AuditLogStore
+	guildWebhookStore  store.GuildWebhookStore
+	planStore          store.PlanStore
+	customBotStore     store.CustomBotStore
 	router             handler.Router
 }
 
@@ -44,6 +50,11 @@ func NewCommandHandler(
 	sharedMessageStore store.SharedMessageStore,
 	actionParser *parser.ActionParser,
 	webhookManager *webhook.WebhookManager,
+	auditLog *audit.Logger,
+	auditLogStore store.AuditLogStore,
+	guildWebhookStore store.GuildWebhookStore,
+	planStore store.PlanStore,
+	customBotStore store.CustomBotStore,
 ) *CommandHandler {
 	h := &CommandHandler{
 		config:             config,
@@ -54,6 +65,11 @@ func NewCommandHandler(
 		sharedMessageStore: sharedMessageStore,
 		actionParser:       actionParser,
 		webhookManager:     webhookManager,
+		auditLog:           auditLog,
+		auditLogStore:      auditLogStore,
+		guildWebhookStore:  guildWebhookStore,
+		planStore:          planStore,
+		customBotStore:     customBotStore,
 	}
 	h.router = h.interactionRouter()
 	return h
@@ -113,6 +129,7 @@ func (g *CommandHandler) interactionRouter() handler.Router {
 
 	mx.Command("/Restore Message", g.handleMessageRestoreContextCommand)
 	mx.Command("/Dump Message", g.handleMessageDumpContextCommand)
+	mx.Command("/Who Sent This", g.handleWhoSentThisContextCommand)
 
 	mx.Command("/Avatar Url", g.handleUserAvatarURLContextCommand)
 	mx.Command("/Format Mention", g.handleFormatMentionContextCommand)

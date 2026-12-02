@@ -18,4 +18,5 @@ export const defaultPlanFeatures: GetPremiumPlanFeaturesResponseDataWire = {
   max_forms: 3,
   max_template_ops: 1000,
   max_kv_keys: 10,
+  audit_log_days: 7,
 };

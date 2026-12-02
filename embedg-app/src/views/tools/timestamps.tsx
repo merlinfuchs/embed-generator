@@ -1,4 +1,4 @@
-import ToolsBackButton from "../../components/ToolsBackButton";
+import PageHeader from "../../components/PageHeader";
 import ToolsTimestamps from "../../components/ToolsTimestamps";
 
 const steps = [
@@ -30,20 +30,21 @@ const faq = [
 export default function TimestampsToolView() {
   return (
     <div className="overflow-y-auto w-full">
-      <div className="flex flex-col max-w-5xl mx-auto px-4 w-full my-5 mb-20 lg:mt-20 space-y-20">
-        <ToolsBackButton />
+      <div className="flex flex-col max-w-5xl mx-auto px-4 w-full my-5 mb-20 lg:mt-10 space-y-20">
         <div>
-          <div className="mb-10">
-            <h1 className="text-white font-medium mb-3 text-2xl">
-              Discord <span className="text-azure-400">Timestamp</span>{" "}
-              Generator
-            </h1>
-            <p className="text-mist-400 font-light text-sm">
-              Pick a date and time to get a Discord timestamp that shows up
-              differently for everyone, based on their own timezone. Copy the
-              format you want and paste it into your message.
-            </p>
-          </div>
+          <PageHeader
+            back={{ to: "/tools", label: "Utility Tools" }}
+            title={
+              <>
+                Discord <span className="text-azure-400">Timestamp</span>{" "}
+                Generator
+              </>
+            }
+          >
+            Pick a date and time to get a Discord timestamp that shows up
+            differently for everyone, based on their own timezone. Copy the
+            format you want and paste it into your message.
+          </PageHeader>
           <ToolsTimestamps />
         </div>
 

@@ -16,6 +16,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/session"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/wire"
+	"github.com/merlinfuchs/embed-generator/embedg-server/audit"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	scheduled_messages "github.com/merlinfuchs/embed-generator/embedg-server/manager/scheduled_message"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/webhook"
@@ -30,15 +31,17 @@ type ScheduledMessageHandler struct {
 	planStore             store.PlanStore
 	webhookManager        *webhook.WebhookManager
 	manager               *scheduled_messages.ScheduledMessageManager
+	auditLog              *audit.Logger
 }
 
-func New(scheduledMessageStore store.ScheduledMessageStore, am *access.AccessManager, planStore store.PlanStore, webhookManager *webhook.WebhookManager, manager *scheduled_messages.ScheduledMessageManager) *ScheduledMessageHandler {
+func New(scheduledMessageStore store.ScheduledMessageStore, am *access.AccessManager, planStore store.PlanStore, webhookManager *webhook.WebhookManager, manager *scheduled_messages.ScheduledMessageManager, auditLog *audit.Logger) *ScheduledMessageHandler {
 	return &ScheduledMessageHandler{
 		scheduledMessageStore: scheduledMessageStore,
 		am:                    am,
 		planStore:             planStore,
 		webhookManager:        webhookManager,
 		manager:               manager,
+		auditLog:              auditLog,
 	}
 }
 
@@ -98,11 +101,11 @@ func (h *ScheduledMessageHandler) HandleCreateScheduledMessage(c *fiber.Ctx, req
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityScheduledMessages); err != nil {
 		return err
 	}
 
-	channel, err := h.am.CheckChannelAccessForRequestInGuild(c, req.ChannelID, guildID)
+	channel, err := h.am.CheckChannelAccessForRequestInGuild(c, req.ChannelID, guildID, model.CapabilityScheduledMessages)
 	if err != nil {
 		return err
 	}
@@ -186,6 +189,7 @@ func (h *ScheduledMessageHandler) HandleCreateScheduledMessage(c *fiber.Ctx, req
 		slog.Error("Failed to create scheduled message", slog.Any("error", err))
 		return err
 	}
+	h.auditLog.Log(c.UserContext(), audit.ChangeEntry(guildID, session.UserID, model.AuditLogEntityScheduledMessage, model.AuditLogActionCreated, msg.ID, model.AuditLogData{Name: msg.Name}))
 
 	return c.JSON(wire.ScheduledMessageCreateResponseWire{
 		Success: true,
@@ -199,7 +203,7 @@ func (h *ScheduledMessageHandler) HandleListScheduledMessages(c *fiber.Ctx) erro
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityScheduledMessages); err != nil {
 		return err
 	}
 
@@ -227,7 +231,7 @@ func (h *ScheduledMessageHandler) HandleGetScheduledMessage(c *fiber.Ctx) error 
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityScheduledMessages); err != nil {
 		return err
 	}
 
@@ -247,17 +251,18 @@ func (h *ScheduledMessageHandler) HandleGetScheduledMessage(c *fiber.Ctx) error 
 }
 
 func (h *ScheduledMessageHandler) HandleUpdateScheduledMessage(c *fiber.Ctx, req wire.ScheduledMessageUpdateRequestWire) error {
+	session := c.Locals("session").(*session.Session)
 	messageID := c.Params("messageID")
 	guildID, err := handlers.QueryID(c, "guild_id")
 	if err != nil {
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityScheduledMessages); err != nil {
 		return err
 	}
 
-	channel, err := h.am.CheckChannelAccessForRequestInGuild(c, req.ChannelID, guildID)
+	channel, err := h.am.CheckChannelAccessForRequestInGuild(c, req.ChannelID, guildID, model.CapabilityScheduledMessages)
 	if err != nil {
 		return err
 	}
@@ -363,6 +368,7 @@ func (h *ScheduledMessageHandler) HandleUpdateScheduledMessage(c *fiber.Ctx, req
 		slog.Error("Failed to update scheduled message", slog.Any("error", err))
 		return err
 	}
+	h.auditLog.Log(c.UserContext(), audit.ChangeEntry(guildID, session.UserID, model.AuditLogEntityScheduledMessage, model.AuditLogActionUpdated, msg.ID, model.AuditLogData{Name: msg.Name}))
 
 	return c.JSON(wire.ScheduledMessageUpdateResponseWire{
 		Success: true,
@@ -381,11 +387,11 @@ func (h *ScheduledMessageHandler) HandleTestScheduledMessage(c *fiber.Ctx, req w
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityScheduledMessages); err != nil {
 		return err
 	}
 
-	if _, err := h.am.CheckChannelAccessForRequestInGuild(c, req.ChannelID, guildID); err != nil {
+	if _, err := h.am.CheckChannelAccessForRequestInGuild(c, req.ChannelID, guildID, model.CapabilityScheduledMessages); err != nil {
 		return err
 	}
 
@@ -417,7 +423,7 @@ func (h *ScheduledMessageHandler) HandlePreviewScheduledMessage(c *fiber.Ctx, re
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityScheduledMessages); err != nil {
 		return err
 	}
 
@@ -490,7 +496,7 @@ func (h *ScheduledMessageHandler) HandleListScheduledMessageRuns(c *fiber.Ctx) e
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityScheduledMessages); err != nil {
 		return err
 	}
 
@@ -536,17 +542,18 @@ func (h *ScheduledMessageHandler) HandleListScheduledMessageRuns(c *fiber.Ctx) e
 }
 
 func (h *ScheduledMessageHandler) HandleDeleteScheduledMessage(c *fiber.Ctx) error {
+	session := c.Locals("session").(*session.Session)
 	messageID := c.Params("messageID")
 	guildID, err := handlers.QueryID(c, "guild_id")
 	if err != nil {
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityScheduledMessages); err != nil {
 		return err
 	}
 
-	err = h.scheduledMessageStore.DeleteScheduledMessage(c.UserContext(), guildID, messageID)
+	deleted, err := h.scheduledMessageStore.DeleteScheduledMessage(c.UserContext(), guildID, messageID)
 	if err != nil {
 		if errors.Is(err, store.ErrNotFound) {
 			return handlers.NotFound("unknown_message", "The scheduled message does not exist.")
@@ -554,6 +561,7 @@ func (h *ScheduledMessageHandler) HandleDeleteScheduledMessage(c *fiber.Ctx) err
 		slog.Error("Failed to delete scheduled message", slog.Any("error", err))
 		return err
 	}
+	h.auditLog.Log(c.UserContext(), audit.ChangeEntry(guildID, session.UserID, model.AuditLogEntityScheduledMessage, model.AuditLogActionDeleted, deleted.ID, model.AuditLogData{Name: deleted.Name}))
 
 	return c.JSON(wire.ScheduledMessageDeleteResponseWire{
 		Success: true,

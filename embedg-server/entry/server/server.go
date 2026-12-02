@@ -13,19 +13,25 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/api"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/session"
 	"github.com/merlinfuchs/embed-generator/embedg-server/assistant"
+	"github.com/merlinfuchs/embed-generator/embedg-server/audit"
 	"github.com/merlinfuchs/embed-generator/embedg-server/command"
 	"github.com/merlinfuchs/embed-generator/embedg-server/config"
+	"github.com/merlinfuchs/embed-generator/embedg-server/db/filecache"
 	"github.com/merlinfuchs/embed-generator/embedg-server/db/postgres"
 	"github.com/merlinfuchs/embed-generator/embedg-server/db/s3"
 	"github.com/merlinfuchs/embed-generator/embedg-server/embedg"
 	"github.com/merlinfuchs/embed-generator/embedg-server/embedg/rest"
 	"github.com/merlinfuchs/embed-generator/embedg-server/guildstate"
+	"github.com/merlinfuchs/embed-generator/embedg-server/manager/billing"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/custom_bot"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/guild"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/phishing"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/premium"
 	scheduled_messages "github.com/merlinfuchs/embed-generator/embedg-server/manager/scheduled_message"
+	"github.com/merlinfuchs/embed-generator/embedg-server/manager/shared_message"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/webhook"
+	"github.com/merlinfuchs/embed-generator/embedg-server/paddle"
+	"github.com/merlinfuchs/embed-generator/embedg-server/store"
 	"github.com/openai/openai-go/v2"
 	"github.com/openai/openai-go/v2/option"
 )
@@ -76,7 +82,22 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 	}, pg)
 	go sessionManager.Run(ctx)
 
-	accessManager := access.New(guildState, pg, embedg.Rest(), embedg, sessionManager)
+	accessManager := access.New(guildState, pg, pg, embedg.Rest(), embedg, sessionManager)
+
+	var fileStore store.FileStore = blob
+	if cfg.CDN.CacheDir != "" {
+		// Images still load from the object storage without the cache, so a cache directory that
+		// can't be used doesn't stop the server.
+		cache, err := filecache.New(blob, cfg.CDN.CacheDir, int64(cfg.CDN.CacheMaxSizeMB)*1_000_000)
+		if err != nil {
+			slog.Error("Failed to set up the image cache, serving images without it", slog.String("dir", cfg.CDN.CacheDir), slog.Any("error", err))
+		} else {
+			fileStore = cache
+		}
+	}
+
+	auditLogger := audit.NewLogger(pg, shards, cfg.Premium.Plans)
+	go auditLogger.Run(ctx)
 	actionParser := parser.New(accessManager, pg, pg, guildState)
 	forwarder, err := forward.New(pg, cfg.Forms.ProxyURL)
 	if err != nil {
@@ -96,7 +117,11 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 	customBotManager := custom_bot.NewCustomBotManager(pg, embedg.Rest(), shards)
 	go customBotManager.Run(ctx)
 
-	webhookManager := webhook.NewWebhookManager(embedg.Rest(), guildState, customBotManager)
+	webhookTracker := webhook.NewWebhookTracker(embedg.Rest(), pg, shards)
+	embedg.Client().AddEventListeners(webhookTracker)
+	go webhookTracker.Run(ctx)
+
+	webhookManager := webhook.NewWebhookManager(embedg.Rest(), guildState, customBotManager, webhookTracker)
 
 	handler := NewEventHandler(EventHandlerConfig{
 		DiscordLink: cfg.Links.Discord,
@@ -110,7 +135,7 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 	commandHandler := command.NewCommandHandler(command.CommandHandlerConfig{
 		DiscordLink:  cfg.Links.Discord,
 		AppPublicURL: cfg.App.PublicURL,
-	}, guildState, accessManager, embedg.Rest(), embedg, pg, actionParser, webhookManager)
+	}, guildState, accessManager, embedg.Rest(), embedg, pg, actionParser, webhookManager, auditLogger, pg, pg, premiumManager, pg)
 	embedg.Client().AddEventListeners(commandHandler)
 
 	if shards.IsLeader() {
@@ -135,9 +160,24 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		embedg.Rest(),
 		premiumManager,
 		shards,
+		auditLogger,
 	)
 	embedg.Client().AddEventListeners(scheduledMessageManager)
-	go scheduledMessageManager.Run(ctx)
+	// Sends still running at shutdown get to finish and be recorded before the process exits,
+	// or they'd go out again after the restart.
+	schedulerCtx, stopScheduler := context.WithCancel(ctx)
+	schedulerDone := make(chan struct{})
+	go func() {
+		scheduledMessageManager.Run(schedulerCtx)
+		close(schedulerDone)
+	}()
+	defer func() {
+		stopScheduler()
+		<-schedulerDone
+	}()
+
+	sharedMessageCleaner := shared_message.NewCleaner(pg, shards)
+	go sharedMessageCleaner.Run(ctx)
 
 	phishingChecker := phishing.New(phishing.Config{
 		DomainListURL:    cfg.Phishing.DomainListURL,
@@ -183,6 +223,13 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		})
 	}
 
+	var billingManager *billing.BillingManager
+	if cfg.Paddle.Enabled() {
+		client := paddle.NewClient(cfg.Paddle.Environment, cfg.Paddle.APIKey)
+		billingManager = billing.NewBillingManager(client, pg, premiumManager, shards)
+		go billingManager.Run(ctx)
+	}
+
 	api.Serve(ctx, &api.Env{
 		UserStore:               pg,
 		SharedMessageStore:      pg,
@@ -202,6 +249,7 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		KVEntryStore:            pg,
 		EntitlementStore:        pg,
 		PremiumManager:          premiumManager,
+		BillingManager:          billingManager,
 		PhishingChecker:         phishingChecker,
 		WebhookManager:          webhookManager,
 		AccessManager:           accessManager,
@@ -211,9 +259,12 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		ShardManager:            embedg.ShardManager(),
 		Assistant:               aiAssistant,
 		AssistantPromptStore:    pg,
-		FileStore:               blob,
+		FileStore:               fileStore,
 		AppContext:              embedg,
 		EventDispatcher:         embedg,
+		AuditLogger:             auditLogger,
+		AuditLogStore:           pg,
+		GuildWebhookStore:       pg,
 	}, api.APIConfig{
 		Host:             cfg.API.Host,
 		Port:             cfg.API.Port,
@@ -225,6 +276,10 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		DiscordPublicKey: cfg.Discord.PublicKey,
 		SupportGuildID:   cfg.Discord.SupportGuildID,
 		InsecureCookies:  cfg.API.InsecureCookies,
+
+		PaddleWebhookSecret: cfg.Paddle.WebhookSecret,
+		PaddleEnvironment:   cfg.Paddle.Environment,
+		PaddleClientToken:   cfg.Paddle.ClientToken,
 	})
 
 	select {

@@ -20,6 +20,7 @@ const LazyDataRestoreView = lazyView(
   () => import("./views/editor/dataRestore"),
 );
 const LazySettingsView = lazyView(() => import("./views/settings"));
+const LazyAppSettingsView = lazyView(() => import("./views/appSettings"));
 const LazyCommandsView = lazyView(() => import("./views/commands"));
 const LazyFormsView = lazyView(() => import("./views/forms"));
 const LazyScheduledMessagesView = lazyView(() => import("./views/scheduled"));
@@ -172,10 +173,18 @@ function App() {
             }
           />
           <Route
-            path="/settings"
+            path="/settings/:tab?"
             element={
               <SuspendedView>
                 <LazySettingsView />
+              </SuspendedView>
+            }
+          />
+          <Route
+            path="/app-settings"
+            element={
+              <SuspendedView>
+                <LazyAppSettingsView />
               </SuspendedView>
             }
           />

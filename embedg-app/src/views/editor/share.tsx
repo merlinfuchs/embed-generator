@@ -24,7 +24,7 @@ export default function ShareView() {
           } else {
             createToast({
               title: "Failed to create share",
-              message: `${resp.error}`,
+              message: resp.error.message,
               type: "error",
             });
           }

@@ -13,6 +13,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/session"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/wire"
+	"github.com/merlinfuchs/embed-generator/embedg-server/audit"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 	"github.com/merlinfuchs/embed-generator/embedg-server/store"
@@ -24,7 +25,7 @@ func (h *CustomBotsHandler) HandleListCustomCommands(c *fiber.Ctx) error {
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityCustomBot); err != nil {
 		return err
 	}
 
@@ -66,7 +67,7 @@ func (h *CustomBotsHandler) HandleGetCustomCommand(c *fiber.Ctx) error {
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityCustomBot); err != nil {
 		return err
 	}
 
@@ -109,7 +110,7 @@ func (h *CustomBotsHandler) HandleCreateCustomCommand(c *fiber.Ctx, req wire.Cus
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityCustomBot); err != nil {
 		return err
 	}
 
@@ -165,6 +166,7 @@ func (h *CustomBotsHandler) HandleCreateCustomCommand(c *fiber.Ctx, req wire.Cus
 	if err != nil {
 		return err
 	}
+	h.auditLog.Log(c.UserContext(), audit.ChangeEntry(guildID, session.UserID, model.AuditLogEntityCustomCommand, model.AuditLogActionCreated, command.ID, model.AuditLogData{Name: command.Name}))
 
 	return c.JSON(wire.CustomCommandCreateResponseWire{
 		Success: true,
@@ -191,7 +193,7 @@ func (h *CustomBotsHandler) HandleUpdateCustomCommand(c *fiber.Ctx, req wire.Cus
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityCustomBot); err != nil {
 		return err
 	}
 
@@ -238,6 +240,7 @@ func (h *CustomBotsHandler) HandleUpdateCustomCommand(c *fiber.Ctx, req wire.Cus
 	if err != nil {
 		return err
 	}
+	h.auditLog.Log(c.UserContext(), audit.ChangeEntry(guildID, session.UserID, model.AuditLogEntityCustomCommand, model.AuditLogActionUpdated, command.ID, model.AuditLogData{Name: command.Name}))
 
 	return c.JSON(wire.CustomCommandCreateResponseWire{
 		Success: true,
@@ -260,17 +263,18 @@ func (h *CustomBotsHandler) HandleDeleteCustomCommand(c *fiber.Ctx) error {
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityCustomBot); err != nil {
 		return err
 	}
 
-	_, err = h.customCommandStore.DeleteCustomCommand(c.UserContext(), guildID, c.Params("commandID"))
+	command, err := h.customCommandStore.DeleteCustomCommand(c.UserContext(), guildID, c.Params("commandID"))
 	if err != nil {
 		if errors.Is(err, store.ErrNotFound) {
 			return handlers.NotFound("command_not_found", "No command found with this ID")
 		}
 		return err
 	}
+	h.auditLog.Log(c.UserContext(), audit.ChangeEntry(guildID, sessionUserID(c), model.AuditLogEntityCustomCommand, model.AuditLogActionDeleted, command.ID, model.AuditLogData{Name: command.Name}))
 
 	return c.JSON(wire.CustomCommandDeleteResponseWire{
 		Success: true,
@@ -283,7 +287,7 @@ func (h *CustomBotsHandler) HandleDeployCustomCommands(c *fiber.Ctx) error {
 		return err
 	}
 
-	if err := h.am.CheckGuildAccessForRequest(c, guildID); err != nil {
+	if err := h.am.CheckGuildAccessForRequest(c, guildID, model.CapabilityCustomBot); err != nil {
 		return err
 	}
 
@@ -332,6 +336,7 @@ func (h *CustomBotsHandler) HandleDeployCustomCommands(c *fiber.Ctx) error {
 	if err != nil {
 		return fmt.Errorf("Failed to set deployed_at: %w", err)
 	}
+	h.auditLog.Log(c.UserContext(), audit.ChangeEntry(guildID, sessionUserID(c), model.AuditLogEntityCustomCommand, model.AuditLogActionDeployed, "", model.AuditLogData{Count: len(commands)}))
 
 	return c.JSON(wire.CustomCommandsDeployResponseWire{
 		Success: true,

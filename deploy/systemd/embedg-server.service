@@ -12,6 +12,8 @@ ExecStart=/opt/embedg/embedg-server server
 WorkingDirectory=/opt/embedg
 User=embedg
 Group=embedg
+# /var/cache/embedg, the only place the server writes to. cdn.cache_dir keeps images there.
+CacheDirectory=embedg
 
 Restart=always
 RestartSec=30s

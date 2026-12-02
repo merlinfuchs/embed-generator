@@ -6,21 +6,17 @@ import {
   SwatchIcon,
 } from "@heroicons/react/24/outline";
 import { Link } from "react-router-dom";
+import PageHeader from "../../components/PageHeader";
 
 export default function ToolsView() {
   return (
     <div className="overflow-y-auto w-full">
-      <div className="flex flex-col max-w-5xl mx-auto px-4 w-full my-5 mb-20 lg:mt-20">
-        <div className="mb-10">
-          <h1 className="text-white font-medium mb-3 flex items-center space-x-2 text-2xl">
-            Utility Tools
-          </h1>
-          <div className="text-mist-400 font-light text-sm">
-            These tools are designed to help you with various tasks related to
-            Discord. They are not directly related to embeds, but some can be
-            used to help you create embeds.
-          </div>
-        </div>
+      <div className="flex flex-col max-w-5xl mx-auto px-4 w-full my-5 mb-20 lg:mt-10">
+        <PageHeader title="Utility Tools">
+          These tools are designed to help you with various tasks related to
+          Discord. They are not directly related to embeds, but some can be used
+          to help you create embeds.
+        </PageHeader>
         <div className="space-y-5">
           <Link
             className="p-5 bg-ink-700 rounded-xl flex cursor-pointer space-x-5 transform hover:scale-101"
