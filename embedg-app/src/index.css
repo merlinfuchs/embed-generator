@@ -2,13 +2,14 @@
 
 @theme {
   /* Brand palette shared with embedg-site: navy/azure accent, neutrals
-     close to Discord's own dark theme. */
-  --color-ink-950: #111214;
-  --color-ink-900: #1e1f22;
-  --color-ink-800: #2b2d31;
-  --color-ink-700: #313338;
-  --color-ink-600: #404249;
-  --color-ink-500: #4e5058;
+     that are Discord's Ash theme, measured from the app: sidebar and rail,
+     chat, raised surfaces such as embeds, and hover. */
+  --color-ink-950: #26272b;
+  --color-ink-900: #393a41;
+  --color-ink-800: #2c2d32;
+  --color-ink-700: #323339;
+  --color-ink-600: #393a41;
+  --color-ink-500: #414248;
 
   --color-azure-300: #a3b6ff;
   --color-azure-400: #6f8cff;
@@ -20,10 +21,10 @@
   --color-amber-400: #f5b544;
   --color-amber-500: #e09b1f;
 
-  --color-mist-100: #f2f3f5;
-  --color-mist-300: #dbdee1;
-  --color-mist-400: #b5bac1;
-  --color-mist-500: #949ba4;
+  --color-mist-100: #fbfbfb;
+  --color-mist-300: #dcdce0;
+  --color-mist-400: #b4b5bb;
+  --color-mist-500: #999aa1;
 
   /* Discord semantics, for things that should look like Discord. */
   --color-blurple: #5865f2;
@@ -52,6 +53,157 @@
   --width-256: 64rem;
 
   --scale-101: 1.01;
+}
+
+/* Themes. The app is written against the Ash palette above, so instead of
+   doubling every class the other themes swap the palette: ink is the
+   surfaces, mist the secondary text, and white (text-white, the white/5
+   overlays and white/10 hairlines) the primary text. Surfaces follow Discord's
+   chat (ink-700) and sidebar (ink-800) colors. Set by util/theme.ts. */
+html[data-theme="light"] {
+  /* Measured from Discord's Light theme. */
+  --color-ink-950: #dddde0;
+  --color-ink-900: #ffffff;
+  --color-ink-800: #f3f3f4;
+  --color-ink-700: #fbfbfb;
+  --color-ink-600: #e7e7e9;
+  --color-ink-500: #dddde0;
+
+  --color-mist-100: #28282d;
+  --color-mist-300: #3c3d44;
+  --color-mist-400: #666770;
+  --color-mist-500: #84858d;
+
+  --color-white: #28282d;
+
+  --rail: #f3f3f4;
+
+  --premium-from: #ffffff;
+  --premium-mid: #fdf8ee;
+  --premium-to: #fbeccc;
+}
+
+html[data-theme="dark"] {
+  /* Measured from Discord's Dark theme: sidebar and server rail, chat, raised
+     surfaces such as embeds, hover and selection, and the message box. */
+  --color-ink-950: #0e0e10;
+  --color-ink-900: #222327;
+  --color-ink-800: #121214;
+  --color-ink-700: #1a1a1e;
+  --color-ink-600: #242429;
+  --color-ink-500: #2c2c30;
+
+  --color-mist-100: #fbfbfb;
+  --color-mist-300: #d6d6d7;
+  --color-mist-400: #96979e;
+  --color-mist-500: #81828a;
+
+  --color-white: #fbfbfb;
+
+  --rail: #121214;
+
+  --premium-from: #1a1a1e;
+  --premium-mid: #1e1c1b;
+  --premium-to: #2d2619;
+}
+
+html[data-theme="onyx"] {
+  /* Measured from Discord's Onyx theme. The sidebar, rail and chat are all
+     black there, so cards use its raised black to stand out. */
+  --color-ink-950: #000000;
+  --color-ink-900: #101013;
+  --color-ink-800: #000000;
+  --color-ink-700: #0a0a0c;
+  --color-ink-600: #242426;
+  --color-ink-500: #2e2e31;
+
+  --color-mist-100: #fbfbfb;
+  --color-mist-300: #d6d6d8;
+  --color-mist-400: #96979e;
+  --color-mist-500: #7a7b83;
+
+  --color-white: #fbfbfb;
+
+  --rail: #000000;
+
+  --premium-from: #0a0a0c;
+  --premium-mid: #110f0c;
+  --premium-to: #231b0e;
+}
+
+/* Tailwind inlines theme shadows into the utility, so this can't go through
+   a variable like the colors. */
+html[data-theme="light"] .shadow-card {
+  --tw-shadow: 0 20px 40px -24px rgba(0, 0, 0, 0.18);
+}
+
+/* Accent text that's tuned to read on dark surfaces, darkened to read on
+   light ones. */
+html[data-theme="light"] .text-azure-300,
+html[data-theme="light"] .text-azure-400 {
+  color: var(--color-azure-600);
+}
+html[data-theme="light"] .text-amber-300 {
+  color: #b26b00;
+}
+html[data-theme="light"] .text-green {
+  color: #1f8b4c;
+}
+html[data-theme="light"] .text-red {
+  color: #d22d39;
+}
+html[data-theme="light"] .text-yellow {
+  color: #a17d00;
+}
+html[data-theme="light"] .text-fuchsia {
+  color: #c2287b;
+}
+
+/* Solid accent fills keep the Ash palette inside them, so their white text
+   and ink-900 text on amber stay as they are. */
+html[data-theme="light"]
+:is(
+  .bg-azure-400,
+  .bg-azure-500,
+  .bg-amber-400,
+  .bg-red,
+  .bg-red\/90,
+  .bg-green,
+  .hover\:bg-azure-400:hover,
+  .hover\:bg-azure-500:hover,
+  .hover\:bg-amber-300:hover,
+  .hover\:bg-red:hover,
+  .hover\:bg-green:hover
+) {
+  --color-ink-950: #26272b;
+  --color-ink-900: #393a41;
+  --color-ink-800: #2c2d32;
+  --color-ink-700: #323339;
+  --color-ink-600: #393a41;
+  --color-ink-500: #414248;
+  --color-mist-100: #fbfbfb;
+  --color-mist-300: #dcdce0;
+  --color-mist-400: #b4b5bb;
+  --color-mist-500: #999aa1;
+  --color-white: #fff;
+}
+
+/* Warm card behind the premium upsells and plans. Ash is the default. */
+:root {
+  /* The server rail on the left. */
+  --rail: #2c2d32;
+  --premium-from: #323339;
+  --premium-mid: #36342f;
+  --premium-to: #403625;
+}
+
+@utility bg-premium {
+  background-image: linear-gradient(
+    135deg,
+    var(--premium-from) 0%,
+    var(--premium-mid) 65%,
+    var(--premium-to) 100%
+  );
 }
 
 @layer base {

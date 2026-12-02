@@ -1521,3 +1521,349 @@ I don't think this is used anywhere, but I'm keeping it here just in case.
   font-size: 12px;
   margin-top: 12px;
 }
+
+/*
+ * Discord's themes. The surfaces and muted text read these variables, which
+ * hold the Ash values unless a theme sets them.
+ * Light also recolors the text, since Ash's is white.
+ */
+:root {
+  /* Ash, measured from Discord. The code, spoiler, button and modal colors
+     aren't in view there and follow its steps. */
+  --dm-chat: #323339;
+  --dm-text: #fbfbfb;
+  --dm-text-strong: #fff;
+  --dm-link: #76aff6;
+  --dm-muted: #9899a0;
+  --dm-muted-2: #999aa1;
+  --dm-replied: #b4b5bb;
+  --dm-icon: #b4b5bb;
+  --dm-embed-bg: #393a41;
+  --dm-embed-border: #44454c;
+  --dm-embed-bar: #44454c;
+  --dm-code-bg: #2c2d32;
+  --dm-code-border: #44454c;
+  --dm-spoiler: #414248;
+  --dm-spoiler-hover: rgba(65, 66, 72, 0.8);
+  --dm-quote: #4e4f56;
+  --dm-button-secondary: #44454c;
+  --dm-button-secondary-hover: #4e4f56;
+  --dm-file-bg: #323339;
+  --dm-file-border: #44454c;
+  --dm-divider: #44454c;
+  --dm-poll-bg: #393a41;
+  --dm-poll-text: #fbfbfb;
+  --dm-poll-answer: #323339;
+  --dm-select-bg: #2c2d32;
+  --dm-timestamp-bg: #44454c;
+  --dm-modal-bg: #393a41;
+  --dm-modal-footer: #323339;
+  --dm-input-bg: #2c2d32;
+  --dm-ansi-default: #b9bbbe;
+  --dm-ansi-31: #ec6361;
+  --dm-ansi-32: #45a366;
+  --dm-ansi-33: #ce8100;
+  --dm-ansi-34: #4591ec;
+  --dm-ansi-35: #f549c9;
+  --dm-ansi-36: #049faa;
+}
+
+html[data-theme="light"] {
+  /* Measured from Discord's Light theme. The code, spoiler, button and modal
+     colors aren't in view there and follow its steps. */
+  --dm-chat: #fbfbfb;
+  --dm-text: #2e2e34;
+  --dm-text-strong: #28282d;
+  --dm-link: #006dd4;
+  --dm-muted: #70717a;
+  --dm-muted-2: #6c6d76;
+  --dm-replied: #666770;
+  --dm-icon: #666770;
+  --dm-embed-bg: #ffffff;
+  --dm-embed-border: #e2e2e4;
+  --dm-embed-bar: #e2e2e4;
+  --dm-code-bg: #f3f3f4;
+  --dm-code-border: #e2e2e4;
+  --dm-spoiler: #dddde0;
+  --dm-spoiler-hover: #cfcfd3;
+  --dm-quote: #c9c9ce;
+  --dm-button-secondary: #6d6f78;
+  --dm-button-secondary-hover: #4e5058;
+  --dm-file-bg: #f3f3f4;
+  --dm-file-border: #e2e2e4;
+  --dm-divider: #e2e2e4;
+  --dm-poll-bg: #ffffff;
+  --dm-poll-text: #2e2e34;
+  --dm-poll-answer: #f3f3f4;
+  --dm-select-bg: #f3f3f4;
+  --dm-timestamp-bg: #e7e7e9;
+  --dm-modal-bg: #ffffff;
+  --dm-modal-footer: #f3f3f4;
+  --dm-input-bg: #f3f3f4;
+  --dm-ansi-default: #36373e;
+  --dm-ansi-31: #e75858;
+  --dm-ansi-32: #399b5d;
+  --dm-ansi-33: #c07600;
+  --dm-ansi-34: #3789ea;
+  --dm-ansi-35: #e444bb;
+  --dm-ansi-36: #0098a3;
+}
+
+html[data-theme="dark"] {
+  /* Measured from Discord's Dark theme. The code, spoiler, button and modal
+     colors aren't in view there and follow its steps. */
+  --dm-chat: #1a1a1e;
+  --dm-text: #fbfbfb;
+  --dm-link: #4d96ee;
+  --dm-muted: #81828a;
+  --dm-muted-2: #81828a;
+  --dm-replied: #96979e;
+  --dm-icon: #96979e;
+  --dm-embed-bg: #242429;
+  --dm-embed-border: #323237;
+  --dm-embed-bar: #323237;
+  --dm-code-bg: #17171a;
+  --dm-code-border: #323237;
+  --dm-spoiler: #2c2c30;
+  --dm-spoiler-hover: rgba(44, 44, 48, 0.8);
+  --dm-quote: #3c3c40;
+  --dm-button-secondary: #323237;
+  --dm-button-secondary-hover: #3c3c40;
+  --dm-file-bg: #1a1a1e;
+  --dm-file-border: #323237;
+  --dm-divider: #323237;
+  --dm-poll-bg: #242429;
+  --dm-poll-text: #fbfbfb;
+  --dm-poll-answer: #1a1a1e;
+  --dm-select-bg: #17171a;
+  --dm-timestamp-bg: #323237;
+  --dm-modal-bg: #242429;
+  --dm-modal-footer: #1a1a1e;
+  --dm-input-bg: #17171a;
+  --dm-ansi-default: #e4e4e6;
+  --dm-ansi-31: #de464a;
+  --dm-ansi-32: #1b8d4d;
+  --dm-ansi-33: #b36c00;
+  --dm-ansi-34: #1a7ce6;
+  --dm-ansi-35: #d53fae;
+  --dm-ansi-36: #008995;
+}
+
+html[data-theme="onyx"] {
+  /* Measured from Discord's Onyx theme. The code, spoiler, button and modal
+     colors aren't in view there and follow its steps. */
+  --dm-chat: #000000;
+  --dm-text: #fbfbfb;
+  --dm-link: #2781e7;
+  --dm-muted: #73747d;
+  --dm-muted-2: #7a7b83;
+  --dm-replied: #96979e;
+  --dm-icon: #96979e;
+  --dm-embed-bg: #0a0a0c;
+  --dm-embed-border: #26262a;
+  --dm-embed-bar: #26262a;
+  --dm-code-bg: #101013;
+  --dm-code-border: #26262a;
+  --dm-spoiler: #242426;
+  --dm-spoiler-hover: rgba(36, 36, 38, 0.8);
+  --dm-quote: #2e2e31;
+  --dm-button-secondary: #242426;
+  --dm-button-secondary-hover: #2e2e31;
+  --dm-file-bg: #000000;
+  --dm-file-border: #26262a;
+  --dm-divider: #26262a;
+  --dm-poll-bg: #0a0a0c;
+  --dm-poll-text: #fbfbfb;
+  --dm-poll-answer: #000000;
+  --dm-select-bg: #101013;
+  --dm-timestamp-bg: #242426;
+  --dm-modal-bg: #0a0a0c;
+  --dm-modal-footer: #000000;
+  --dm-input-bg: #101013;
+  --dm-ansi-default: #d1d1d5;
+  --dm-ansi-31: #d22d39;
+  --dm-ansi-32: #008043;
+  --dm-ansi-33: #a56100;
+  --dm-ansi-34: #006dd4;
+  --dm-ansi-35: #bc3699;
+  --dm-ansi-36: #007c87;
+}
+
+.discord-attachment,
+.discord-embed,
+.discord-embed-footer,
+.discord-embed-footer .discord-footer-separator,
+.discord-message,
+.discord-component-container,
+.discord-component-file {
+  color: var(--dm-text);
+}
+.discord-poll {
+  color: var(--dm-poll-text);
+}
+.discord-timestamp {
+  background-color: var(--dm-timestamp-bg);
+}
+.discord-button.discord-button-secondary {
+  background-color: var(--dm-button-secondary);
+}
+.discord-button.discord-button-secondary.discord-button-hoverable:hover {
+  background-color: var(--dm-button-secondary-hover);
+}
+.discord-select-menu {
+  background-color: var(--dm-select-bg);
+}
+.discord-select-menu-placeholder {
+  color: var(--dm-muted-2);
+}
+.discord-replied-message {
+  color: var(--dm-replied);
+}
+.discord-replied-message:before {
+  border-color: var(--dm-quote);
+}
+.discord-embed .discord-left-border {
+  background-color: var(--dm-embed-bar);
+}
+.discord-embed .discord-embed-wrapper,
+.discord-component-container {
+  background-color: var(--dm-embed-bg);
+  border-color: var(--dm-embed-border);
+}
+.discord-embed code,
+.discord-message .discord-message-body code {
+  background: var(--dm-code-bg);
+}
+.discord-message pre {
+  background: var(--dm-code-bg);
+  border-color: var(--dm-code-border);
+}
+.discord-embed .discord-embed-description blockquote::before,
+.discord-message
+  .discord-message-body
+  .discord-quote-container
+  > .discord-quote-divider {
+  background-color: var(--dm-quote);
+}
+.discord-embed .discord-embed-description .spoiler,
+.discord-message .discord-spoiler {
+  background-color: var(--dm-spoiler);
+}
+.discord-embed .discord-embed-description .spoiler:hover,
+.discord-message .discord-spoiler:hover {
+  background-color: var(--dm-spoiler-hover);
+}
+.discord-message .discord-message-timestamp,
+.discord-message-ephemeral {
+  color: var(--dm-muted);
+}
+.discord-component-file {
+  background-color: var(--dm-file-bg);
+  border-color: var(--dm-file-border);
+}
+.discord-component-divider {
+  background-color: var(--dm-divider);
+}
+.discord-poll {
+  background-color: var(--dm-poll-bg);
+  border-color: var(--dm-divider);
+}
+.discord-poll-answer {
+  background-color: var(--dm-poll-answer);
+  border-color: var(--dm-divider);
+}
+.discord-message code.ansi {
+  color: var(--dm-ansi-default);
+}
+.ansi-31 {
+  color: var(--dm-ansi-31);
+}
+.ansi-32 {
+  color: var(--dm-ansi-32);
+}
+.ansi-33 {
+  color: var(--dm-ansi-33);
+}
+.ansi-34 {
+  color: var(--dm-ansi-34);
+}
+.ansi-35 {
+  color: var(--dm-ansi-35);
+}
+.ansi-36 {
+  color: var(--dm-ansi-36);
+}
+.ansi-41 {
+  background-color: var(--dm-ansi-31);
+}
+.ansi-42 {
+  background-color: var(--dm-ansi-32);
+}
+.ansi-43 {
+  background-color: var(--dm-ansi-33);
+}
+.ansi-44 {
+  background-color: var(--dm-ansi-34);
+}
+.ansi-45 {
+  background-color: var(--dm-ansi-35);
+}
+.ansi-46 {
+  background-color: var(--dm-ansi-36);
+}
+
+.discord-message a,
+.discord-embed .discord-embed-title a,
+.discord-message-ephemeral .discord-message-ephemeral-link {
+  color: var(--dm-link);
+}
+.discord-message a.discord-button {
+  color: #fff;
+}
+/* Light is the only theme with dark text, so the rest of its colors are here. */
+html[data-theme="light"] .discord-messages {
+  color: var(--dm-text-strong);
+}
+html[data-theme="light"]
+  .discord-message
+  .discord-author-info
+  .discord-author-username,
+html[data-theme="light"]
+  .discord-replied-message
+  .discord-replied-message-username,
+html[data-theme="light"] .discord-embed .discord-embed-author,
+html[data-theme="light"] .discord-embed .discord-embed-author a,
+html[data-theme="light"] .discord-embed .discord-embed-title,
+html[data-theme="light"]
+  .discord-embed
+  .discord-embed-field
+  .discord-field-title,
+html[data-theme="light"] .discord-message h1,
+html[data-theme="light"] .discord-message h2,
+html[data-theme="light"] .discord-message h3,
+html[data-theme="light"] .discord-component-spoiler-label {
+  color: var(--dm-text-strong);
+}
+html[data-theme="light"] .discord-message small {
+  color: var(--dm-muted);
+}
+html[data-theme="light"] .discord-message .discord-mention,
+html[data-theme="light"] .discord-message .message-variable {
+  color: #505cdc;
+  background-color: rgba(88, 101, 242, 0.15);
+}
+html[data-theme="light"] .discord-message .discord-mention:hover {
+  color: #fff;
+  background-color: #5865f2;
+}
+html[data-theme="light"] .discord-message .discord-message-body u {
+  text-decoration-color: var(--dm-text);
+}
+html[data-theme="light"] .discord-time,
+html[data-theme="light"] .discord-timestamp {
+  background-color: rgba(6, 6, 7, 0.06);
+}
+html[data-theme="light"] .hljs {
+  --header-secondary: #4f5660;
+  --interactive-muted: #c7ccd1;
+}

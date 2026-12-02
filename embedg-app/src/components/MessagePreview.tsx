@@ -78,7 +78,7 @@ export default function MessagePreview({ msg, unfurledComponent }: Props) {
               {silent && (
                 <BellSlashIcon
                   aria-label="Silent message"
-                  className="inline-block h-3.5 w-3.5 ml-1.5 align-text-bottom text-[#949ba4]"
+                  className="inline-block h-3.5 w-3.5 ml-1.5 align-text-bottom text-(color:--dm-muted-2)"
                 />
               )}
               {componentsV2 ? (

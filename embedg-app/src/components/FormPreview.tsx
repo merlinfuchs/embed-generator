@@ -16,7 +16,7 @@ function selectText(field: FormFieldWire): { text: string; muted: boolean } {
 
 function Label({ field }: { field: FormFieldWire }) {
   return (
-    <div className="mb-2 text-sm font-semibold text-[#dbdee1] break-words">
+    <div className="mb-2 text-sm font-semibold text-(color:--dm-text) break-words">
       {field.label || <span className="italic opacity-60">Untitled field</span>}
       {field.required && field.type !== "checkbox" && (
         <span className="ml-1 text-[#f23f42]">*</span>
@@ -46,7 +46,7 @@ function FieldInput({ field }: { field: FormFieldWire }) {
     return (
       <div className="flex items-start gap-3">
         <Box checked={!!field.default} />
-        <div className="text-[#dbdee1] break-words">
+        <div className="text-(color:--dm-text) break-words">
           {field.label || (
             <span className="italic opacity-60">Untitled field</span>
           )}
@@ -63,9 +63,11 @@ function FieldInput({ field }: { field: FormFieldWire }) {
           <div key={i} className="flex items-start gap-3">
             <Box checked={!!o.default} round={field.type === "radio"} />
             <div className="min-w-0">
-              <div className="text-[#dbdee1] break-words">{o.label}</div>
+              <div className="text-(color:--dm-text) break-words">
+                {o.label}
+              </div>
               {o.description && (
-                <div className="text-xs text-[#949ba4] break-words">
+                <div className="text-xs text-(color:--dm-muted-2) break-words">
                   {o.description}
                 </div>
               )}
@@ -79,13 +81,13 @@ function FieldInput({ field }: { field: FormFieldWire }) {
   if (fieldType(field).pickerPlaceholder) {
     const { text, muted } = selectText(field);
     return (
-      <div className="flex items-center justify-between rounded bg-[#1e1f22] border border-black/30 px-3 py-2.5">
+      <div className="flex items-center justify-between rounded bg-(--dm-input-bg) border border-black/30 px-3 py-2.5">
         <div
-          className={`truncate ${muted ? "text-[#949ba4]" : "text-[#dbdee1]"}`}
+          className={`truncate ${muted ? "text-(color:--dm-muted-2)" : "text-(color:--dm-text)"}`}
         >
           {text}
         </div>
-        <ChevronDownIcon className="h-5 w-5 flex-none text-[#b5bac1]" />
+        <ChevronDownIcon className="h-5 w-5 flex-none text-(color:--dm-icon)" />
       </div>
     );
   }
@@ -93,9 +95,9 @@ function FieldInput({ field }: { field: FormFieldWire }) {
   const shown = field.value || field.placeholder || "";
   return (
     <div
-      className={`rounded bg-[#1e1f22] border border-black/30 px-3 py-2.5 break-words whitespace-pre-wrap ${
+      className={`rounded bg-(--dm-input-bg) border border-black/30 px-3 py-2.5 break-words whitespace-pre-wrap ${
         field.paragraph ? "min-h-[6.5rem]" : ""
-      } ${field.value ? "text-[#dbdee1]" : "text-[#949ba4]"}`}
+      } ${field.value ? "text-(color:--dm-text)" : "text-(color:--dm-muted-2)"}`}
     >
       {shown || " "}
     </div>
@@ -115,12 +117,12 @@ export default function FormPreview({
       <div className="mb-2 text-sm font-medium uppercase text-mist-300">
         Preview
       </div>
-      <div className="overflow-hidden rounded-lg border border-white/10 bg-[#313338] text-base shadow-lg">
+      <div className="overflow-hidden rounded-lg border border-white/10 bg-(--dm-modal-bg) text-base shadow-lg">
         <div className="flex items-start justify-between gap-3 px-4 pt-4">
           <div className="text-xl font-semibold text-white break-words min-w-0">
             {title || <span className="italic opacity-60">Untitled form</span>}
           </div>
-          <XMarkIcon className="h-6 w-6 flex-none text-[#b5bac1]" />
+          <XMarkIcon className="h-6 w-6 flex-none text-(color:--dm-icon)" />
         </div>
         <div className="space-y-5 px-4 py-4">
           {fields.map((field, i) => (
@@ -131,12 +133,12 @@ export default function FormPreview({
             </div>
           ))}
           {fields.length === 0 && (
-            <div className="text-sm italic text-[#949ba4]">
+            <div className="text-sm italic text-(color:--dm-muted-2)">
               Add a field to see it here.
             </div>
           )}
         </div>
-        <div className="flex items-center justify-end gap-4 bg-[#2b2d31] px-4 py-3.5">
+        <div className="flex items-center justify-end gap-4 bg-(--dm-modal-footer) px-4 py-3.5">
           <div className="text-sm font-medium text-white">Cancel</div>
           <div className="rounded bg-[#5865f2] px-4 py-2 text-sm font-medium text-white">
             Submit

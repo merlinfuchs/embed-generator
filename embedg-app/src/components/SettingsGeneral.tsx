@@ -1,10 +1,22 @@
 import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { useSettingsStore } from "../state/settings";
+import { type Theme, useSettingsStore } from "../state/settings";
 import CheckBox from "./CheckBox";
 import ConfirmModal from "./ConfirmModal";
+import SegmentedControl from "./SegmentedControl";
+
+// Discord's own names and order, lightest to darkest.
+const themeOptions: { value: Theme; label: string }[] = [
+  { value: "light", label: "Light" },
+  { value: "ash", label: "Ash" },
+  { value: "dark", label: "Dark" },
+  { value: "onyx", label: "Onyx" },
+];
 
 export default function SettingsGeneral() {
+  const [theme, setTheme] = useSettingsStore(
+    useShallow((s) => [s.theme, s.setTheme]),
+  );
   const [editHistoryEnabled, setEditHistoryEnabled] = useSettingsStore(
     useShallow((s) => [s.editHistoryEnabled, s.setEditHistoryEnabled]),
   );
@@ -25,6 +37,19 @@ export default function SettingsGeneral() {
   return (
     <div className="bg-ink-700 rounded-lg p-5">
       <div className="space-y-6 mb-10">
+        <div className="flex flex-col gap-3">
+          <div>
+            <div className="text-white font-medium text-lg">Theme</div>
+            <div className="text-mist-400 font-light text-sm">
+              The same themes as Discord.
+            </div>
+          </div>
+          <SegmentedControl
+            options={themeOptions}
+            value={theme}
+            onChange={setTheme}
+          />
+        </div>
         <div className="flex items-center">
           <CheckBox
             checked={editHistoryEnabled}

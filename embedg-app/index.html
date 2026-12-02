@@ -8,7 +8,7 @@
     <link rel="manifest" href="/manifest.json" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="Embed Generator" />
-    <meta name="theme-color" content="#1e1f22" />
+    <meta name="theme-color" content="#2c2d32" />
     <!-- page-meta -->
     <!-- Replaced per page by pages.ts in the build. -->
     <title>Embed Generator | Discord embeds without the hassle</title>
@@ -21,6 +21,30 @@
     <meta property="og:site_name" content="message.style" />
     <!-- pages.ts puts a heading and text in #root for crawlers that don't run JS.
          Hide it so it doesn't flash before the app mounts and replaces it. -->
+    <!-- Applies the saved theme before the app loads so a light page doesn't
+         flash dark. util/theme.ts keeps it in sync afterwards, keep the
+         colors in sync with it. -->
+    <script>
+      (() => {
+        const bars = {
+          light: "#f3f3f4",
+          ash: "#2c2d32",
+          dark: "#121214",
+          onyx: "#000000",
+        };
+        let theme = "ash";
+        try {
+          theme = JSON.parse(localStorage.getItem("settings")).state.theme;
+        } catch {}
+        if (!(theme in bars)) theme = "ash";
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme =
+          theme === "light" ? "light" : "dark";
+        document
+          .querySelector('meta[name="theme-color"]')
+          ?.setAttribute("content", bars[theme]);
+      })();
+    </script>
     <style>
       #root > main {
         display: none;
