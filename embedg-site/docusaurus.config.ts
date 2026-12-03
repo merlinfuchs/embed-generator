@@ -28,7 +28,7 @@ const config: Config = {
       attributes: {
         rel: "icon",
         type: "image/svg+xml",
-        href: "/img/logo.svg",
+        href: "/img/favicon.svg",
       },
     },
     {
@@ -152,8 +152,8 @@ const config: Config = {
         title: "Embed Generator",
         logo: {
           alt: "Embed Generator",
-          src: "img/logo.svg",
-          className: "rounded-full",
+          src: "img/logo-tile.svg",
+          className: "rounded-lg",
         },
         items: [
           {

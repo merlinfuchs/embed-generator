@@ -92,7 +92,14 @@ export default function SideNav() {
           )}
         >
           <a href="/" className="flex items-center gap-2.5 min-w-0">
-            <img src={logo} alt="" className="h-8 w-8 rounded-lg flex-none" />
+            <img
+              src={logo}
+              alt=""
+              className={clsx(
+                "rounded-lg flex-none",
+                collapsed ? "h-10 w-10" : "h-8 w-8",
+              )}
+            />
             {!collapsed && (
               <span className="font-semibold tracking-tight text-mist-100 truncate">
                 Embed Generator

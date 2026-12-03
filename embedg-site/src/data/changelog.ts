@@ -17,6 +17,14 @@ export interface ChangeDay {
 
 export const changelog: ChangeDay[] = [
   {
+    date: "2026-12-03",
+    changes: [
+      {
+        title: "Embed Generator has a new logo",
+      },
+    ],
+  },
+  {
     date: "2026-12-01",
     changes: [
       {
