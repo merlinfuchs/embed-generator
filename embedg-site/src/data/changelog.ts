@@ -17,6 +17,14 @@ export interface ChangeDay {
 
 export const changelog: ChangeDay[] = [
   {
+    date: "2026-12-04",
+    changes: [
+      {
+        title: "The website and editor use new colors to match the logo",
+      },
+    ],
+  },
+  {
     date: "2026-12-03",
     changes: [
       {
