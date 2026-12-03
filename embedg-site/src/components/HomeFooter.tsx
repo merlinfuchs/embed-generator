@@ -60,7 +60,7 @@ export default function HomeFooter(): JSX.Element {
         <div className="grid grid-cols-2 gap-10 md:grid-cols-6">
           <div className="col-span-2">
             <div className="mb-3 flex items-center gap-3 text-mist-100">
-              <img src="/img/logo.svg" alt="" className="h-8 w-8 rounded-lg" />
+              <img src="/img/logo-tile.svg" alt="" className="h-8 w-8 rounded-lg" />
               <span className="font-semibold">Embed Generator</span>
             </div>
             <p className="max-w-xs text-sm text-mist-500">
