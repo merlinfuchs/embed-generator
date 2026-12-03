@@ -15,13 +15,14 @@ module.exports = {
           600: "#404249",
           500: "#4E5058",
         },
-        // Accent between the logo azure and Discord blurple.
+        // A softer take on the logo's royal #2E5BFF, which is too loud as a
+        // fill next to Discord's colors. 300 is the logo's tint.
         azure: {
-          300: "#A3B6FF",
-          400: "#6F8CFF",
-          500: "#4E6EF2",
-          600: "#3F5BD9",
-          700: "#3349B3",
+          300: "#A6BBFF",
+          400: "#5A7DFF",
+          500: "#4064F5",
+          600: "#3252DB",
+          700: "#2842B0",
         },
         amber: {
           300: "#FFD27A",

@@ -120,7 +120,7 @@ function FreeCard({ plans }: { plans: Plans }): JSX.Element {
   const v = (value?: React.ReactNode) => <Value plans={plans} value={value} />;
 
   return (
-    <div className="flex flex-col rounded-2xl border border-solid border-white/5 bg-ink-800 p-6">
+    <div className="flex flex-col rounded-2xl border border-solid border-white/10 p-6">
       <div className="text-xl font-bold text-mist-100">Free</div>
       <p className="mb-0 mt-1 text-sm text-mist-400">
         For every server, with no time limit and no payment details.
@@ -175,11 +175,7 @@ function PaidCard({
   const v = (value?: React.ReactNode) => <Value plans={plans} value={value} />;
 
   return (
-    <div className="relative flex flex-col overflow-hidden rounded-2xl border border-solid border-amber-400/15 bg-[linear-gradient(135deg,#2B2D31_0%,#2F2E2C_65%,#3A3222_100%)] p-6">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-amber-400/10 blur-[90px]"
-      />
+    <div className="relative flex flex-col overflow-hidden rounded-2xl border border-l-4 border-solid border-amber-400/25 border-l-amber-400 bg-ink-800 p-6">
       <div className="relative flex flex-auto flex-col">
         <div className="text-xl font-bold text-amber-300">{plan.name}</div>
         <p className="mb-0 mt-1 text-sm text-mist-400">{plan.tagline}</p>
@@ -483,10 +479,6 @@ export default function Pricing(): JSX.Element {
   return (
     <LandingPage title={TITLE} description={DESCRIPTION} faq={faq}>
       <section className="relative overflow-hidden">
-        <div
-          aria-hidden
-          className="absolute left-1/2 top-0 h-[520px] w-[1100px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-400/10 blur-[140px]"
-        />
         <div className="relative mx-auto max-w-7xl px-5 pb-20 pt-16 md:px-8 lg:pb-24 lg:pt-20">
           <h1 className="mb-5 max-w-3xl text-4xl font-bold leading-[1.1] tracking-tight text-mist-100 sm:text-5xl">
             Start for free, and upgrade a server when it needs more
