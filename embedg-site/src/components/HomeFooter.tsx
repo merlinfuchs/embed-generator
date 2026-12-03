@@ -61,7 +61,7 @@ export default function HomeFooter(): JSX.Element {
           <div className="col-span-2">
             <div className="mb-3 flex items-center gap-3 text-mist-100">
               <img src="/img/logo-tile.svg" alt="" className="h-8 w-8 rounded-lg" />
-              <span className="font-semibold">Embed Generator</span>
+              <span className="font-display font-bold">Embed Generator</span>
             </div>
             <p className="max-w-xs text-sm text-mist-500">
               The visual editor for Discord messages. Free and open source.

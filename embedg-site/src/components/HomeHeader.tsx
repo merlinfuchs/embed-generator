@@ -70,7 +70,7 @@ export default function HomeHeader({
           className="mr-2 flex shrink-0 items-center gap-2.5 text-mist-100 hover:no-underline"
         >
           <img src="/img/logo-tile.svg" alt="" className="h-8 w-8 rounded-lg" />
-          <span className="hidden text-base font-semibold tracking-tight min-[360px]:block">
+          <span className="hidden font-display text-base font-bold tracking-tight min-[360px]:block">
             Embed Generator
           </span>
         </a>

@@ -101,7 +101,7 @@ export default function SideNav() {
               )}
             />
             {!collapsed && (
-              <span className="font-semibold tracking-tight text-mist-100 truncate">
+              <span className="font-display font-bold tracking-tight text-mist-100 truncate">
                 Embed Generator
               </span>
             )}

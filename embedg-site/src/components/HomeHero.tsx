@@ -13,7 +13,7 @@ export default function HomeHero(): JSX.Element {
         <div>
           <h1 className="mb-5 text-4xl font-bold leading-[1.1] tracking-tight text-mist-100 sm:text-5xl lg:text-6xl">
             Good-looking{" "}
-            <span className="text-azure-400">Discord embeds</span>, without
+            <span className="whitespace-nowrap text-azure-400">Discord embeds</span>, without
             the hassle.
           </h1>
           <p className="mb-8 max-w-lg text-lg leading-relaxed text-mist-400">

@@ -35,6 +35,7 @@
   --font-sans:
     "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", Roboto, sans-serif;
+  --font-display: "Figtree Variable", "Figtree", var(--font-sans);
 
   --shadow-card:
     0 1px 0 0 rgba(255, 255, 255, 0.04) inset,
