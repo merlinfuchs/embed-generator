@@ -125,7 +125,8 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 	var formValues map[string]string
 	// formIDs is the IDs of what was picked in the select fields of a submitted form.
 	var formIDs map[string]string
-	// selected is what was picked in a user, role, mentionable or channel select.
+	// selected is what was picked in a user, role, mentionable or channel select, or in a
+	// select menu that can pick more than one option.
 	var selected *template.SelectProvider
 	// submittedForm and answers are the form and what was entered when one was submitted.
 	var submittedForm *model.Form
@@ -159,6 +160,16 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 			}
 		}
 
+		if setID, reset, ok := actions.ParseMultiSelectCustomID(data.CustomID()); ok {
+			// The menu's own actions run once for everything that was picked.
+			selectData, ok := data.(discord.StringSelectMenuInteractionData)
+			if !ok || len(selectData.Values) == 0 {
+				return nil
+			}
+			actionSetID, resetSelection = setID, reset
+			selected = pickedOptions(compInteraction.Message.Components, data.CustomID(), selectData.Values)
+		}
+
 		if strings.HasPrefix(data.CustomID(), actions.SelectMenuCustomIDPrefix) {
 			// Handle select menu values
 			selectData, ok := data.(discord.StringSelectMenuInteractionData)
@@ -189,7 +200,7 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 		// Opening a form is the response to the interaction, so nothing can respond before it.
 		// An edit resets a string select by itself, but keeps the custom ID of a user, role or
 		// channel select, which then keeps showing the picks.
-		editResets := selected == nil && startsWithEdit(actionSet)
+		editResets := !actions.IsEntitySelect(data.Type()) && startsWithEdit(actionSet)
 		if resetSelection && !editResets && !actionSet.ShowsForm() {
 			// Discord shows the picked option until the message changes. Sending its components back
 			// unchanged shows the placeholder again, and lets the same option be picked twice in a
@@ -198,7 +209,7 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 			// Without allowed mentions Discord pings every mention in the message again. An empty
 			// parse list is what turns that off, a missing or null one means the default of all.
 			components := compInteraction.Message.Components
-			if selected != nil {
+			if actions.IsEntitySelect(data.Type()) {
 				// User, role and channel selects only drop the picks under a new custom ID.
 				nonce := strconv.FormatUint(uint64(interaction.ID()), 36)
 				components = renameSelect(components, data.CustomID(), actions.EntitySelectCustomID(actionSetID, true, nonce))

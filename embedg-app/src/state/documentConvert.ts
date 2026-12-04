@@ -105,6 +105,11 @@ export function setChildIds(node: Node, slot: ChildSlot, ids: NodeId[]) {
   }
 }
 
+/** Whether the select menu runs its own actions for all picks instead of the options'. */
+export function isMultiSelect(node: { max_values?: number }) {
+  return (node.max_values ?? 1) > 1;
+}
+
 export function fromMessage(message: Message): DocumentData {
   const nodes: Record<NodeId, Node> = {};
 
@@ -237,6 +242,9 @@ export function fromMessage(message: Message): DocumentData {
           placeholder: component.placeholder,
           disabled: component.disabled,
           reset_selection: component.reset_selection,
+          min_values: component.min_values,
+          max_values: component.max_values,
+          action_set_id: component.action_set_id,
           optionIds,
         };
         break;
@@ -455,13 +463,14 @@ export function toMessage(state: DocumentData): ConvertedMessage {
   function selectOption(
     id: NodeId,
     path: string,
+    runsActions: boolean,
   ): MessageComponentSelectMenuOption {
     const option = node(id);
     if (option?.type !== "selectOption")
       throw new Error(`not an option: ${id}`);
 
     record(id, path);
-    usedActionSetIds.add(option.action_set_id);
+    if (runsActions) usedActionSetIds.add(option.action_set_id);
     return {
       id: option.discordId,
       label: option.label,
@@ -531,17 +540,25 @@ export function toMessage(state: DocumentData): ConvertedMessage {
               disabled: componentNode.disabled,
               action_set_id: componentNode.action_set_id,
             } satisfies MessageComponentButton);
-      case "selectMenu":
+      case "selectMenu": {
+        // Only the actions that run are sent: the menu's when it picks more
+        // than one, the options' otherwise.
+        const multi = isMultiSelect(componentNode);
+        if (multi) usedActionSetIds.add(componentNode.action_set_id);
         return {
           id: componentNode.discordId,
           type: 3,
           placeholder: componentNode.placeholder,
           disabled: componentNode.disabled,
           reset_selection: componentNode.reset_selection,
+          min_values: componentNode.min_values,
+          max_values: componentNode.max_values,
+          action_set_id: componentNode.action_set_id,
           options: componentNode.optionIds.map((optionId, i) =>
-            selectOption(optionId, `${path}.options.${i}`),
+            selectOption(optionId, `${path}.options.${i}`, !multi),
           ),
         } satisfies MessageComponentSelectMenu;
+      }
       case "entitySelect":
         usedActionSetIds.add(componentNode.action_set_id);
         return {

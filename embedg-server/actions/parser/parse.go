@@ -120,9 +120,25 @@ func (m *ActionParser) ParseMessageComponent(data actions.ComponentWithActions, 
 		if data.ResetSelection {
 			customID = actions.ResetSelectMenuCustomIDPrefix
 		}
+		customID += common.InternalID()
+
+		// One that can pick more than one option runs the actions of the menu itself once for all
+		// picks. Running the actions of each picked option would respond to one use several times.
+		if data.IsMultiSelect() {
+			if data.MaxValues > len(data.Options) {
+				return nil, fmt.Errorf("max choices (%d) can't be more than the options (%d)", data.MaxValues, len(data.Options))
+			}
+			if data.ActionSetID == "" {
+				return nil, errors.New("a select menu that can pick more than one option needs its own actions")
+			}
+			if err := checkSelectActionSetID(data.ActionSetID, len(actions.MultiSelectCustomID(data.ActionSetID, true))); err != nil {
+				return nil, err
+			}
+			customID = actions.MultiSelectCustomID(data.ActionSetID, data.ResetSelection)
+		}
 
 		return discord.StringSelectMenuComponent{
-			CustomID:    customID + common.InternalID(),
+			CustomID:    customID,
 			Placeholder: data.Placeholder,
 			MinValues:   data.MinValues,
 			MaxValues:   data.MaxValues,
@@ -234,13 +250,9 @@ func (m *ActionParser) ParseMessageComponent(data actions.ComponentWithActions, 
 
 // parseEntitySelect builds a user, role, mentionable or channel select.
 func parseEntitySelect(data actions.ComponentWithActions) (discord.Component, error) {
-	// The colon separates the action set ID from the reset marker and the nonce.
-	if strings.Contains(data.ActionSetID, ":") {
-		return nil, fmt.Errorf("action set ID %q can't contain a colon", data.ActionSetID)
-	}
 	// The custom ID has to stay within Discord's 100 characters once a reset adds the longest nonce.
-	if len(actions.EntitySelectCustomID(data.ActionSetID, true, strings.Repeat("z", 13))) > 100 {
-		return nil, fmt.Errorf("action set ID %q is too long", data.ActionSetID)
+	if err := checkSelectActionSetID(data.ActionSetID, len(actions.EntitySelectCustomID(data.ActionSetID, true, strings.Repeat("z", 13)))); err != nil {
+		return nil, err
 	}
 
 	customID := actions.EntitySelectCustomID(data.ActionSetID, data.ResetSelection, "")
@@ -279,6 +291,19 @@ func parseEntitySelect(data actions.ComponentWithActions) (discord.Component, er
 			Disabled:    data.Disabled,
 		}, nil
 	}
+}
+
+// checkSelectActionSetID checks the action set ID that a select menu carries in its custom ID,
+// which is at most longestCustomID characters long.
+func checkSelectActionSetID(actionSetID string, longestCustomID int) error {
+	// The colon separates the action set ID from the reset marker and the nonce.
+	if strings.Contains(actionSetID, ":") {
+		return fmt.Errorf("action set ID %q can't contain a colon", actionSetID)
+	}
+	if longestCustomID > 100 {
+		return fmt.Errorf("action set ID %q is too long", actionSetID)
+	}
+	return nil
 }
 
 // unparseEntitySelect is the reverse of parseEntitySelect.
@@ -353,7 +378,7 @@ func (m *ActionParser) UnparseMessageComponent(data discord.Component) (actions.
 			})
 		}
 
-		return actions.ComponentWithActions{
+		res := actions.ComponentWithActions{
 			Type:           discord.ComponentTypeStringSelectMenu,
 			Disabled:       c.Disabled,
 			Placeholder:    c.Placeholder,
@@ -361,7 +386,12 @@ func (m *ActionParser) UnparseMessageComponent(data discord.Component) (actions.
 			MaxValues:      c.MaxValues,
 			Options:        options,
 			ResetSelection: strings.HasPrefix(c.CustomID, actions.ResetSelectMenuCustomIDPrefix),
-		}, nil
+		}
+		if actionSetID, reset, ok := actions.ParseMultiSelectCustomID(c.CustomID); ok {
+			res.ActionSetID = actionSetID
+			res.ResetSelection = reset
+		}
+		return res, nil
 	case discord.UserSelectMenuComponent:
 		return unparseEntitySelect(c.Type(), c.CustomID, c.Placeholder, c.MinValues, c.MaxValues, c.Disabled), nil
 	case discord.RoleSelectMenuComponent:
