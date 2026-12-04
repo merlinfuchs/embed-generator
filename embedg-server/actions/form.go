@@ -1,6 +1,7 @@
 package actions
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"unicode/utf8"
@@ -35,6 +36,9 @@ const (
 	FormFieldTypeCheckboxes = "checkboxes"
 	// FormFieldTypeCheckbox is a single box that is either checked or not.
 	FormFieldTypeCheckbox = "checkbox"
+	// FormFieldTypeTextDisplay is text the form shows, like instructions. It has no answer, so it
+	// has no variable name or label.
+	FormFieldTypeTextDisplay = "text_display"
 )
 
 // Discord's limits for the options of the different kinds of fields.
@@ -78,6 +82,13 @@ type FormField struct {
 	Options []FormFieldOption `json:"options,omitempty"`
 	// Default is whether a single checkbox is checked when the form opens.
 	Default bool `json:"default,omitempty"`
+	// Content is the markdown a text display shows.
+	Content string `json:"content,omitempty"`
+}
+
+// IsTextDisplay is whether the field is text the form shows, which members don't answer.
+func (f FormField) IsTextDisplay() bool {
+	return f.Type == FormFieldTypeTextDisplay
 }
 
 // HasOptions is whether the field picks from options that are set up in the form.
@@ -147,8 +158,17 @@ func ValidateForm(name string, title string, fields []FormField) error {
 	}
 
 	keys := make(map[string]struct{}, len(fields))
+	inputs := 0
 	for i, f := range fields {
 		pos := i + 1
+
+		if f.IsTextDisplay() {
+			if n := utf8.RuneCountInString(f.Content); n < 1 || n > MaxFormValueLength {
+				return fmt.Errorf("the content of text display %d must be between 1 and %d characters long", pos, MaxFormValueLength)
+			}
+			continue
+		}
+		inputs++
 
 		if len(f.Key) > maxFormFieldKeyLength || !formFieldKeyRegex.MatchString(f.Key) {
 			return fmt.Errorf("the variable name of field %d must start with a lowercase letter and only contain lowercase letters, digits and underscores (up to %d characters)", pos, maxFormFieldKeyLength)
@@ -185,6 +205,9 @@ func ValidateForm(name string, title string, fields []FormField) error {
 		if err != nil {
 			return err
 		}
+	}
+	if inputs == 0 {
+		return errors.New("a form needs at least one field that members answer, not only text displays")
 	}
 	return nil
 }
