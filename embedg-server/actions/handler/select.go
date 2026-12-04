@@ -43,9 +43,9 @@ func pickedSelection(data discord.ComponentInteractionData) *template.SelectProv
 	return template.NewSelectProvider(strings.Join(mentions, " "), strings.Join(ids, " "))
 }
 
-// pickedOptions is the labels of the options picked in the select menu with the custom ID, in the
+// pickedMenuOptions is the labels of the options picked in the select menu with the custom ID, in the
 // order they were picked. Values of options the message no longer has are left out.
-func pickedOptions(components []discord.LayoutComponent, customID string, values []string) *template.SelectProvider {
+func pickedMenuOptions(components []discord.LayoutComponent, customID string, values []string) *template.SelectProvider {
 	labels := make(map[string]string)
 	findOptions := func(row discord.ActionRowComponent) {
 		for _, component := range row.Components {

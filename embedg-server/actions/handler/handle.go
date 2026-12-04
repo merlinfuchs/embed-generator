@@ -167,7 +167,7 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 				return nil
 			}
 			actionSetID, resetSelection = setID, reset
-			selected = pickedOptions(compInteraction.Message.Components, data.CustomID(), selectData.Values)
+			selected = pickedMenuOptions(compInteraction.Message.Components, data.CustomID(), selectData.Values)
 		}
 
 		if strings.HasPrefix(data.CustomID(), actions.SelectMenuCustomIDPrefix) {
