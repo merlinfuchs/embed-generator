@@ -14,11 +14,14 @@ import EditorComponentEmojiSelect from "./EditorComponentEmojiSelect";
 interface Props {
   id: NodeId;
   title?: string;
+  /** Off in a menu that picks more than one, which runs its own actions instead. */
+  showActions?: boolean;
 }
 
 export default function EditorComponentSelectMenuOption({
   id,
   title = "Option",
+  showActions = true,
 }: Props) {
   const data = useNode<SelectOptionNode>(id);
   const actions = useNodeActions(id);
@@ -60,7 +63,7 @@ export default function EditorComponentSelectMenuOption({
           className="flex-auto"
           validationPath={nodeField<SelectOptionNode>(id, "description")}
         />
-        <EditorActionSet setId={data.action_set_id} />
+        {showActions && <EditorActionSet setId={data.action_set_id} />}
       </div>
     </EditorComponentCollapsable>
   );

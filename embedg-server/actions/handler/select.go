@@ -43,6 +43,41 @@ func pickedSelection(data discord.ComponentInteractionData) *template.SelectProv
 	return template.NewSelectProvider(strings.Join(mentions, " "), strings.Join(ids, " "))
 }
 
+// pickedMenuOptions is the labels of the options picked in the select menu with the custom ID, in the
+// order they were picked. Values of options the message no longer has are left out.
+func pickedMenuOptions(components []discord.LayoutComponent, customID string, values []string) *template.SelectProvider {
+	labels := make(map[string]string)
+	findOptions := func(row discord.ActionRowComponent) {
+		for _, component := range row.Components {
+			if c, ok := component.(discord.StringSelectMenuComponent); ok && c.CustomID == customID {
+				for _, option := range c.Options {
+					labels[option.Value] = option.Label
+				}
+			}
+		}
+	}
+	for _, component := range components {
+		switch c := component.(type) {
+		case discord.ActionRowComponent:
+			findOptions(c)
+		case discord.ContainerComponent:
+			for _, sub := range c.Components {
+				if row, ok := sub.(discord.ActionRowComponent); ok {
+					findOptions(row)
+				}
+			}
+		}
+	}
+
+	picked := make([]string, 0, len(values))
+	for _, value := range values {
+		if label, ok := labels[value]; ok {
+			picked = append(picked, label)
+		}
+	}
+	return template.NewOptionSelectProvider(picked)
+}
+
 // renameSelect is a copy of the components where the user, role, mentionable or channel select with
 // the custom ID has a new one. Those can be in action rows, also inside containers.
 func renameSelect(components []discord.LayoutComponent, customID string, newCustomID string) []discord.LayoutComponent {

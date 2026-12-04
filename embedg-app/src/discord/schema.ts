@@ -354,14 +354,36 @@ export type MessageComponentSelectMenuOption = z.infer<
   typeof componentSelectMenuOptionSchema
 >;
 
-export const componentSelectMenuSchema = z.object({
-  id: uniqueIdSchema.default(() => getUniqueId()),
-  type: z.literal(3),
-  placeholder: z.optional(z.string().max(150)),
-  disabled: z.optional(z.boolean()),
-  reset_selection: z.optional(z.boolean()),
-  options: z.array(componentSelectMenuOptionSchema).min(1).max(25),
-});
+export const componentSelectMenuSchema = z
+  .object({
+    id: uniqueIdSchema.default(() => getUniqueId()),
+    type: z.literal(3),
+    placeholder: z.optional(z.string().max(150)),
+    disabled: z.optional(z.boolean()),
+    reset_selection: z.optional(z.boolean()),
+    min_values: z.optional(z.number().int().min(0).max(25)),
+    max_values: z.optional(z.number().int().min(1).max(25)),
+    /** The actions of the menu itself, which run instead of the options' when it picks more than one. */
+    action_set_id: z.string().default(() => getUniqueId().toString()),
+    options: z.array(componentSelectMenuOptionSchema).min(1).max(25),
+  })
+  .superRefine((data, ctx) => {
+    // Discord takes one pick at most unless max_values says otherwise.
+    if ((data.min_values ?? 0) > (data.max_values ?? 1)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["min_values"],
+        message: "Min choices can't be more than max choices",
+      });
+    }
+    if ((data.max_values ?? 1) > data.options.length) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["max_values"],
+        message: "Max choices can't be more than the options",
+      });
+    }
+  });
 
 export type MessageComponentSelectMenu = z.infer<
   typeof componentSelectMenuSchema

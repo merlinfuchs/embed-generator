@@ -6,9 +6,11 @@ import {
   slotLimit,
   useDocumentStoreApi,
 } from "../state/document";
+import { isMultiSelect } from "../state/documentConvert";
 import { slotScope } from "../state/validationError";
 import { AutoAnimate } from "../util/autoAnimate";
 import Collapsable from "./Collapsable";
+import EditorActionSet from "./EditorActionSet";
 import EditorSlotButtons from "./EditorSlotButtons";
 import EditorComponentSelectMenuOption from "./EditorComponentSelectMenuOption";
 import EditorSelectMenuSettings from "./EditorSelectMenuSettings";
@@ -24,9 +26,19 @@ export default function EditorComponentSelectMenu({ id }: Props) {
 
   if (!data) return null;
 
+  const multi = isMultiSelect(data);
+
   return (
     <div className="space-y-4">
       <EditorSelectMenuSettings id={id} />
+      {multi && (
+        <div className="text-sm text-mist-300">
+          Members can pick more than one option, so the actions below run once
+          for all of their picks instead of each option's own actions. Use{" "}
+          <code>{"{{.Selected}}"}</code> in an action for the labels of what
+          they picked.
+        </div>
+      )}
       <Collapsable
         id={`${id}.options`}
         validationPathPrefix={slotScope(id, "options")}
@@ -38,6 +50,7 @@ export default function EditorComponentSelectMenu({ id }: Props) {
               <EditorComponentSelectMenuOption
                 id={optionId}
                 title={`Option ${i + 1}`}
+                showActions={!multi}
               />
             </div>
           ))}
@@ -52,6 +65,9 @@ export default function EditorComponentSelectMenu({ id }: Props) {
           onClear={() => removeChildren(id, "options")}
         />
       </Collapsable>
+      {multi && data.action_set_id && (
+        <EditorActionSet setId={data.action_set_id} />
+      )}
     </div>
   );
 }

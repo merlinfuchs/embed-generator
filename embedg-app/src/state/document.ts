@@ -114,6 +114,13 @@ export type SelectMenuNode = BaseNode & {
   disabled?: boolean;
   /** Shows the placeholder again after each pick. */
   reset_selection?: boolean;
+  min_values?: number;
+  max_values?: number;
+  /**
+   * The actions of the menu itself. They run once for all picks instead of
+   * the options' actions when it can pick more than one.
+   */
+  action_set_id: string;
   optionIds: NodeId[];
 };
 
@@ -385,11 +392,16 @@ function emptyChildren(type: NodeType) {
 }
 
 /** The nodes that run an action set. */
-type ActionSetNode = ButtonNode | SelectOptionNode | EntitySelectNode;
+type ActionSetNode =
+  | ButtonNode
+  | SelectMenuNode
+  | SelectOptionNode
+  | EntitySelectNode;
 
 function usesActionSet(node: Node): node is ActionSetNode {
   return (
     node.type === "button" ||
+    node.type === "selectMenu" ||
     node.type === "selectOption" ||
     node.type === "entitySelect"
   );
