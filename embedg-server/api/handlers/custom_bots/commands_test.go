@@ -61,7 +61,10 @@ func TestCommandUserInputs(t *testing.T) {
 		{Name: "member", Type: 6},
 		{Name: "role", Type: 8},
 		{Name: "anyone", Type: 9},
-	})
+	}, true)
+	if !got.Restricted {
+		t.Errorf("want a restricted command")
+	}
 	if len(got.Options) != 2 || got.Options[0] != "member" || got.Options[1] != "anyone" {
 		t.Fatalf("want the user and mentionable options, got %v", got.Options)
 	}

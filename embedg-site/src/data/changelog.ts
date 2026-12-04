@@ -21,7 +21,7 @@ export const changelog: ChangeDay[] = [
     changes: [
       {
         title: "Give roles to other members",
-        text: "Role actions can add, remove, or toggle a role for someone other than whoever used them. Pick a User argument of a custom command, a User Select field of a form, or the members picked in a User Select.",
+        text: "Role actions can add, remove, or toggle a role for someone other than whoever used them. Pick a User argument of a custom command, a User Select field of a form, or the members picked in a User Select. A Check Permissions action above it has to require a permission or role.",
         href: "/docs/guides/interactive-components#give-a-role-to-someone-else",
       },
       {

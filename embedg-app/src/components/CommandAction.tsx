@@ -90,6 +90,7 @@ export default function EditorAction({
       inForm={inForm}
       userSources={userSources}
       checkedBefore={checkedBefore || restricted}
+      whoCanUseIt={!inForm}
       moveUp={() => moveUp(cmdId, actionIndex)}
       moveDown={() => moveDown(cmdId, actionIndex)}
       duplicate={() => duplicate(cmdId, actionIndex)}

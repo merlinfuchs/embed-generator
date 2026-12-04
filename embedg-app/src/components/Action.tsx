@@ -3,7 +3,7 @@ import {
   ChevronDownIcon,
   ChevronUpIcon,
   DocumentDuplicateIcon,
-  ExclamationTriangleIcon,
+  ExclamationCircleIcon,
   PencilSquareIcon,
   TrashIcon,
 } from "@heroicons/react/20/solid";
@@ -47,8 +47,13 @@ interface Props {
    * members in a command's options. Without any, the member picker is hidden.
    */
   userSources?: ActionUserSource[];
-  /** Whether a Check Permissions action runs before this one. */
+  /**
+   * Whether something limits who can use the action, like a Check Permissions
+   * action before it that requires a permission or role.
+   */
   checkedBefore?: boolean;
+  /** Whether the action belongs to a command, which has Who can use it. */
+  whoCanUseIt?: boolean;
 
   moveUp: () => void;
   moveDown: () => void;
@@ -128,6 +133,7 @@ export default function Action({
   inForm,
   userSources,
   checkedBefore,
+  whoCanUseIt,
   moveUp,
   moveDown,
   duplicate,
@@ -605,20 +611,21 @@ export default function Action({
                 : actionDescriptions[action.type]}
           </div>
           {targetsOthers && !checkedBefore && (
-            <div className="flex items-start gap-2 text-amber-300 text-sm whitespace-normal">
-              <ExclamationTriangleIcon className="h-5 w-5 flex-none" />
+            <div className="flex items-start gap-2 text-red text-sm whitespace-normal">
+              <ExclamationCircleIcon className="h-5 w-5 flex-none" />
               <div>
-                Anyone who can use this can change the role for other members.{" "}
-                {actionCount < maxActions ? (
+                This needs a Check Permissions action above it that requires a
+                permission or role
+                {whoCanUseIt ? ", or permissions under Who can use it" : ""}.
+                Otherwise anyone could change the role for other members.{" "}
+                {actionCount < maxActions && (
                   <button
                     type="button"
-                    className="text-left underline hover:text-amber-200 cursor-pointer"
+                    className="text-left underline hover:text-white cursor-pointer"
                     onClick={addCheckBefore}
                   >
-                    Add a Check Permissions action above to limit who can.
+                    Add one that requires Manage Roles
                   </button>
-                ) : (
-                  "Add a Check Permissions action above this one to limit who can."
                 )}
               </div>
             </div>

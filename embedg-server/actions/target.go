@@ -51,6 +51,9 @@ type UserInputs struct {
 	Fields []string
 	// Select is whether the set belongs to a user or mentionable select.
 	Select bool
+	// Restricted is whether only members with some permissions can use the set, like a command with
+	// Who can use it permissions.
+	Restricted bool
 }
 
 // FormUserInputs is what the actions of a form with the fields can take members from.
@@ -102,8 +105,32 @@ func ValidateUserTargets(set ActionSet, in UserInputs) error {
 		default:
 			return fmt.Errorf("action %d has an unknown member to act on", pos)
 		}
+
+		// Without a check, anyone who can use the set could change the role for anyone else, like
+		// taking a staff role away or giving out a muted role.
+		if a.TargetsOthers() && !in.Restricted && !limitedBefore(set.Actions[:i]) {
+			// Only commands have options to take a member from.
+			if len(in.Options) != 0 {
+				return fmt.Errorf("action %d changes the role for other members, so it needs a Check Permissions action above it that requires a permission or role, or permissions under Who can use it", pos)
+			}
+			return fmt.Errorf("action %d changes the role for other members, so it needs a Check Permissions action above it that requires a permission or role", pos)
+		}
 	}
 	return nil
+}
+
+// limitedBefore is whether one of the actions is a Check Permissions action that requires something
+// of whoever uses the set. One that requires nothing lets everyone through.
+func limitedBefore(actions []Action) bool {
+	for _, a := range actions {
+		if a.Type != ActionTypePermissionCheck {
+			continue
+		}
+		if (a.Permissions != "" && a.Permissions != "0") || len(a.RoleIDs) != 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // UserSelectActionSets is the IDs of the action sets that belong to user and mentionable selects

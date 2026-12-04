@@ -135,7 +135,7 @@ func (h *CustomBotsHandler) HandleCreateCustomCommand(c *fiber.Ctx, req wire.Cus
 	if err := handlers.CheckActionSetLimit(actionSet, features); err != nil {
 		return err
 	}
-	if err := handlers.CheckUserTargets(actionSet, commandUserInputs(req.Parameters)); err != nil {
+	if err := handlers.CheckUserTargets(actionSet, commandUserInputs(req.Parameters, req.DefaultMemberPermissions.Valid)); err != nil {
 		return err
 	}
 
@@ -226,7 +226,7 @@ func (h *CustomBotsHandler) HandleUpdateCustomCommand(c *fiber.Ctx, req wire.Cus
 	if err := handlers.CheckActionSetLimit(actionSet, features); err != nil {
 		return err
 	}
-	if err := handlers.CheckUserTargets(actionSet, commandUserInputs(req.Parameters)); err != nil {
+	if err := handlers.CheckUserTargets(actionSet, commandUserInputs(req.Parameters, req.DefaultMemberPermissions.Valid)); err != nil {
 		return err
 	}
 
@@ -511,8 +511,9 @@ func (e *PermissionConflictError) Error() string {
 }
 
 // commandUserInputs is what the actions of a command with the parameters can take members from.
-func commandUserInputs(parameters []wire.CustomCommandParameterWire) actions.UserInputs {
-	var in actions.UserInputs
+// A restricted command has Who can use it permissions.
+func commandUserInputs(parameters []wire.CustomCommandParameterWire, restricted bool) actions.UserInputs {
+	in := actions.UserInputs{Restricted: restricted}
 	for _, p := range parameters {
 		if p.Type == int(discord.ApplicationCommandOptionTypeUser) || p.Type == int(discord.ApplicationCommandOptionTypeMentionable) {
 			in.Options = append(in.Options, p.Name)

@@ -9,9 +9,14 @@ import (
 
 func TestValidateUserTargets(t *testing.T) {
 	in := UserInputs{Options: []string{"member"}, Fields: []string{"who"}}
+	// role puts a check that requires Manage Roles in front, which acting on others needs.
 	role := func(ref *UserRef) ActionSet {
-		return ActionSet{Actions: []Action{{Type: ActionTypeAddRole, TargetID: "1", User: ref}}}
+		return ActionSet{Actions: []Action{
+			{Type: ActionTypePermissionCheck, Permissions: "268435456"},
+			{Type: ActionTypeAddRole, TargetID: "1", User: ref},
+		}}
 	}
+	member := &UserRef{Source: UserSourceOption, Name: "member"}
 
 	tests := []struct {
 		name    string
@@ -67,6 +72,54 @@ func TestValidateUserTargets(t *testing.T) {
 			}},
 			in:      in,
 			wantErr: "action 1 can only act on whoever uses it",
+		},
+		{
+			name:    "others without a check",
+			set:     ActionSet{Actions: []Action{{Type: ActionTypeRemoveRole, TargetID: "1", User: member}}},
+			in:      in,
+			wantErr: "action 1 changes the role for other members, so it needs a Check Permissions action above it",
+		},
+		{
+			name: "others after a check that requires nothing",
+			set: ActionSet{Actions: []Action{
+				{Type: ActionTypePermissionCheck, Permissions: "0"},
+				{Type: ActionTypeToggleRole, TargetID: "1", User: member},
+			}},
+			in:      in,
+			wantErr: "needs a Check Permissions action above it",
+		},
+		{
+			name: "others before a check",
+			set: ActionSet{Actions: []Action{
+				{Type: ActionTypeAddRole, TargetID: "1", User: member},
+				{Type: ActionTypePermissionCheck, Permissions: "8"},
+			}},
+			in:      in,
+			wantErr: "needs a Check Permissions action above it",
+		},
+		{
+			name: "others after a check that requires a role",
+			set: ActionSet{Actions: []Action{
+				{Type: ActionTypePermissionCheck, RoleIDs: []string{"5"}},
+				{Type: ActionTypeAddRole, TargetID: "1", User: member},
+			}},
+			in: in,
+		},
+		{
+			name: "others in a command with Who can use it",
+			set:  ActionSet{Actions: []Action{{Type: ActionTypeAddRole, TargetID: "1", User: member}}},
+			in:   UserInputs{Options: []string{"member"}, Restricted: true},
+		},
+		{
+			name:    "selected without a check",
+			set:     ActionSet{Actions: []Action{{Type: ActionTypeAddRole, TargetID: "1", User: &UserRef{Source: UserSourceSelected}}}},
+			in:      UserInputs{Select: true},
+			wantErr: "that requires a permission or role",
+		},
+		{
+			name: "whoever uses it without a check",
+			set:  ActionSet{Actions: []Action{{Type: ActionTypeAddRole, TargetID: "1"}}},
+			in:   in,
 		},
 	}
 
