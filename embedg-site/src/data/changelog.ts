@@ -20,6 +20,11 @@ export const changelog: ChangeDay[] = [
     date: "2026-12-04",
     changes: [
       {
+        title: "Text displays in forms",
+        text: "A form can show text between its questions, like instructions or rules. Add a Text Display field and write it in Markdown. Members don't answer it.",
+        href: "/docs/guides/forms#field-settings",
+      },
+      {
         title: "Check Conditions action",
         text: "The new Check Conditions action stops the actions after it unless every condition passes. Check that a member has or lacks roles or permissions, that a command isn't used on yourself, or, with Premium, that the member ranks below you or that a text matches. It replaces Check Permissions, and existing Check Permissions actions keep working.",
         href: "/docs/guides/interactive-components#check-conditions",

@@ -1,5 +1,7 @@
 import { ChevronDownIcon, XMarkIcon } from "@heroicons/react/20/solid";
 import type { FormFieldWire } from "../api/wire";
+// @ts-expect-error untyped
+import { toHTML } from "../discord/markdown";
 import { fieldType } from "./FormFields";
 
 /** What a select menu shows while nothing is picked, or what is picked by default. */
@@ -22,6 +24,21 @@ function Label({ field }: { field: FormFieldWire }) {
         <span className="ml-1 text-[#f23f42]">*</span>
       )}
     </div>
+  );
+}
+
+/** Text the form shows, which members don't answer. */
+function TextDisplay({ content }: { content?: string }) {
+  if (!content) {
+    return (
+      <div className="text-[#dbdee1] italic opacity-60">Empty text display</div>
+    );
+  }
+  return (
+    <div
+      className="discord-message-markup text-[#dbdee1] break-words"
+      dangerouslySetInnerHTML={{ __html: toHTML(content, {}) }}
+    />
   );
 }
 
@@ -126,8 +143,14 @@ export default function FormPreview({
           {fields.map((field, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: fields have no identity of their own
             <div key={i}>
-              {field.type !== "checkbox" && <Label field={field} />}
-              <FieldInput field={field} />
+              {field.type === "text_display" ? (
+                <TextDisplay content={field.content} />
+              ) : (
+                <>
+                  {field.type !== "checkbox" && <Label field={field} />}
+                  <FieldInput field={field} />
+                </>
+              )}
             </div>
           ))}
           {fields.length === 0 && (

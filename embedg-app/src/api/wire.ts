@@ -340,6 +340,10 @@ export interface FormFieldWire {
   max_values?: number /* int */;
   options?: FormFieldOptionWire[];
   default?: boolean;
+  /**
+   * Content is the markdown a text display shows.
+   */
+  content?: string;
 }
 export interface FormWire {
   id: string;

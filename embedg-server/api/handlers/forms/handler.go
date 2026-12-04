@@ -313,6 +313,7 @@ func fieldFromWire(f wire.FormFieldWire) actions.FormField {
 		MaxValues:   f.MaxValues,
 		Options:     options,
 		Default:     f.Default,
+		Content:     f.Content,
 	}
 }
 
@@ -335,5 +336,6 @@ func fieldToWire(f actions.FormField) wire.FormFieldWire {
 		MaxValues:   f.MaxValues,
 		Options:     options,
 		Default:     f.Default,
+		Content:     f.Content,
 	}
 }
