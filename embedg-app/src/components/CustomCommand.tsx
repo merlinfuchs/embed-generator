@@ -2,6 +2,7 @@ import type { CustomCommandWire } from "../api/wire";
 import Tooltip from "./Tooltip";
 import {
   ClipboardIcon,
+  LockClosedIcon,
   PencilSquareIcon,
   TrashIcon,
   XMarkIcon,
@@ -18,6 +19,8 @@ import { useToasts } from "../util/toasts";
 import EditorInput from "./EditorInput";
 import CommandActionSet from "./CommandActionSet";
 import CustomCommandParameters from "./CustomCommandParameters";
+import CustomCommandPermissions from "./CustomCommandPermissions";
+import { permissionNames } from "./PermissionsSelect";
 import { useCommandActionsStore } from "../state/actions";
 import { messageActionSetSchema } from "../discord/importSchema";
 import ConfirmModal from "./ConfirmModal";
@@ -31,6 +34,9 @@ export default function CustomCommand({ cmd }: { cmd: CustomCommandWire }) {
   const [name, setName] = useState(cmd.name);
   const [description, setDescription] = useState(cmd.description);
   const [parameters, setParameters] = useState(cmd.parameters);
+  const [permissions, setPermissions] = useState(
+    cmd.default_member_permissions,
+  );
 
   const queryClient = useQueryClient();
   const updateMutation = useCustomCommandUpdateMutation();
@@ -55,6 +61,7 @@ export default function CustomCommand({ cmd }: { cmd: CustomCommandWire }) {
     setName(cmd.name);
     setDescription(cmd.description);
     setParameters(cmd.parameters);
+    setPermissions(cmd.default_member_permissions);
 
     const res = messageActionSetSchema.safeParse(cmd.actions);
     if (res.success) {
@@ -86,6 +93,7 @@ export default function CustomCommand({ cmd }: { cmd: CustomCommandWire }) {
           enabled: true,
           parameters: parameters,
           actions: actions || null,
+          default_member_permissions: permissions,
         },
       },
       {
@@ -186,6 +194,11 @@ export default function CustomCommand({ cmd }: { cmd: CustomCommandWire }) {
                 value={description}
                 onChange={setDescription}
               />
+              <CustomCommandPermissions
+                name={name}
+                permissions={permissions}
+                setPermissions={setPermissions}
+              />
               <CustomCommandParameters
                 parameters={parameters || []}
                 setParameters={setParameters}
@@ -202,6 +215,11 @@ export default function CustomCommand({ cmd }: { cmd: CustomCommandWire }) {
                   <span className="font-bold text-mist-500 text-xl">/</span>{" "}
                   {cmd.name}
                 </div>
+                {cmd.default_member_permissions && (
+                  <CommandPermissionsChip
+                    permissions={cmd.default_member_permissions}
+                  />
+                )}
               </div>
               <div className="text-mist-400 text-sm font-light whitespace-normal">
                 {cmd.description}
@@ -241,6 +259,21 @@ export default function CustomCommand({ cmd }: { cmd: CustomCommandWire }) {
           onConfirm={deleteCommandConfirm}
         />
       )}
+    </div>
+  );
+}
+
+/** Shows who can use a command that not everyone can. */
+function CommandPermissionsChip({ permissions }: { permissions: string }) {
+  const names = permissionNames(permissions);
+  return (
+    <div
+      className="flex-none flex items-center gap-1 rounded-md bg-ink-900 px-2 py-0.5 text-xs text-mist-300"
+      title={names.join(", ")}
+    >
+      <LockClosedIcon className="h-3.5 w-3.5 text-mist-400" />
+      {names[0]}
+      {names.length > 1 && ` +${names.length - 1}`}
     </div>
   );
 }

@@ -23,7 +23,7 @@ func (q *Queries) CountCustomCommands(ctx context.Context, guildID string) (int6
 }
 
 const deleteCustomCommand = `-- name: DeleteCustomCommand :one
-DELETE FROM custom_commands WHERE id = $1 AND guild_id = $2 RETURNING id, guild_id, name, description, enabled, parameters, actions, created_at, updated_at, deployed_at, derived_permissions, last_used_at
+DELETE FROM custom_commands WHERE id = $1 AND guild_id = $2 RETURNING id, guild_id, name, description, enabled, parameters, actions, created_at, updated_at, deployed_at, derived_permissions, last_used_at, default_member_permissions
 `
 
 type DeleteCustomCommandParams struct {
@@ -47,12 +47,13 @@ func (q *Queries) DeleteCustomCommand(ctx context.Context, arg DeleteCustomComma
 		&i.DeployedAt,
 		&i.DerivedPermissions,
 		&i.LastUsedAt,
+		&i.DefaultMemberPermissions,
 	)
 	return i, err
 }
 
 const getCustomCommand = `-- name: GetCustomCommand :one
-SELECT id, guild_id, name, description, enabled, parameters, actions, created_at, updated_at, deployed_at, derived_permissions, last_used_at FROM custom_commands WHERE id = $1 AND guild_id = $2
+SELECT id, guild_id, name, description, enabled, parameters, actions, created_at, updated_at, deployed_at, derived_permissions, last_used_at, default_member_permissions FROM custom_commands WHERE id = $1 AND guild_id = $2
 `
 
 type GetCustomCommandParams struct {
@@ -76,12 +77,13 @@ func (q *Queries) GetCustomCommand(ctx context.Context, arg GetCustomCommandPara
 		&i.DeployedAt,
 		&i.DerivedPermissions,
 		&i.LastUsedAt,
+		&i.DefaultMemberPermissions,
 	)
 	return i, err
 }
 
 const getCustomCommandByName = `-- name: GetCustomCommandByName :one
-SELECT id, guild_id, name, description, enabled, parameters, actions, created_at, updated_at, deployed_at, derived_permissions, last_used_at FROM custom_commands WHERE name = $1 AND guild_id = $2
+SELECT id, guild_id, name, description, enabled, parameters, actions, created_at, updated_at, deployed_at, derived_permissions, last_used_at, default_member_permissions FROM custom_commands WHERE name = $1 AND guild_id = $2
 `
 
 type GetCustomCommandByNameParams struct {
@@ -105,12 +107,13 @@ func (q *Queries) GetCustomCommandByName(ctx context.Context, arg GetCustomComma
 		&i.DeployedAt,
 		&i.DerivedPermissions,
 		&i.LastUsedAt,
+		&i.DefaultMemberPermissions,
 	)
 	return i, err
 }
 
 const getCustomCommands = `-- name: GetCustomCommands :many
-SELECT id, guild_id, name, description, enabled, parameters, actions, created_at, updated_at, deployed_at, derived_permissions, last_used_at FROM custom_commands WHERE guild_id = $1
+SELECT id, guild_id, name, description, enabled, parameters, actions, created_at, updated_at, deployed_at, derived_permissions, last_used_at, default_member_permissions FROM custom_commands WHERE guild_id = $1
 `
 
 func (q *Queries) GetCustomCommands(ctx context.Context, guildID string) ([]CustomCommand, error) {
@@ -135,6 +138,7 @@ func (q *Queries) GetCustomCommands(ctx context.Context, guildID string) ([]Cust
 			&i.DeployedAt,
 			&i.DerivedPermissions,
 			&i.LastUsedAt,
+			&i.DefaultMemberPermissions,
 		); err != nil {
 			return nil, err
 		}
@@ -147,19 +151,20 @@ func (q *Queries) GetCustomCommands(ctx context.Context, guildID string) ([]Cust
 }
 
 const insertCustomCommand = `-- name: InsertCustomCommand :one
-INSERT INTO custom_commands (id, guild_id, name, description, parameters, actions, derived_permissions, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id, guild_id, name, description, enabled, parameters, actions, created_at, updated_at, deployed_at, derived_permissions, last_used_at
+INSERT INTO custom_commands (id, guild_id, name, description, parameters, actions, derived_permissions, default_member_permissions, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id, guild_id, name, description, enabled, parameters, actions, created_at, updated_at, deployed_at, derived_permissions, last_used_at, default_member_permissions
 `
 
 type InsertCustomCommandParams struct {
-	ID                 string
-	GuildID            string
-	Name               string
-	Description        string
-	Parameters         []byte
-	Actions            []byte
-	DerivedPermissions []byte
-	CreatedAt          pgtype.Timestamp
-	UpdatedAt          pgtype.Timestamp
+	ID                       string
+	GuildID                  string
+	Name                     string
+	Description              string
+	Parameters               []byte
+	Actions                  []byte
+	DerivedPermissions       []byte
+	DefaultMemberPermissions pgtype.Int8
+	CreatedAt                pgtype.Timestamp
+	UpdatedAt                pgtype.Timestamp
 }
 
 func (q *Queries) InsertCustomCommand(ctx context.Context, arg InsertCustomCommandParams) (CustomCommand, error) {
@@ -171,6 +176,7 @@ func (q *Queries) InsertCustomCommand(ctx context.Context, arg InsertCustomComma
 		arg.Parameters,
 		arg.Actions,
 		arg.DerivedPermissions,
+		arg.DefaultMemberPermissions,
 		arg.CreatedAt,
 		arg.UpdatedAt,
 	)
@@ -188,12 +194,13 @@ func (q *Queries) InsertCustomCommand(ctx context.Context, arg InsertCustomComma
 		&i.DeployedAt,
 		&i.DerivedPermissions,
 		&i.LastUsedAt,
+		&i.DefaultMemberPermissions,
 	)
 	return i, err
 }
 
 const setCustomCommandsDeployedAt = `-- name: SetCustomCommandsDeployedAt :one
-UPDATE custom_commands SET deployed_at = $2 WHERE guild_id = $1 RETURNING id, guild_id, name, description, enabled, parameters, actions, created_at, updated_at, deployed_at, derived_permissions, last_used_at
+UPDATE custom_commands SET deployed_at = $2 WHERE guild_id = $1 RETURNING id, guild_id, name, description, enabled, parameters, actions, created_at, updated_at, deployed_at, derived_permissions, last_used_at, default_member_permissions
 `
 
 type SetCustomCommandsDeployedAtParams struct {
@@ -217,24 +224,26 @@ func (q *Queries) SetCustomCommandsDeployedAt(ctx context.Context, arg SetCustom
 		&i.DeployedAt,
 		&i.DerivedPermissions,
 		&i.LastUsedAt,
+		&i.DefaultMemberPermissions,
 	)
 	return i, err
 }
 
 const updateCustomCommand = `-- name: UpdateCustomCommand :one
-UPDATE custom_commands SET name = $3, description = $4, enabled = $5, actions = $6, parameters = $7, derived_permissions = $8, updated_at = $9 WHERE id = $1 AND guild_id = $2 RETURNING id, guild_id, name, description, enabled, parameters, actions, created_at, updated_at, deployed_at, derived_permissions, last_used_at
+UPDATE custom_commands SET name = $3, description = $4, enabled = $5, actions = $6, parameters = $7, derived_permissions = $8, default_member_permissions = $9, updated_at = $10 WHERE id = $1 AND guild_id = $2 RETURNING id, guild_id, name, description, enabled, parameters, actions, created_at, updated_at, deployed_at, derived_permissions, last_used_at, default_member_permissions
 `
 
 type UpdateCustomCommandParams struct {
-	ID                 string
-	GuildID            string
-	Name               string
-	Description        string
-	Enabled            bool
-	Actions            []byte
-	Parameters         []byte
-	DerivedPermissions []byte
-	UpdatedAt          pgtype.Timestamp
+	ID                       string
+	GuildID                  string
+	Name                     string
+	Description              string
+	Enabled                  bool
+	Actions                  []byte
+	Parameters               []byte
+	DerivedPermissions       []byte
+	DefaultMemberPermissions pgtype.Int8
+	UpdatedAt                pgtype.Timestamp
 }
 
 func (q *Queries) UpdateCustomCommand(ctx context.Context, arg UpdateCustomCommandParams) (CustomCommand, error) {
@@ -247,6 +256,7 @@ func (q *Queries) UpdateCustomCommand(ctx context.Context, arg UpdateCustomComma
 		arg.Actions,
 		arg.Parameters,
 		arg.DerivedPermissions,
+		arg.DefaultMemberPermissions,
 		arg.UpdatedAt,
 	)
 	var i CustomCommand
@@ -263,6 +273,7 @@ func (q *Queries) UpdateCustomCommand(ctx context.Context, arg UpdateCustomComma
 		&i.DeployedAt,
 		&i.DerivedPermissions,
 		&i.LastUsedAt,
+		&i.DefaultMemberPermissions,
 	)
 	return i, err
 }

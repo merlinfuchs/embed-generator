@@ -9,6 +9,7 @@ import { useCommandActionsStore } from "../state/actions";
 import Tooltip from "./Tooltip";
 import { ArrowUpTrayIcon, XMarkIcon } from "@heroicons/react/20/solid";
 import CustomCommandParameters from "./CustomCommandParameters";
+import CustomCommandPermissions from "./CustomCommandPermissions";
 import type { CustomCommandParameterWire } from "../api/wire";
 
 export default function CustomCommandCreate({
@@ -26,6 +27,7 @@ export default function CustomCommandCreate({
   const [parameters, setParameters] = useState<CustomCommandParameterWire[]>(
     [],
   );
+  const [permissions, setPermissions] = useState<string | null>(null);
 
   const queryClient = useQueryClient();
   const createMutation = useCustomCommandCreateMutation();
@@ -43,6 +45,7 @@ export default function CustomCommandCreate({
           description,
           parameters: parameters,
           actions: actions || null,
+          default_member_permissions: permissions,
         },
       },
       {
@@ -51,6 +54,7 @@ export default function CustomCommandCreate({
             setName("");
             setDescription("");
             setParameters([]);
+            setPermissions(null);
             // The store is persisted under a fixed key, so without this the next new command
             // starts with the actions of the one just created.
             useCommandActionsStore.getState().setActionSet("new", {
@@ -119,6 +123,11 @@ export default function CustomCommandCreate({
           maxLength={100}
           value={description}
           onChange={setDescription}
+        />
+        <CustomCommandPermissions
+          name={name}
+          permissions={permissions}
+          setPermissions={setPermissions}
         />
         <CustomCommandParameters
           parameters={parameters || []}

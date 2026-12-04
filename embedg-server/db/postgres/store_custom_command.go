@@ -82,8 +82,12 @@ func (c *Client) CreateCustomCommand(ctx context.Context, customCommand model.Cu
 		Parameters:         customCommand.Parameters,
 		Actions:            rawActions,
 		DerivedPermissions: rawDerivedPermissions,
-		CreatedAt:          pgtype.Timestamp{Time: customCommand.CreatedAt, Valid: true},
-		UpdatedAt:          pgtype.Timestamp{Time: customCommand.UpdatedAt, Valid: true},
+		DefaultMemberPermissions: pgtype.Int8{
+			Int64: customCommand.DefaultMemberPermissions.Int64,
+			Valid: customCommand.DefaultMemberPermissions.Valid,
+		},
+		CreatedAt: pgtype.Timestamp{Time: customCommand.CreatedAt, Valid: true},
+		UpdatedAt: pgtype.Timestamp{Time: customCommand.UpdatedAt, Valid: true},
 	})
 	if err != nil {
 		return nil, err
@@ -111,7 +115,11 @@ func (c *Client) UpdateCustomCommand(ctx context.Context, customCommand model.Cu
 		Actions:            rawActions,
 		Parameters:         customCommand.Parameters,
 		DerivedPermissions: rawDerivedPermissions,
-		UpdatedAt:          pgtype.Timestamp{Time: customCommand.UpdatedAt, Valid: true},
+		DefaultMemberPermissions: pgtype.Int8{
+			Int64: customCommand.DefaultMemberPermissions.Int64,
+			Valid: customCommand.DefaultMemberPermissions.Valid,
+		},
+		UpdatedAt: pgtype.Timestamp{Time: customCommand.UpdatedAt, Valid: true},
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -196,5 +204,9 @@ func rowToCustomCommand(row pgmodel.CustomCommand) (*model.CustomCommand, error)
 		DeployedAt:         null.NewTime(row.DeployedAt.Time, row.DeployedAt.Valid),
 		DerivedPermissions: derivedPermissions,
 		LastUsedAt:         null.NewTime(row.LastUsedAt.Time, row.LastUsedAt.Valid),
+		DefaultMemberPermissions: null.NewInt(
+			row.DefaultMemberPermissions.Int64,
+			row.DefaultMemberPermissions.Valid,
+		),
 	}, nil
 }

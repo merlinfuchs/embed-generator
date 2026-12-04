@@ -58,18 +58,19 @@ type CustomBot struct {
 }
 
 type CustomCommand struct {
-	ID                 string
-	GuildID            string
-	Name               string
-	Description        string
-	Enabled            bool
-	Parameters         []byte
-	Actions            []byte
-	CreatedAt          pgtype.Timestamp
-	UpdatedAt          pgtype.Timestamp
-	DeployedAt         pgtype.Timestamp
-	DerivedPermissions []byte
-	LastUsedAt         pgtype.Timestamp
+	ID                       string
+	GuildID                  string
+	Name                     string
+	Description              string
+	Enabled                  bool
+	Parameters               []byte
+	Actions                  []byte
+	CreatedAt                pgtype.Timestamp
+	UpdatedAt                pgtype.Timestamp
+	DeployedAt               pgtype.Timestamp
+	DerivedPermissions       []byte
+	LastUsedAt               pgtype.Timestamp
+	DefaultMemberPermissions pgtype.Int8
 }
 
 type EmbedLink struct {
