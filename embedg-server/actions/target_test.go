@@ -98,6 +98,24 @@ func TestValidateUserTargets(t *testing.T) {
 			wantErr: "needs a Check Permissions action above it",
 		},
 		{
+			name: "others after a check whose permissions don't parse",
+			set: ActionSet{Actions: []Action{
+				{Type: ActionTypePermissionCheck, Permissions: "abc"},
+				{Type: ActionTypeAddRole, TargetID: "1", User: member},
+			}},
+			in:      in,
+			wantErr: "needs a Check Permissions action above it",
+		},
+		{
+			name: "others after a check whose roles don't parse",
+			set: ActionSet{Actions: []Action{
+				{Type: ActionTypePermissionCheck, Permissions: "00", RoleIDs: []string{"x"}},
+				{Type: ActionTypeAddRole, TargetID: "1", User: member},
+			}},
+			in:      in,
+			wantErr: "needs a Check Permissions action above it",
+		},
+		{
 			name: "others after a check that requires a role",
 			set: ActionSet{Actions: []Action{
 				{Type: ActionTypePermissionCheck, RoleIDs: []string{"5"}},

@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/disgoorg/disgo/discord"
+	"github.com/disgoorg/snowflake/v2"
 )
 
 // UserSource is where an action takes the member it acts on from.
@@ -123,10 +124,22 @@ func ValidateUserTargets(set ActionSet, in UserInputs) error {
 // of whoever uses the set. One that requires nothing lets everyone through.
 func limitedBefore(actions []Action) bool {
 	for _, a := range actions {
-		if a.Type != ActionTypePermissionCheck {
-			continue
+		if a.Type == ActionTypePermissionCheck && permissionCheckLimits(a) {
+			return true
 		}
-		if (a.Permissions != "" && a.Permissions != "0") || len(a.RoleIDs) != 0 {
+	}
+	return false
+}
+
+// permissionCheckLimits is whether a Check Permissions action requires a permission or role. Its
+// handler reads permissions that don't parse as none and skips role IDs that don't parse, so only
+// values that parse count.
+func permissionCheckLimits(a Action) bool {
+	if _, err := ParsePermissions(a.Permissions); err == nil {
+		return true
+	}
+	for _, id := range a.RoleIDs {
+		if _, err := snowflake.Parse(id); err == nil {
 			return true
 		}
 	}
