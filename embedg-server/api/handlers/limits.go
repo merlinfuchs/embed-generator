@@ -19,6 +19,26 @@ func CheckActionSetLimit(actionSet actions.ActionSet, features model.PlanFeature
 	return CheckActionMessages(actionSet, features)
 }
 
+// CheckUserTargets checks that the actions that act on someone other than whoever used them take
+// that member from something the set has.
+func CheckUserTargets(actionSet actions.ActionSet, in actions.UserInputs) error {
+	if err := actions.ValidateUserTargets(actionSet, in); err != nil {
+		return BadRequest("invalid_actions", fmt.Sprintf("Invalid actions: %s.", err))
+	}
+	return nil
+}
+
+// CheckMessageUserTargets is CheckUserTargets for every action set of a message.
+func CheckMessageUserTargets(sets map[string]actions.ActionSet, components []actions.ComponentWithActions) error {
+	selects := actions.UserSelectActionSets(components)
+	for id, set := range sets {
+		if err := CheckUserTargets(set, actions.UserInputs{Select: selects[id]}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // CheckFormActionSetLimit checks the actions that run when a form is submitted.
 func CheckFormActionSetLimit(actionSet actions.ActionSet, features model.PlanFeatures) error {
 	if err := checkActionCount(actionSet, features); err != nil {

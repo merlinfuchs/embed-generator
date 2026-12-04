@@ -15,7 +15,7 @@ Every plan can use forms. A server can have 3 forms for free, 10 with [Embed Gen
 2. Click **New Form** and give it a **Name**. Only you see the name, when you pick the form later.
 3. Set the **Title**. It's the heading of the pop-up in Discord.
 4. Add up to 5 **Fields**, one for each question. [Field Settings](#field-settings) lists what each one can do.
-5. Add the **Actions** that run when a member submits the form. They work like the actions of a button, for example a text response, a message to another channel, or adding a role.
+5. Add the **Actions** that run when a member submits the form. They work like the actions of a button, for example a text response, a message to another channel, or adding a role. A role action can also [give the role to the member picked](./interactive-components#give-a-role-to-someone-else) in a User Select field.
 
 ## Field Settings
 

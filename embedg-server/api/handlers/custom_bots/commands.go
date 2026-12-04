@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/disgoorg/disgo/discord"
 	"github.com/gofiber/fiber/v2"
 	"github.com/merlinfuchs/discordgo"
 	"github.com/merlinfuchs/embed-generator/embedg-server/actions"
@@ -134,6 +135,9 @@ func (h *CustomBotsHandler) HandleCreateCustomCommand(c *fiber.Ctx, req wire.Cus
 	if err := handlers.CheckActionSetLimit(actionSet, features); err != nil {
 		return err
 	}
+	if err := handlers.CheckUserTargets(actionSet, commandUserInputs(req.Parameters, req.DefaultMemberPermissions.Valid)); err != nil {
+		return err
+	}
 
 	existingCount, err := h.customCommandStore.CountCustomCommands(c.UserContext(), guildID)
 	if err != nil {
@@ -220,6 +224,9 @@ func (h *CustomBotsHandler) HandleUpdateCustomCommand(c *fiber.Ctx, req wire.Cus
 	}
 
 	if err := handlers.CheckActionSetLimit(actionSet, features); err != nil {
+		return err
+	}
+	if err := handlers.CheckUserTargets(actionSet, commandUserInputs(req.Parameters, req.DefaultMemberPermissions.Valid)); err != nil {
 		return err
 	}
 
@@ -501,6 +508,18 @@ type PermissionConflictError struct {
 
 func (e *PermissionConflictError) Error() string {
 	return fmt.Sprintf("Permission conflict between %s and %s", e.FirstName, e.SecondName)
+}
+
+// commandUserInputs is what the actions of a command with the parameters can take members from.
+// A restricted command has Who can use it permissions.
+func commandUserInputs(parameters []wire.CustomCommandParameterWire, restricted bool) actions.UserInputs {
+	in := actions.UserInputs{Restricted: restricted}
+	for _, p := range parameters {
+		if p.Type == int(discord.ApplicationCommandOptionTypeUser) || p.Type == int(discord.ApplicationCommandOptionTypeMentionable) {
+			in.Options = append(in.Options, p.Name)
+		}
+	}
+	return in
 }
 
 // derivePermissionsForUser records the authority the requesting user has over the command's actions,

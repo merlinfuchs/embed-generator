@@ -5,6 +5,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/merlinfuchs/embed-generator/embedg-server/api/wire"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 	"gopkg.in/guregu/null.v4"
 )
@@ -51,5 +52,20 @@ func TestCommandsToPayloadPermissionConflict(t *testing.T) {
 		if conflict.FirstName != "mod ban" || conflict.SecondName != "mod kick" {
 			t.Errorf("want the conflict between mod ban and mod kick, got %+v", conflict)
 		}
+	}
+}
+
+func TestCommandUserInputs(t *testing.T) {
+	got := commandUserInputs([]wire.CustomCommandParameterWire{
+		{Name: "text", Type: 3},
+		{Name: "member", Type: 6},
+		{Name: "role", Type: 8},
+		{Name: "anyone", Type: 9},
+	}, true)
+	if !got.Restricted {
+		t.Errorf("want a restricted command")
+	}
+	if len(got.Options) != 2 || got.Options[0] != "member" || got.Options[1] != "anyone" {
+		t.Fatalf("want the user and mentionable options, got %v", got.Options)
 	}
 }

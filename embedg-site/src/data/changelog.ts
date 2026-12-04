@@ -20,6 +20,11 @@ export const changelog: ChangeDay[] = [
     date: "2026-12-04",
     changes: [
       {
+        title: "Give roles to other members",
+        text: "Role actions can add, remove, or toggle a role for someone other than whoever used them. Pick a User argument of a custom command, a User Select field of a form, or the members picked in a User Select. A Check Permissions action above it has to require a permission or role.",
+        href: "/docs/guides/interactive-components#give-a-role-to-someone-else",
+      },
+      {
         title: "Pick who can use a custom command",
         text: "Each custom command has a Who can use it setting. Pick permissions like Manage Roles, and only members with them see and use the command. Without any, everyone can still use it.",
         href: "/docs/guides/custom-commands#who-can-use-a-command",

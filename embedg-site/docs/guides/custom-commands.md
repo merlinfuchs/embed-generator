@@ -49,7 +49,7 @@ You can create sub command groups & sub commands by adding a space to your comma
 
 ### Command Arguments
 
-You can add arguments to your Custom Commands which your members must fill out when they are running the command. These arguments can be used as [message variables](./variables) in your response messages.
+You can add arguments to your Custom Commands which your members must fill out when they are running the command. These arguments can be used as [message variables](./variables) in your response messages. A role action can also give a role to the member in a User argument, see [Give a Role to Someone Else](./interactive-components#give-a-role-to-someone-else).
 
 ### Command Actions
 
