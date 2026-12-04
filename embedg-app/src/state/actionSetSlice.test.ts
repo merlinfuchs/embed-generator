@@ -1,5 +1,9 @@
 import { beforeEach, expect, test } from "vitest";
-import { type MessageAction, messageActionSchema } from "../discord/schema";
+import {
+  type ActionCondition,
+  type MessageAction,
+  messageActionSchema,
+} from "../discord/schema";
 import { useCommandActionsStore } from "./actions";
 import { hasCheckBefore } from "./actionSetSlice";
 
@@ -102,6 +106,39 @@ test("a check that requires nothing doesn't count as one", () => {
   expect(hasCheckBefore({ actions: [check("8", []), role] }, 1)).toBe(true);
   expect(hasCheckBefore({ actions: [check("0", ["7"]), role] }, 1)).toBe(true);
   expect(hasCheckBefore({ actions: [role, check("8", [])] }, 1)).toBe(false);
+});
+
+test("a check counts when a condition limits who can use it", () => {
+  const check = (conditions: ActionCondition[]) =>
+    ({
+      type: 10,
+      id: 1,
+      permissions: "0",
+      role_ids: [],
+      conditions,
+      disable_default_response: false,
+    }) as MessageAction;
+  const role = { type: 3, id: 2, target_id: "50" } as MessageAction;
+  const counts = (conditions: ActionCondition[]) =>
+    hasCheckBefore({ actions: [check(conditions), role] }, 1);
+
+  expect(counts([{ type: "has_roles", role_ids: ["7"] }])).toBe(true);
+  expect(counts([{ type: "has_permissions", permissions: "8" }])).toBe(true);
+  expect(
+    counts([{ type: "outranks", user: { source: "option", name: "member" } }]),
+  ).toBe(true);
+  expect(
+    counts([
+      {
+        type: "has_roles",
+        user: { source: "option", name: "member" },
+        role_ids: ["7"],
+      },
+    ]),
+  ).toBe(false);
+  expect(
+    counts([{ type: "not_self", user: { source: "option", name: "member" } }]),
+  ).toBe(false);
 });
 
 test("a check keeps its conditions and drops them when cleared", () => {

@@ -105,7 +105,7 @@ A role action can also act on another member. Pick who under **Member** in the a
 
 One action can change the role for up to 10 members at a time. The default response then says who got or lost the role.
 
-The role action needs a [Check Permissions](#check-permissions) action above it that requires a permission or role. Without one, anyone who can use the component, command, or form could change the role for other members. In a custom command, permissions under [Who can use it](./custom-commands#who-can-use-a-command) work too.
+The role action needs a [Check Permissions](#check-permissions) action above it that requires a permission or role. Without one, anyone who can use the component, command, or form could change the role for other members. The **Ranks Below Whoever Uses It** condition counts too. In a custom command, permissions under [Who can use it](./custom-commands#who-can-use-a-command) work too.
 
 ### Check Permissions
 

@@ -63,6 +63,18 @@ func (c Condition) Premium() bool {
 	return c.Type == ConditionTypeOutranks || c.Type == ConditionTypeCompare
 }
 
+// limitsWhoCanUse is whether the condition requires something of whoever uses the set, or keeps them
+// from acting on members above them.
+func (c Condition) limitsWhoCanUse() bool {
+	switch c.Type {
+	case ConditionTypeHasPermissions, ConditionTypeHasRoles:
+		return c.User.IsInvoker()
+	case ConditionTypeOutranks:
+		return true
+	}
+	return false
+}
+
 // validateConditions checks the conditions of every action in the set, taking the members they
 // check from in.
 func validateConditions(set ActionSet, in UserInputs) error {

@@ -60,7 +60,27 @@ export function hasCheckBefore(set: MessageActionSet | undefined, i: number) {
 function limitsWhoCanUse(action: MessageAction) {
   if (action.type !== 10) return false;
   const permissions = action.permissions || "0";
-  return permissions !== "0" || action.role_ids.length > 0;
+  return (
+    permissions !== "0" ||
+    action.role_ids.length > 0 ||
+    !!action.conditions?.some(conditionLimitsWhoCanUse)
+  );
+}
+
+/**
+ * Whether the condition requires something of whoever uses the set, or keeps
+ * them from acting on members above them.
+ */
+function conditionLimitsWhoCanUse(condition: ActionCondition) {
+  switch (condition.type) {
+    case "has_permissions":
+    case "has_roles":
+      return !condition.user || condition.user.source === "invoker";
+    case "outranks":
+      return true;
+    default:
+      return false;
+  }
 }
 
 const manageRolesPermission = (1n << 28n).toString();

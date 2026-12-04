@@ -150,6 +150,9 @@ func permissionCheckLimits(a Action) bool {
 		if _, err := snowflake.Parse(id); err == nil {
 			return true
 		}
+		if slices.ContainsFunc(a.Conditions, Condition.limitsWhoCanUse) {
+			return true
+		}
 	}
 	return false
 }

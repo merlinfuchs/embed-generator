@@ -124,6 +124,34 @@ func TestValidateUserTargets(t *testing.T) {
 			in: in,
 		},
 		{
+			name: "others after a condition on whoever uses it",
+			set: ActionSet{Actions: []Action{
+				{Type: ActionTypePermissionCheck, Conditions: []Condition{{Type: ConditionTypeHasRoles, RoleIDs: []string{"5"}}}},
+				{Type: ActionTypeAddRole, TargetID: "1", User: member},
+			}},
+			in: in,
+		},
+		{
+			name: "others after Ranks Below",
+			set: ActionSet{Actions: []Action{
+				{Type: ActionTypePermissionCheck, Conditions: []Condition{{Type: ConditionTypeOutranks, User: member}}},
+				{Type: ActionTypeRemoveRole, TargetID: "1", User: member},
+			}},
+			in: in,
+		},
+		{
+			name: "others after conditions that don't limit who can use it",
+			set: ActionSet{Actions: []Action{
+				{Type: ActionTypePermissionCheck, Conditions: []Condition{
+					{Type: ConditionTypeNotSelf, User: member},
+					{Type: ConditionTypeHasRoles, User: member, RoleIDs: []string{"5"}},
+				}},
+				{Type: ActionTypeAddRole, TargetID: "1", User: member},
+			}},
+			in:      in,
+			wantErr: "needs a Check Permissions action above it",
+		},
+		{
 			name: "others in a command with Who can use it",
 			set:  ActionSet{Actions: []Action{{Type: ActionTypeAddRole, TargetID: "1", User: member}}},
 			in:   UserInputs{Options: []string{"member"}, Restricted: true},
