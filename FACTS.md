@@ -47,6 +47,7 @@ Features (feature | what it means for the user | free or paid):
 - Webhooks in Server Settings: every webhook in the server's channels and who created it, grouped by the bot that made it, deleted ones kept a year. Only the owner and administrators see it. No webhook URLs | find out where a webhook came from and which bots post in the server | free
 - Who Sent This in a message's Apps menu in Discord: names who sent and last edited a message through Embed Generator, as far back as the Audit Log goes, or for other webhooks the webhook and who created it. Members with Manage Messages or Manage Webhooks can use it, and only they see the answer | find out who's behind a webhook message | free
 - Restore and edit sent messages | fix a typo in a message that's already posted | free
+- Multiple messages | build up to 10 messages in editor tabs and send or edit them together, in order | free
 - Polls | a question with up to 10 answers that members vote on, shown below the embeds | free
 - Import Discohook JSON, backups, and ?data= links | bring existing messages over without rebuilding them | free
 - Fluxer webhooks | send the same messages to Fluxer | free
