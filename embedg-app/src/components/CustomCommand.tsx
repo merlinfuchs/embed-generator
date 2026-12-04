@@ -194,15 +194,15 @@ export default function CustomCommand({ cmd }: { cmd: CustomCommandWire }) {
                 value={description}
                 onChange={setDescription}
               />
-              <CustomCommandParameters
-                parameters={parameters || []}
-                setParameters={setParameters}
-                cmdId={cmd.id}
-              />
               <CustomCommandPermissions
                 name={name}
                 permissions={permissions}
                 setPermissions={setPermissions}
+              />
+              <CustomCommandParameters
+                parameters={parameters || []}
+                setParameters={setParameters}
+                cmdId={cmd.id}
               />
               <CommandActionSet cmdId={cmd.id} />
             </div>

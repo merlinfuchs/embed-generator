@@ -124,15 +124,15 @@ export default function CustomCommandCreate({
           value={description}
           onChange={setDescription}
         />
-        <CustomCommandParameters
-          parameters={parameters || []}
-          setParameters={setParameters}
-          cmdId="new"
-        />
         <CustomCommandPermissions
           name={name}
           permissions={permissions}
           setPermissions={setPermissions}
+        />
+        <CustomCommandParameters
+          parameters={parameters || []}
+          setParameters={setParameters}
+          cmdId="new"
         />
         <CommandActionSet cmdId="new" />
       </div>
