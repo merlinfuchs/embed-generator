@@ -18,12 +18,7 @@ import (
 
 // permissionCheckFailure is the default response of a Check Permissions action that doesn't pass,
 // or "" when it passes.
-func (m *ActionHandler) permissionCheckFailure(
-	interaction discord.Interaction,
-	action actions.Action,
-	users inputUsers,
-	templates *template.TemplateContext,
-) (string, error) {
+func permissionCheckFailure(interaction discord.Interaction, action actions.Action) (string, error) {
 	member := interaction.Member()
 	if member == nil {
 		return "", userErr("This can only be used in a server.")
@@ -41,6 +36,24 @@ func (m *ActionHandler) permissionCheckFailure(
 		if !slices.Contains(member.RoleIDs, id) {
 			return "You don't have the required roles to use this component or command.", nil
 		}
+	}
+	return "", nil
+}
+
+// checkConditionsFailure is the default response of a Check Conditions action that doesn't pass,
+// or "" when it passes.
+func (m *ActionHandler) checkConditionsFailure(
+	interaction discord.Interaction,
+	action actions.Action,
+	users inputUsers,
+	templates *template.TemplateContext,
+) (string, error) {
+	if interaction.Member() == nil {
+		return "", userErr("This can only be used in a server.")
+	}
+	// Saving rejects a check without conditions, which would let everyone through.
+	if len(action.Conditions) == 0 {
+		return "", userErr("This check has no conditions. Ask a server admin to add one.")
 	}
 
 	for _, c := range action.Conditions {

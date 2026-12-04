@@ -20,13 +20,13 @@ export const changelog: ChangeDay[] = [
     date: "2026-12-04",
     changes: [
       {
-        title: "Check more in Check Permissions",
-        text: "Check Permissions actions can have conditions. Check that a member has or lacks roles or permissions, that a command isn't used on yourself, or, with Premium, that the member ranks below you or that a text matches.",
-        href: "/docs/guides/interactive-components#check-permissions",
+        title: "Check Conditions action",
+        text: "The new Check Conditions action stops the actions after it unless every condition passes. Check that a member has or lacks roles or permissions, that a command isn't used on yourself, or, with Premium, that the member ranks below you or that a text matches. It replaces Check Permissions, and existing Check Permissions actions keep working.",
+        href: "/docs/guides/interactive-components#check-conditions",
       },
       {
         title: "Give roles to other members",
-        text: "Role actions can add, remove, or toggle a role for someone other than whoever used them. Pick a User argument of a custom command, a User Select field of a form, or the members picked in a User Select. A Check Permissions action above it has to require a permission or role.",
+        text: "Role actions can add, remove, or toggle a role for someone other than whoever used them. Pick a User argument of a custom command, a User Select field of a form, or the members picked in a User Select. A Check Conditions action above it has to require a permission or role.",
         href: "/docs/guides/interactive-components#give-a-role-to-someone-else",
       },
       {

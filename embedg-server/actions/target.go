@@ -91,9 +91,9 @@ func ValidateUserTargets(set ActionSet, in UserInputs) error {
 		if a.TargetsOthers() && !in.Restricted && !limitedBefore(set.Actions[:i]) {
 			// Only commands have options to take a member from.
 			if len(in.Options) != 0 {
-				return fmt.Errorf("action %d changes the role for other members, so it needs a Check Permissions action above it that requires a permission or role, or permissions under Who can use it", pos)
+				return fmt.Errorf("action %d changes the role for other members, so it needs a Check Conditions action above it that requires a permission or role, or permissions under Who can use it", pos)
 			}
-			return fmt.Errorf("action %d changes the role for other members, so it needs a Check Permissions action above it that requires a permission or role", pos)
+			return fmt.Errorf("action %d changes the role for other members, so it needs a Check Conditions action above it that requires a permission or role", pos)
 		}
 	}
 	return validateConditions(set, in)
@@ -128,12 +128,19 @@ func validateUserRef(ref UserRef, in UserInputs) error {
 	return nil
 }
 
-// limitedBefore is whether one of the actions is a Check Permissions action that requires something
-// of whoever uses the set. One that requires nothing lets everyone through.
+// limitedBefore is whether one of the actions is a check that requires something of whoever uses
+// the set. One that requires nothing lets everyone through.
 func limitedBefore(actions []Action) bool {
 	for _, a := range actions {
-		if a.Type == ActionTypePermissionCheck && permissionCheckLimits(a) {
-			return true
+		switch a.Type {
+		case ActionTypePermissionCheck:
+			if permissionCheckLimits(a) {
+				return true
+			}
+		case ActionTypeCheckConditions:
+			if slices.ContainsFunc(a.Conditions, Condition.limitsWhoCanUse) {
+				return true
+			}
 		}
 	}
 	return false
@@ -148,9 +155,6 @@ func permissionCheckLimits(a Action) bool {
 	}
 	for _, id := range a.RoleIDs {
 		if _, err := snowflake.Parse(id); err == nil {
-			return true
-		}
-		if slices.ContainsFunc(a.Conditions, Condition.limitsWhoCanUse) {
 			return true
 		}
 	}

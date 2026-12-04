@@ -84,8 +84,10 @@ test("a check can be put in front of a role action", () => {
   addCheckBefore(CMD, 0);
 
   const actions = useCommandActionsStore.getState().actions[CMD].actions;
-  expect(actions.map((a) => a.type)).toEqual([10, 3]);
-  expect(actions[0]).toMatchObject({ permissions: "268435456" });
+  expect(actions.map((a) => a.type)).toEqual([15, 3]);
+  expect(actions[0]).toMatchObject({
+    conditions: [{ type: "has_permissions", permissions: "268435456" }],
+  });
   expect(messageActionSchema.safeParse(actions[0]).success).toBe(true);
   expect(hasCheckBefore({ actions }, 1)).toBe(true);
 });
@@ -111,10 +113,8 @@ test("a check that requires nothing doesn't count as one", () => {
 test("a check counts when a condition limits who can use it", () => {
   const check = (conditions: ActionCondition[]) =>
     ({
-      type: 10,
+      type: 15,
       id: 1,
-      permissions: "0",
-      role_ids: [],
       conditions,
       disable_default_response: false,
     }) as MessageAction;
@@ -141,10 +141,11 @@ test("a check counts when a condition limits who can use it", () => {
   ).toBe(false);
 });
 
-test("a check keeps its conditions and drops them when cleared", () => {
+test("a check needs at least one condition", () => {
   const { setActionType, setActionConditions } =
     useCommandActionsStore.getState();
-  setActionType(CMD, 0, 10);
+  setActionType(CMD, 0, 15);
+  expect(messageActionSchema.safeParse(firstAction()).success).toBe(false);
 
   setActionConditions(CMD, 0, [
     { type: "not_self", user: { source: "option", name: "member" } },
@@ -153,15 +154,53 @@ test("a check keeps its conditions and drops them when cleared", () => {
   expect(firstAction()).toMatchObject({
     conditions: [{ type: "not_self" }],
   });
+});
 
-  setActionConditions(CMD, 0, []);
-  expect("conditions" in firstAction()).toBe(false);
+test("switching a Check Permissions action keeps what it checks", () => {
+  const { setActionSet, setActionType } = useCommandActionsStore.getState();
+  setActionSet(CMD, {
+    actions: [
+      {
+        id: 1,
+        type: 10,
+        permissions: "8",
+        role_ids: ["7"],
+        disable_default_response: true,
+        text: "Staff only.",
+      },
+    ],
+  });
+  setActionType(CMD, 0, 15);
+
+  expect(firstAction()).toEqual({
+    id: 1,
+    type: 15,
+    conditions: [
+      { type: "has_permissions", permissions: "8" },
+      { type: "has_roles", role_ids: ["7"] },
+    ],
+    disable_default_response: true,
+    text: "Staff only.",
+  });
+  expect(messageActionSchema.safeParse(firstAction()).success).toBe(true);
+});
+
+test("Check Permissions actions don't take conditions", () => {
+  const parsed = messageActionSchema.parse({
+    id: 1,
+    type: 10,
+    permissions: "0",
+    role_ids: [],
+    disable_default_response: false,
+    conditions: [{ type: "has_roles", role_ids: ["7"] }],
+  });
+  expect("conditions" in parsed).toBe(false);
 });
 
 test("a condition without permissions doesn't validate", () => {
   const { setActionType, setActionConditions } =
     useCommandActionsStore.getState();
-  setActionType(CMD, 0, 10);
+  setActionType(CMD, 0, 15);
   setActionConditions(CMD, 0, [{ type: "has_permissions", permissions: "0" }]);
   expect(messageActionSchema.safeParse(firstAction()).success).toBe(false);
 });
@@ -169,9 +208,7 @@ test("a condition without permissions doesn't validate", () => {
 test("a text condition without a value loads, as the server leaves it out", () => {
   const parsed = messageActionSchema.safeParse({
     id: 1,
-    type: 10,
-    permissions: "0",
-    role_ids: [],
+    type: 15,
     disable_default_response: false,
     conditions: [
       { type: "compare", text: "{{.Channel.ID}}", operator: "not_equals" },

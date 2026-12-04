@@ -691,9 +691,20 @@ export const messageActionSchema = z
         (d) => d ?? undefined,
         z.array(z.string()).default([]),
       ),
+      disable_default_response: z.preprocess(
+        (d) => d ?? undefined,
+        z.boolean().default(false),
+      ),
+      text: z.preprocess((d) => d ?? undefined, z.string().default("")),
+    }),
+  )
+  .or(
+    z.object({
+      type: z.literal(15), // condition check
+      id: uniqueIdSchema.default(() => getUniqueId()),
       conditions: z.preprocess(
         (d) => d ?? undefined,
-        z.array(actionConditionSchema).optional(),
+        z.array(actionConditionSchema).default([]),
       ),
       disable_default_response: z.preprocess(
         (d) => d ?? undefined,

@@ -94,7 +94,7 @@ func TestPermissionCheckConditions(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			check := tt.check
-			check.Type = actions.ActionTypePermissionCheck
+			check.Type = actions.ActionTypeCheckConditions
 			check.Conditions = []actions.Condition{tt.condition}
 			set := actions.ActionSet{Actions: []actions.Action{check, {Type: actions.ActionTypeTextResponse, Text: "ok"}}}
 
@@ -145,7 +145,7 @@ func TestOutranks(t *testing.T) {
 // Picking only roles in a mentionable select leaves no member to check, which must not pass.
 func TestConditionWithoutPickedMembersFails(t *testing.T) {
 	set := actions.ActionSet{Actions: []actions.Action{
-		{Type: actions.ActionTypePermissionCheck, Conditions: []actions.Condition{
+		{Type: actions.ActionTypeCheckConditions, Conditions: []actions.Condition{
 			{Type: actions.ConditionTypeNotSelf, User: &actions.UserRef{Source: actions.UserSourceSelected}},
 		}},
 		{Type: actions.ActionTypeTextResponse, Text: "ok"},

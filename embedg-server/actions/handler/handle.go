@@ -565,8 +565,14 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 					Flags:   discord.MessageFlagEphemeral,
 				})
 			}
-		case actions.ActionTypePermissionCheck:
-			failure, err := m.permissionCheckFailure(interaction, action, users, templates)
+		case actions.ActionTypePermissionCheck, actions.ActionTypeCheckConditions:
+			var failure string
+			var err error
+			if action.Type == actions.ActionTypePermissionCheck {
+				failure, err = permissionCheckFailure(interaction, action)
+			} else {
+				failure, err = m.checkConditionsFailure(interaction, action, users, templates)
+			}
 			if err != nil {
 				return err
 			}

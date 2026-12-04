@@ -77,7 +77,7 @@ func TestValidateUserTargets(t *testing.T) {
 			name:    "others without a check",
 			set:     ActionSet{Actions: []Action{{Type: ActionTypeRemoveRole, TargetID: "1", User: member}}},
 			in:      in,
-			wantErr: "action 1 changes the role for other members, so it needs a Check Permissions action above it",
+			wantErr: "action 1 changes the role for other members, so it needs a Check Conditions action above it",
 		},
 		{
 			name: "others after a check that requires nothing",
@@ -86,7 +86,7 @@ func TestValidateUserTargets(t *testing.T) {
 				{Type: ActionTypeToggleRole, TargetID: "1", User: member},
 			}},
 			in:      in,
-			wantErr: "needs a Check Permissions action above it",
+			wantErr: "needs a Check Conditions action above it",
 		},
 		{
 			name: "others before a check",
@@ -95,7 +95,7 @@ func TestValidateUserTargets(t *testing.T) {
 				{Type: ActionTypePermissionCheck, Permissions: "8"},
 			}},
 			in:      in,
-			wantErr: "needs a Check Permissions action above it",
+			wantErr: "needs a Check Conditions action above it",
 		},
 		{
 			name: "others after a check whose permissions don't parse",
@@ -126,7 +126,7 @@ func TestValidateUserTargets(t *testing.T) {
 		{
 			name: "others after a condition on whoever uses it",
 			set: ActionSet{Actions: []Action{
-				{Type: ActionTypePermissionCheck, Conditions: []Condition{{Type: ConditionTypeHasRoles, RoleIDs: []string{"5"}}}},
+				{Type: ActionTypeCheckConditions, Conditions: []Condition{{Type: ConditionTypeHasRoles, RoleIDs: []string{"5"}}}},
 				{Type: ActionTypeAddRole, TargetID: "1", User: member},
 			}},
 			in: in,
@@ -134,7 +134,7 @@ func TestValidateUserTargets(t *testing.T) {
 		{
 			name: "others after Ranks Below",
 			set: ActionSet{Actions: []Action{
-				{Type: ActionTypePermissionCheck, Conditions: []Condition{{Type: ConditionTypeOutranks, User: member}}},
+				{Type: ActionTypeCheckConditions, Conditions: []Condition{{Type: ConditionTypeOutranks, User: member}}},
 				{Type: ActionTypeRemoveRole, TargetID: "1", User: member},
 			}},
 			in: in,
@@ -142,14 +142,14 @@ func TestValidateUserTargets(t *testing.T) {
 		{
 			name: "others after conditions that don't limit who can use it",
 			set: ActionSet{Actions: []Action{
-				{Type: ActionTypePermissionCheck, Conditions: []Condition{
+				{Type: ActionTypeCheckConditions, Conditions: []Condition{
 					{Type: ConditionTypeNotSelf, User: member},
 					{Type: ConditionTypeHasRoles, User: member, RoleIDs: []string{"5"}},
 				}},
 				{Type: ActionTypeAddRole, TargetID: "1", User: member},
 			}},
 			in:      in,
-			wantErr: "needs a Check Permissions action above it",
+			wantErr: "needs a Check Conditions action above it",
 		},
 		{
 			name: "others in a command with Who can use it",

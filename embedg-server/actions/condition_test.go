@@ -9,7 +9,7 @@ func TestValidateConditions(t *testing.T) {
 	in := UserInputs{Options: []string{"member"}}
 	option := &UserRef{Source: UserSourceOption, Name: "member"}
 	check := func(conditions ...Condition) ActionSet {
-		return ActionSet{Actions: []Action{{Type: ActionTypePermissionCheck, Conditions: conditions}}}
+		return ActionSet{Actions: []Action{{Type: ActionTypeCheckConditions, Conditions: conditions}}}
 	}
 
 	tests := []struct {
@@ -27,6 +27,25 @@ func TestValidateConditions(t *testing.T) {
 			name:    "on another action",
 			set:     ActionSet{Actions: []Action{{Type: ActionTypeTextResponse, Conditions: []Condition{{Type: ConditionTypeNotSelf, User: option}}}}},
 			wantErr: "action 1 can't have conditions",
+		},
+		{
+			name:    "on a Check Permissions action",
+			set:     ActionSet{Actions: []Action{{Type: ActionTypePermissionCheck, Conditions: []Condition{{Type: ConditionTypeNotSelf, User: option}}}}},
+			wantErr: "action 1 can't have conditions",
+		},
+		{
+			name:    "no conditions",
+			set:     check(),
+			wantErr: "action 1 needs at least one condition",
+		},
+		{
+			name: "required roles",
+			set: ActionSet{Actions: []Action{{
+				Type:       ActionTypeCheckConditions,
+				RoleIDs:    []string{"1"},
+				Conditions: []Condition{{Type: ConditionTypeHasRoles, RoleIDs: []string{"1"}}},
+			}}},
+			wantErr: "don't take required permissions or roles",
 		},
 		{
 			name:    "too many",

@@ -802,8 +802,8 @@ export const ACTION_CONDITION_ROLES_LIMIT = 25;
 export const ACTION_CONDITION_TEXT_LIMIT = 2000;
 
 /**
- * Something a Check Permissions action checks besides the permissions and
- * roles of whoever used it. Without a user, it checks whoever used it.
+ * Something a Check Conditions action checks. Without a user, it checks
+ * whoever used it.
  */
 export const actionConditionSchema = z.union([
   z.object({
@@ -918,10 +918,6 @@ export const messageActionSchema = z
       id: uniqueIdSchema.default(() => getUniqueId()),
       permissions: z.string().default("0"),
       role_ids: z.array(z.string()),
-      conditions: z
-        .array(actionConditionSchema)
-        .max(ACTION_CONDITIONS_LIMIT)
-        .optional(),
       disable_default_response: z.literal(false),
     }),
   )
@@ -931,10 +927,29 @@ export const messageActionSchema = z
       id: uniqueIdSchema.default(() => getUniqueId()),
       permissions: z.string().default("0"),
       role_ids: z.array(z.string()),
+      disable_default_response: z.literal(true),
+      text: z.string().min(1).max(2000),
+    }),
+  )
+  .or(
+    z.object({
+      type: z.literal(15), // condition check with default response
+      id: uniqueIdSchema.default(() => getUniqueId()),
       conditions: z
         .array(actionConditionSchema)
-        .max(ACTION_CONDITIONS_LIMIT)
-        .optional(),
+        .min(1, "Add at least one condition")
+        .max(ACTION_CONDITIONS_LIMIT),
+      disable_default_response: z.literal(false),
+    }),
+  )
+  .or(
+    z.object({
+      type: z.literal(15), // condition check with custom response
+      id: uniqueIdSchema.default(() => getUniqueId()),
+      conditions: z
+        .array(actionConditionSchema)
+        .min(1, "Add at least one condition")
+        .max(ACTION_CONDITIONS_LIMIT),
       disable_default_response: z.literal(true),
       text: z.string().min(1).max(2000),
     }),

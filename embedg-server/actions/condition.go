@@ -6,7 +6,7 @@ import (
 	"github.com/disgoorg/snowflake/v2"
 )
 
-// ConditionType is what a condition of a Check Permissions action checks.
+// ConditionType is what a condition of a Check Conditions action checks.
 type ConditionType string
 
 const (
@@ -36,7 +36,7 @@ const (
 )
 
 const (
-	// MaxConditions is how many conditions one Check Permissions action can have.
+	// MaxConditions is how many conditions one Check Conditions action can have.
 	MaxConditions = 10
 	// MaxConditionRoles is how many roles one condition can name.
 	MaxConditionRoles = 25
@@ -44,8 +44,8 @@ const (
 	MaxConditionTextLength = 2000
 )
 
-// Condition is something a Check Permissions action checks besides the permissions and roles of
-// whoever used it. The action stops the ones after it unless all of its conditions pass.
+// Condition is something a Check Conditions action checks. The action stops the ones after it unless
+// all of its conditions pass.
 type Condition struct {
 	Type ConditionType `json:"type"`
 	// User is the member the condition checks. Without it, it checks whoever used the component,
@@ -79,12 +79,18 @@ func (c Condition) limitsWhoCanUse() bool {
 // check from in.
 func validateConditions(set ActionSet, in UserInputs) error {
 	for i, a := range set.Actions {
-		if len(a.Conditions) == 0 {
+		pos := i + 1
+		if a.Type != ActionTypeCheckConditions {
+			if len(a.Conditions) != 0 {
+				return fmt.Errorf("action %d can't have conditions", pos)
+			}
 			continue
 		}
-		pos := i + 1
-		if a.Type != ActionTypePermissionCheck {
-			return fmt.Errorf("action %d can't have conditions", pos)
+		if len(a.Conditions) == 0 {
+			return fmt.Errorf("action %d needs at least one condition", pos)
+		}
+		if (a.Permissions != "" && a.Permissions != "0") || len(a.RoleIDs) != 0 {
+			return fmt.Errorf("action %d checks conditions, which don't take required permissions or roles", pos)
 		}
 		if len(a.Conditions) > MaxConditions {
 			return fmt.Errorf("action %d has more than %d conditions", pos, MaxConditions)

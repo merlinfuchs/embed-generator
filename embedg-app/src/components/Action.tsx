@@ -52,7 +52,7 @@ interface Props {
    */
   userSources?: ActionUserSource[];
   /**
-   * Whether something limits who can use the action, like a Check Permissions
+   * Whether something limits who can use the action, like a Check Conditions
    * action before it that requires a permission or role.
    */
   checkedBefore?: boolean;
@@ -94,11 +94,12 @@ const actionDescriptions = {
   7: "Send a saved message to the user via DM.",
   8: "Edit the message with a new text message.",
   9: "Edit the message with a saved message.",
-  10: "Check if the user has the required permissions and roles, and that every condition passes. Otherwise the actions after this one don't run.",
+  10: "Check if the user has the required permissions and roles. Check Conditions can check the same and more.",
   11: "Send a text message to another channel.",
   12: "Send a saved message to another channel.",
   13: "Open a form for the user to fill in. This has to be the last action, and no action before it can reply. The form's own actions run when it's submitted.",
   14: "Send the answers to another tool, like Zapier, n8n or your own server. Paste the webhook URL that the tool gives you.",
+  15: "Check that every condition passes. Otherwise the actions after this one don't run.",
 } as const;
 
 /** The descriptions of the role actions that act on the member picked for them. */
@@ -189,6 +190,8 @@ export default function Action({
         return "remove_role";
       case 10:
         return "check_permissions";
+      case 15:
+        return "check_conditions";
       case 13:
         return "show_form";
       case 14:
@@ -217,8 +220,8 @@ export default function Action({
       case "remove_role":
         setType(4);
         break;
-      case "check_permissions":
-        setType(10);
+      case "check_conditions":
+        setType(15);
         break;
       case "show_form":
         setType(13);
@@ -343,7 +346,11 @@ export default function Action({
                   <option value="toggle_role">Toggle Role</option>
                   <option value="add_role">Add Role</option>
                   <option value="remove_role">Remove Role</option>
-                  <option value="check_permissions">Check Permissions</option>
+                  <option value="check_conditions">Check Conditions</option>
+                  {/* Only actions that already are one can stay one. */}
+                  {action.type === 10 && (
+                    <option value="check_permissions">Check Permissions</option>
+                  )}
                   {!inForm && <option value="show_form">Show Form</option>}
                   {inForm && (
                     <option value="send_answers">
@@ -422,6 +429,7 @@ export default function Action({
                 action.type === 3 ||
                 action.type === 4 ||
                 action.type === 10 ||
+                action.type === 15 ||
                 action.type === 11 ||
                 action.type === 12 ||
                 action.type === 14) &&
@@ -558,6 +566,19 @@ export default function Action({
                   onChange={setRoleIds}
                 />
               </div>
+              {action.disable_default_response && (
+                <EditorInput
+                  label="Error Response"
+                  type="textarea"
+                  value={action.text || ""}
+                  onChange={(v) => setText(v)}
+                  controls={true}
+                />
+              )}
+            </>
+          ) : null}
+          {action.type === 15 ? (
+            <>
               <div className="flex-none">
                 <div className="mb-1.5 flex items-baseline gap-2">
                   <div className="uppercase text-mist-300 text-sm font-medium">
@@ -571,7 +592,7 @@ export default function Action({
                 </div>
                 <ActionConditions
                   guildId={guildId}
-                  conditions={action.conditions ?? []}
+                  conditions={action.conditions}
                   onChange={setConditions}
                   userSources={userSources}
                   advancedLocked={advancedLocked}
@@ -602,7 +623,7 @@ export default function Action({
             <div className="flex items-start gap-2 text-red text-sm whitespace-normal">
               <ExclamationCircleIcon className="h-5 w-5 flex-none" />
               <div>
-                This needs a Check Permissions action above it that requires a
+                This needs a Check Conditions action above it that requires a
                 permission or role
                 {whoCanUseIt ? ", or permissions under Who can use it" : ""}.
                 Otherwise anyone could change the role for other members.{" "}
