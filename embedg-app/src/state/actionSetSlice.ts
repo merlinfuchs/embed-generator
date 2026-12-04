@@ -54,31 +54,40 @@ export interface ActionSetActions {
  * index i. One that requires nothing lets everyone through.
  */
 export function hasCheckBefore(set: MessageActionSet | undefined, i: number) {
-  return !!set?.actions.slice(0, i).some(limitsWhoCanUse);
+  const action = set?.actions[i];
+  const target = action && "user" in action ? action.user : undefined;
+  return !!set?.actions.slice(0, i).some((a) => limitsWhoCanUse(a, target));
 }
 
-function limitsWhoCanUse(action: MessageAction) {
+function limitsWhoCanUse(action: MessageAction, target?: ActionUserRef) {
   if (action.type === 10) {
     const permissions = action.permissions || "0";
     return permissions !== "0" || action.role_ids.length > 0;
   }
   if (action.type === 15) {
-    return action.conditions.some(conditionLimitsWhoCanUse);
+    return action.conditions.some((c) => conditionLimitsWhoCanUse(c, target));
   }
   return false;
 }
 
 /**
  * Whether the condition requires something of whoever uses the set, or keeps
- * them from acting on members above them.
+ * them from acting on target when they don't rank above it.
  */
-function conditionLimitsWhoCanUse(condition: ActionCondition) {
+function conditionLimitsWhoCanUse(
+  condition: ActionCondition,
+  target?: ActionUserRef,
+) {
   switch (condition.type) {
     case "has_permissions":
     case "has_roles":
       return !condition.user || condition.user.source === "invoker";
     case "outranks":
-      return true;
+      return (
+        !!target &&
+        condition.user.source === target.source &&
+        condition.user.name === target.name
+      );
     default:
       return false;
   }

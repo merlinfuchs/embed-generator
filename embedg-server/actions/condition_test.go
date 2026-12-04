@@ -103,6 +103,12 @@ func TestValidateConditions(t *testing.T) {
 			wantErr: "needs text",
 		},
 		{
+			name:    "contains nothing",
+			set:     check(Condition{Type: ConditionTypeCompare, Text: "{{.User.ID}}", Operator: CompareOperatorContains}),
+			wantErr: "needs a value to look for",
+		},
+		{name: "equals nothing", set: check(Condition{Type: ConditionTypeCompare, Text: "{{.User.ID}}", Operator: CompareOperatorEquals})},
+		{
 			name:    "long text",
 			set:     check(Condition{Type: ConditionTypeCompare, Text: strings.Repeat("a", MaxConditionTextLength+1), Operator: CompareOperatorEquals}),
 			wantErr: "longer than 2000",

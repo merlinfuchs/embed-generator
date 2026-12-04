@@ -825,13 +825,19 @@ export const actionConditionSchema = z.union([
     type: z.literal("not_self").or(z.literal("outranks")),
     user: actionUserRefSchema,
   }),
-  z.object({
-    type: z.literal("compare"),
-    text: z.string().min(1).max(ACTION_CONDITION_TEXT_LIMIT),
-    operator: z.enum(["equals", "not_equals", "contains"]),
-    // The server leaves an empty value out.
-    value: z.string().max(ACTION_CONDITION_TEXT_LIMIT).default(""),
-  }),
+  z
+    .object({
+      type: z.literal("compare"),
+      text: z.string().min(1).max(ACTION_CONDITION_TEXT_LIMIT),
+      operator: z.enum(["equals", "not_equals", "contains"]),
+      // The server leaves an empty value out.
+      value: z.string().max(ACTION_CONDITION_TEXT_LIMIT).default(""),
+    })
+    .refine((c) => c.operator !== "contains" || c.value !== "", {
+      // Every text contains an empty one, so the condition would always pass.
+      message: "Enter the text to look for",
+      path: ["value"],
+    }),
 ]);
 
 export type ActionCondition = z.infer<typeof actionConditionSchema>;

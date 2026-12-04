@@ -118,7 +118,12 @@ test("a check counts when a condition limits who can use it", () => {
       conditions,
       disable_default_response: false,
     }) as MessageAction;
-  const role = { type: 3, id: 2, target_id: "50" } as MessageAction;
+  const role = {
+    type: 3,
+    id: 2,
+    target_id: "50",
+    user: { source: "option", name: "member" },
+  } as MessageAction;
   const counts = (conditions: ActionCondition[]) =>
     hasCheckBefore({ actions: [check(conditions), role] }, 1);
 
@@ -127,6 +132,9 @@ test("a check counts when a condition limits who can use it", () => {
   expect(
     counts([{ type: "outranks", user: { source: "option", name: "member" } }]),
   ).toBe(true);
+  expect(
+    counts([{ type: "outranks", user: { source: "option", name: "other" } }]),
+  ).toBe(false);
   expect(
     counts([
       {
@@ -195,6 +203,16 @@ test("Check Permissions actions don't take conditions", () => {
     conditions: [{ type: "has_roles", role_ids: ["7"] }],
   });
   expect("conditions" in parsed).toBe(false);
+});
+
+test("a text condition that contains nothing doesn't validate", () => {
+  const { setActionType, setActionConditions } =
+    useCommandActionsStore.getState();
+  setActionType(CMD, 0, 15);
+  setActionConditions(CMD, 0, [
+    { type: "compare", text: "{{.User.ID}}", operator: "contains", value: "" },
+  ]);
+  expect(messageActionSchema.safeParse(firstAction()).success).toBe(false);
 });
 
 test("a condition without permissions doesn't validate", () => {

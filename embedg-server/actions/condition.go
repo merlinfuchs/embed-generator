@@ -64,13 +64,13 @@ func (c Condition) Premium() bool {
 }
 
 // limitsWhoCanUse is whether the condition requires something of whoever uses the set, or keeps them
-// from acting on members above them.
-func (c Condition) limitsWhoCanUse() bool {
+// from acting on target when they don't rank above it.
+func (c Condition) limitsWhoCanUse(target *UserRef) bool {
 	switch c.Type {
 	case ConditionTypeHasPermissions, ConditionTypeHasRoles:
 		return c.User.IsInvoker()
 	case ConditionTypeOutranks:
-		return true
+		return c.User != nil && target != nil && *c.User == *target
 	}
 	return false
 }
@@ -144,6 +144,10 @@ func validateCondition(c Condition, in UserInputs) error {
 		}
 		if c.Text == "" {
 			return fmt.Errorf("needs text to compare")
+		}
+		// Every text contains an empty one, so the condition would always pass.
+		if c.Operator == CompareOperatorContains && c.Value == "" {
+			return fmt.Errorf("needs a value to look for")
 		}
 		if len(c.Text) > MaxConditionTextLength || len(c.Value) > MaxConditionTextLength {
 			return fmt.Errorf("compares text longer than %d characters", MaxConditionTextLength)

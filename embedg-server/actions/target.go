@@ -88,7 +88,7 @@ func ValidateUserTargets(set ActionSet, in UserInputs) error {
 
 		// Without a check, anyone who can use the set could change the role for anyone else, like
 		// taking a staff role away or giving out a muted role.
-		if a.TargetsOthers() && !in.Restricted && !limitedBefore(set.Actions[:i]) {
+		if a.TargetsOthers() && !in.Restricted && !limitedBefore(set.Actions[:i], a.User) {
 			// Only commands have options to take a member from.
 			if len(in.Options) != 0 {
 				return fmt.Errorf("action %d changes the role for other members, so it needs a Check Conditions action above it that requires a permission or role, or permissions under Who can use it", pos)
@@ -129,8 +129,8 @@ func validateUserRef(ref UserRef, in UserInputs) error {
 }
 
 // limitedBefore is whether one of the actions is a check that requires something of whoever uses
-// the set. One that requires nothing lets everyone through.
-func limitedBefore(actions []Action) bool {
+// the set before it acts on target. One that requires nothing lets everyone through.
+func limitedBefore(actions []Action, target *UserRef) bool {
 	for _, a := range actions {
 		switch a.Type {
 		case ActionTypePermissionCheck:
@@ -138,7 +138,7 @@ func limitedBefore(actions []Action) bool {
 				return true
 			}
 		case ActionTypeCheckConditions:
-			if slices.ContainsFunc(a.Conditions, Condition.limitsWhoCanUse) {
+			if slices.ContainsFunc(a.Conditions, func(c Condition) bool { return c.limitsWhoCanUse(target) }) {
 				return true
 			}
 		}
