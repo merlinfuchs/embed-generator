@@ -23,6 +23,6 @@ The open up the [saved messages](https://message.style/app/messages) on Embed Ge
 
 To import your messages from Discohook click on "Import" and select the file that you got from Discohook.
 
-![Saved messaages](../features/save-messages-feature.webp)
+![Saved messages](../features/save-messages-feature.webp)
 
 That's it, your messages should be there!

@@ -7,7 +7,7 @@ description: "Full guide to buttons, select menus and actions in Embed Generator
 
 Interactive Components can be added to your messages to allow users to interact with them. Right now there are two types of Interactive Components: buttons & select menus. Select menus either offer options you write, or let members [pick users, roles or channels](#user-role-and-channel-selects).
 
-Buttons with actions and select menus are only available after logging in and selecting a channel. When sending to a webhook, only link buttons work. The option can be found at the very bottom of the message editor.
+Buttons with actions and select menus are only available after logging in and selecting a channel. When sending to a webhook, only link buttons work. You can find them under "Components" at the very bottom of the message editor, where each "Action Row" holds either buttons or a select menu.
 
 ![Interactive Components](./interactive-components.webp)
 
@@ -62,9 +62,11 @@ You can add up to 3 actions to each button or select menu for free, 10 with [Emb
 
 ### Text Response
 
-This action will create a simple text response. You can select if the message should be visible to everyone in the channel (select "Public") or only to the that has interacted with the component or has ran the command.
+This action will create a simple text response. You can select if the message should be visible to everyone in the channel (select "Public") or only to the user that has interacted with the component or has ran the command.
 
-You can also select where the message should be send. By default a new message will be created in the channel where the user has interacted with the components or ran the command, but you can also select to send a direct message to the user or even edit the message.
+Check "Ping Roles" if role mentions in the response should notify the members of those roles.
+
+You can also select where the message should be sent. By default a new message will be created in the channel where the user has interacted with the components or ran the command, but you can also select to send a direct message to the user or even edit the message.
 
 With "Other Channel", which needs [Embed Generator Premium](../premium), the message is sent to a channel of your choice instead, for example to post a report in a staff channel when someone clicks a button. The bot sends this message, so it needs permission to send messages in that channel. You need the Manage Webhooks permission in your server's role settings to use it. See [Channel Permissions](./channel-permissions#actions-that-send-to-other-channels) if channels are greyed out.
 
@@ -74,7 +76,7 @@ With "Other Channel", which needs [Embed Generator Premium](../premium), the mes
 
 This action will create a response message from a saved message.
 
-You can create a saved message by creating a message in the editor and the going to your [Saved Messages](https://message.style/app/messages), setting a name and clicking on "Save Message". Make sure to select the server at the top where you want to be able to use the saved message in a response!
+You can create a saved message by creating a message in the editor and then going to your [Saved Messages](https://message.style/app/messages), setting a name and clicking on "Save Message". Make sure to select the server at the top where you want to be able to use the saved message in a response!
 
 Once you have selected the message that you want to respond with you can select if you want to create a public response and how the message should be send. This works the same as for text responses above.
 
@@ -91,7 +93,7 @@ These actions let you assign roles to the user that has interacted with the comp
 Embed Generator will only be able to assign roles that they have the necessary permissions for. Make sure that the "Embed Generator" role is above all the roles that you want Embed Generator to assign and make sure it has "Manage Roles" permissions.  
 If you have a [Custom Bot](./custom-bots) configured make sure it also has the necessary permissions.
 
-By default Embed Generator will send a text response to the user to indicate that a role has been addeed or removed. If you don't want to have custom response instead unselect the "Default Response" options.
+By default Embed Generator will send a text response to the user to indicate that a role has been added or removed. If you want to send your own response instead, uncheck the "Default Response" option.
 
 ![Actions Assign Roles](./actions-assign-roles.webp)
 
