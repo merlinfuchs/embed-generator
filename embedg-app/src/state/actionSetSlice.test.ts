@@ -1,6 +1,7 @@
 import { beforeEach, expect, test } from "vitest";
-import { messageActionSchema } from "../discord/schema";
+import { type MessageAction, messageActionSchema } from "../discord/schema";
 import { useCommandActionsStore } from "./actions";
+import { hasCheckBefore } from "./actionSetSlice";
 
 const CMD = "cmd";
 
@@ -80,5 +81,25 @@ test("a check can be put in front of a role action", () => {
 
   const actions = useCommandActionsStore.getState().actions[CMD].actions;
   expect(actions.map((a) => a.type)).toEqual([10, 3]);
+  expect(actions[0]).toMatchObject({ permissions: "268435456" });
   expect(messageActionSchema.safeParse(actions[0]).success).toBe(true);
+  expect(hasCheckBefore({ actions }, 1)).toBe(true);
+});
+
+test("a check that requires nothing doesn't count as one", () => {
+  const check = (permissions: string, role_ids: string[]) =>
+    ({
+      type: 10,
+      id: 1,
+      permissions,
+      role_ids,
+      disable_default_response: false,
+    }) as MessageAction;
+  const role = { type: 3, id: 2, target_id: "50" } as MessageAction;
+
+  expect(hasCheckBefore({ actions: [check("0", []), role] }, 1)).toBe(false);
+  expect(hasCheckBefore({ actions: [check("", []), role] }, 1)).toBe(false);
+  expect(hasCheckBefore({ actions: [check("8", []), role] }, 1)).toBe(true);
+  expect(hasCheckBefore({ actions: [check("0", ["7"]), role] }, 1)).toBe(true);
+  expect(hasCheckBefore({ actions: [role, check("8", [])] }, 1)).toBe(false);
 });

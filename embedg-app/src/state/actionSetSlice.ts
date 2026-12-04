@@ -19,7 +19,10 @@ export interface ActionSetActions {
   moveActionUp: (id: string, i: number) => void;
   moveActionDown: (id: string, i: number) => void;
   duplicateAction: (id: string, i: number) => void;
-  /** Puts an empty Check Permissions action in front of the action at index i. */
+  /**
+   * Puts a Check Permissions action that requires Manage Roles in front of the
+   * action at index i.
+   */
   addCheckBefore: (id: string, i: number) => void;
   setActionType: (id: string, i: number, type: number) => void;
   setActionText: (id: string, i: number, text: string) => void;
@@ -43,10 +46,21 @@ export interface ActionSetActions {
   ) => void;
 }
 
-/** Whether a Check Permissions action runs before the action at index i. */
+/**
+ * Whether a Check Permissions action that limits who can use the set runs
+ * before the action at index i. One that requires nothing lets everyone through.
+ */
 export function hasCheckBefore(set: MessageActionSet | undefined, i: number) {
-  return !!set?.actions.slice(0, i).some((a) => a.type === 10);
+  return !!set?.actions.slice(0, i).some(limitsWhoCanUse);
 }
+
+function limitsWhoCanUse(action: MessageAction) {
+  if (action.type !== 10) return false;
+  const permissions = action.permissions || "0";
+  return permissions !== "0" || action.role_ids.length > 0;
+}
+
+const manageRolesPermission = (1n << 28n).toString();
 
 export function isRoleAction(type: number) {
   return type === 2 || type === 3 || type === 4;
@@ -178,6 +192,7 @@ export function createActionSetSlice<T extends ActionSetState>(
           type: 10,
           id: getUniqueId(),
           ...defaultsForType(10),
+          permissions: manageRolesPermission,
         } as MessageAction);
       }),
 
