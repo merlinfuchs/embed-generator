@@ -30,7 +30,7 @@ export default function SettingsCustomBot() {
 
   const [token, setToken] = useState("");
 
-  const [status, setStatus] = useState<"online" | "dnd" | "invisible">(
+  const [status, setStatus] = useState<"online" | "idle" | "dnd" | "invisible">(
     "online",
   );
   const [customStatus, setCustomStatus] = useState<string | null>(null);
@@ -189,9 +189,11 @@ export default function SettingsCustomBot() {
                         "h-3 w-3 rounded-full",
                         status === "online"
                           ? "bg-green"
-                          : status === "dnd"
-                            ? "bg-red"
-                            : "bg-mist-500",
+                          : status === "idle"
+                            ? "bg-yellow"
+                            : status === "dnd"
+                              ? "bg-red"
+                              : "bg-mist-500",
                       )}
                     ></div>
                   </div>
@@ -298,6 +300,7 @@ export default function SettingsCustomBot() {
                 onChange={(e) => setStatus(e.target.value as any)}
               >
                 <option value="online">Online</option>
+                <option value="idle">Idle</option>
                 <option value="dnd">Do Not Disturb</option>
                 <option value="invisible">Invisible</option>
               </select>
