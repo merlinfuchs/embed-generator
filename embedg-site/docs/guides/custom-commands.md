@@ -18,11 +18,11 @@ Before you can create Custom Commands you have to setup your Custom Bot. [Follow
 
 ## Creating Your First Command
 
-To create your first Custom Command go to the [Commands page](https://message.style/app/commands) and click on "New Command".
+To create your first Custom Command go to the [Commands page](https://message.style/app/commands) and click on "New Command". If your server doesn't have any commands yet, the form is already open.
 
 You can input a name and description for your command. The name is used by your members to run the command (e.g. `/my-command`) and the description is displayed below the name.
 
-After you have decided a name and description for your command you can now add actions to it. These actions define what happens when a user runs the command. There are different types of actions for creating text responses, responding with saved messages, or assigning roles. See [Interactive Components](./interactive-components#actions) for more information.
+After you have decided a name and description for your command you can now add actions to it by clicking on "Add Action". These actions define what happens when a user runs the command. There are different types of actions for creating text responses, responding with saved messages, or assigning roles. See [Interactive Components](./interactive-components#actions) for more information.
 
 ![First Custom Commands](./custom-commands-first.webp)
 
