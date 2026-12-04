@@ -471,7 +471,8 @@ function FormFieldCard({
     const next: FormFieldWire = {
       key: field.key,
       label: field.label,
-      required: field.required,
+      // A text display is never required, so a field that was one starts over like a new field.
+      required: type.kind === "display" ? true : field.required,
       placeholder: field.placeholder,
     };
 

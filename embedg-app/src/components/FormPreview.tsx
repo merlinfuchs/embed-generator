@@ -3,6 +3,7 @@ import type { FormFieldWire } from "../api/wire";
 // @ts-expect-error untyped
 import { toHTML } from "../discord/markdown";
 import { fieldType } from "./FormFields";
+import "./MessagePreview.css";
 
 /** What a select menu shows while nothing is picked, or what is picked by default. */
 function selectText(field: FormFieldWire): { text: string; muted: boolean } {
@@ -35,10 +36,17 @@ function TextDisplay({ content }: { content?: string }) {
     );
   }
   return (
-    <div
-      className="discord-message-markup text-[#dbdee1] break-words"
-      dangerouslySetInnerHTML={{ __html: toHTML(content, {}) }}
-    />
+    // Markdown is only styled inside a message of the message preview.
+    <div className="discord-messages discord-form-text">
+      <div className="discord-message">
+        <div className="discord-message-body">
+          <div
+            className="discord-message-markup"
+            dangerouslySetInnerHTML={{ __html: toHTML(content, {}) }}
+          />
+        </div>
+      </div>
+    </div>
   );
 }
 
