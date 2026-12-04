@@ -374,7 +374,7 @@ function PlanCard({ collapsed }: { collapsed: boolean }) {
   return (
     <NavLink
       to="/premium"
-      className="group block rounded-xl border border-amber-400/15 bg-[linear-gradient(135deg,#2B2D31_0%,#2F2E2C_65%,#3A3222_100%)] p-3 transition-colors hover:border-amber-400/30"
+      className="group block rounded-xl border border-amber-400/15 bg-ink-800 p-3 transition-colors hover:border-amber-400/30"
     >
       <div className="flex items-center gap-2 text-[15px] font-medium text-mist-100">
         <StarIcon className="h-4 w-4 flex-none text-amber-300" />

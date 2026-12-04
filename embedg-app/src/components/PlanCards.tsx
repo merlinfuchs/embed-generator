@@ -188,14 +188,10 @@ function PlanCard({
 
   return (
     <div
-      className={`relative flex flex-col overflow-hidden rounded-2xl border p-6 bg-[linear-gradient(135deg,#2B2D31_0%,#2F2E2C_65%,#3A3222_100%)] select-none ${
-        current ? "border-amber-400/40" : "border-amber-400/10"
+      className={`relative flex flex-col overflow-hidden rounded-2xl border border-l-4 border-l-amber-400/60 p-6 bg-ink-800 select-none ${
+        current ? "border-amber-400/40" : "border-amber-400/25"
       }`}
     >
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-amber-400/10 blur-[90px]"
-      />
       <div className="relative flex items-center justify-between gap-3">
         <div className="text-xl font-bold text-amber-300">{plan.plan}</div>
         {current && (

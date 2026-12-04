@@ -175,7 +175,7 @@ function PaidCard({
   const v = (value?: React.ReactNode) => <Value plans={plans} value={value} />;
 
   return (
-    <div className="relative flex flex-col overflow-hidden rounded-2xl border border-l-4 border-solid border-amber-400/25 border-l-amber-400 bg-ink-800 p-6">
+    <div className="relative flex flex-col overflow-hidden rounded-2xl border border-l-4 border-solid border-amber-400/25 border-l-amber-400/60 bg-ink-800 p-6">
       <div className="relative flex flex-auto flex-col">
         <div className="text-xl font-bold text-amber-300">{plan.name}</div>
         <p className="mb-0 mt-1 text-sm text-mist-400">{plan.tagline}</p>
