@@ -30,6 +30,7 @@ import { useSendSettingsStore } from "../state/sendSettings";
 import { useDefaultGuild } from "../util/guilds";
 import { usePremiumGuildFeatures } from "../util/premium";
 import LoginLink from "./LoginLink";
+import MascotLoader from "./MascotLoader";
 import LogoutLink from "./LogoutLink";
 import Tooltip from "./Tooltip";
 import DiscordIcon from "./DiscordIcon";
@@ -453,7 +454,7 @@ function UserMenu({ user, collapsed }: { user: UserWire; collapsed: boolean }) {
 }
 
 function NavigationGuildSelect({ collapsed }: { collapsed: boolean }) {
-  const { data: guilds } = useGuildsQuery();
+  const { data: guilds, isLoading } = useGuildsQuery();
 
   const [guildId, setGuildId] = useSendSettingsStore(
     useShallow((state) => [state.guildId, state.setGuildId]),
@@ -491,7 +492,16 @@ function NavigationGuildSelect({ collapsed }: { collapsed: boolean }) {
         )}
         onClick={() => setOpen((prev) => !prev)}
       >
-        {guild ? (
+        {isLoading ? (
+          <div
+            className={clsx(
+              "flex-none flex items-center justify-center",
+              collapsed ? "h-10 w-10" : "h-8 w-8",
+            )}
+          >
+            <MascotLoader muted className={collapsed ? "h-6 w-6" : "h-5 w-5"} />
+          </div>
+        ) : guild ? (
           <img
             src={guildIconUrl(guild)}
             className={clsx(
@@ -508,7 +518,11 @@ function NavigationGuildSelect({ collapsed }: { collapsed: boolean }) {
         {!collapsed && (
           <>
             <div className="text-[15px] font-medium text-mist-100 truncate flex-auto">
-              {guild ? guild.name : "Select a server"}
+              {isLoading
+                ? "Loading servers"
+                : guild
+                  ? guild.name
+                  : "Select a server"}
             </div>
             <ChevronUpDownIcon className="text-mist-500 h-5 w-5 flex-none" />
           </>

@@ -1,4 +1,9 @@
-import { useScheduledMessagesQuery, useUserQuery } from "../api/queries";
+import {
+  useGuildsQuery,
+  useScheduledMessagesQuery,
+  useUserQuery,
+} from "../api/queries";
+import { MascotLoadingState } from "../components/MascotLoader";
 import LogginSuggest from "../components/LoginSuggest";
 import { useSendSettingsStore } from "../state/sendSettings";
 import { usePremiumGuildFeatures } from "../util/premium";
@@ -25,6 +30,7 @@ export default function ScheduledMessagesView() {
 
   const guildId = useSendSettingsStore((s) => s.guildId);
 
+  const guildsQuery = useGuildsQuery();
   const messagesQuery = useScheduledMessagesQuery(guildId);
   const messageCount = messagesQuery.data?.success
     ? messagesQuery.data.data.length
@@ -52,78 +58,84 @@ export default function ScheduledMessagesView() {
           reminders and a lot more.
         </PageHeader>
         {user?.success ? (
-          <div className="space-y-5 mb-8">
-            {messageCount !== 0 && (
-              <SegmentedControl
-                options={[
-                  { value: "list", label: "List" },
-                  { value: "calendar", label: "Calendar" },
-                ]}
-                value={tab}
-                onChange={(t) => {
-                  setTab(t);
-                  // Opened once, not again every time the list comes back.
-                  setFocusId(null);
-                }}
-              />
-            )}
-            {showCalendar && (
-              <ScheduledMessagesCalendar
-                guildId={guildId}
-                messages={messages}
-                onOpen={(id) => {
-                  setTab("list");
-                  setFocusId(id);
-                }}
-                onCreate={
-                  messageCount < maxMessages
-                    ? (day, timezone) => {
-                        setTab("list");
-                        setCreate({ day, timezone });
-                      }
-                    : undefined
-                }
-              />
-            )}
-            {/* Hidden instead of unmounted, an open form keeps its edits while the calendar shows. */}
-            <AutoAnimate
-              className={clsx(
-                "space-y-5 overflow-y-auto",
-                showCalendar && "hidden",
-              )}
-            >
-              {messages.map((msg) => (
-                <ScheduledMessage
-                  msg={msg}
-                  key={msg.id}
-                  focused={focusId === msg.id}
-                />
-              ))}
-              {(messageCount === 0 || create) && (
-                <ScheduledMessageCreate
-                  // A day picked in the calendar starts the form over on it.
-                  key={create ? `${create.day}:${create.timezone}` : undefined}
-                  initial={create || undefined}
-                  setCreate={(b) => setCreate(b && {})}
-                  cancelable={messageCount !== 0}
+          guildsQuery.isLoading || messagesQuery.isLoading ? (
+            <MascotLoadingState label="Loading scheduled messages" />
+          ) : (
+            <div className="space-y-5 mb-8">
+              {messageCount !== 0 && (
+                <SegmentedControl
+                  options={[
+                    { value: "list", label: "List" },
+                    { value: "calendar", label: "Calendar" },
+                  ]}
+                  value={tab}
+                  onChange={(t) => {
+                    setTab(t);
+                    // Opened once, not again every time the list comes back.
+                    setFocusId(null);
+                  }}
                 />
               )}
-            </AutoAnimate>
-            <div className="flex space-x-3 justify-end">
-              <LimitButton
-                limit="max_scheduled_messages"
-                features={guildFeatures}
-                count={messageCount}
-                className="px-3 py-2 rounded-lg border-2 border-white/15 hover:bg-white/5 hover:border-white/30 cursor-pointer"
-                onClick={() => {
-                  setTab("list");
-                  setCreate(create || {});
-                }}
+              {showCalendar && (
+                <ScheduledMessagesCalendar
+                  guildId={guildId}
+                  messages={messages}
+                  onOpen={(id) => {
+                    setTab("list");
+                    setFocusId(id);
+                  }}
+                  onCreate={
+                    messageCount < maxMessages
+                      ? (day, timezone) => {
+                          setTab("list");
+                          setCreate({ day, timezone });
+                        }
+                      : undefined
+                  }
+                />
+              )}
+              {/* Hidden instead of unmounted, an open form keeps its edits while the calendar shows. */}
+              <AutoAnimate
+                className={clsx(
+                  "space-y-5 overflow-y-auto",
+                  showCalendar && "hidden",
+                )}
               >
-                New Scheduled Message
-              </LimitButton>
+                {messages.map((msg) => (
+                  <ScheduledMessage
+                    msg={msg}
+                    key={msg.id}
+                    focused={focusId === msg.id}
+                  />
+                ))}
+                {(messageCount === 0 || create) && (
+                  <ScheduledMessageCreate
+                    // A day picked in the calendar starts the form over on it.
+                    key={
+                      create ? `${create.day}:${create.timezone}` : undefined
+                    }
+                    initial={create || undefined}
+                    setCreate={(b) => setCreate(b && {})}
+                    cancelable={messageCount !== 0}
+                  />
+                )}
+              </AutoAnimate>
+              <div className="flex space-x-3 justify-end">
+                <LimitButton
+                  limit="max_scheduled_messages"
+                  features={guildFeatures}
+                  count={messageCount}
+                  className="px-3 py-2 rounded-lg border-2 border-white/15 hover:bg-white/5 hover:border-white/30 cursor-pointer"
+                  onClick={() => {
+                    setTab("list");
+                    setCreate(create || {});
+                  }}
+                >
+                  New Scheduled Message
+                </LimitButton>
+              </div>
             </div>
-          </div>
+          )
         ) : (
           <LogginSuggest alwaysExpanded={true} />
         )}

@@ -2,7 +2,6 @@ import { type ReactNode, Suspense } from "react";
 import { Route, Routes, Navigate } from "react-router-dom";
 import { ToastContainer } from "./util/toasts";
 import EditorView from "./views/editor/editor";
-import RequestLoadingIndicator from "./components/RequestLoadingIndicator";
 import MessageSettingsView from "./views/editor/messageSettings";
 import ShareView from "./views/editor/share";
 import EditorSideNav from "./components/SideNav";
@@ -50,7 +49,6 @@ function SuspendedView({ children }: { children: ReactNode }) {
 function App() {
   return (
     <div className="h-[100dvh] w-[100dvw] overflow-y-auto">
-      <RequestLoadingIndicator />
       <UpsellPopup />
       <ConfirmOnExit />
       <LoginErrorHandler />

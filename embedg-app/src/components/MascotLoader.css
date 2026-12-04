@@ -1,0 +1,104 @@
+/* The logo tile hops while its face looks around and blinks.
+   SVG transforms here are in the viewBox's units. */
+
+.mascot-hop,
+.mascot-eyes,
+.mascot-blink,
+.mascot-shadow {
+  transform-box: fill-box;
+}
+
+.mascot-hop {
+  transform-origin: 50% 100%;
+  animation: mascot-hop 1.2s ease-in-out infinite;
+}
+
+.mascot-shadow {
+  transform-origin: 50% 50%;
+  animation: mascot-shadow 1.2s ease-in-out infinite;
+}
+
+.mascot-eyes {
+  animation: mascot-look 2.4s ease-in-out infinite;
+}
+
+.mascot-blink {
+  transform-origin: 50% 50%;
+  animation: mascot-blink 3.1s linear infinite;
+}
+
+@keyframes mascot-hop {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  12% {
+    transform: translateY(0) scale(1.04, 0.94);
+  }
+  40% {
+    transform: translateY(-16px) scale(0.98, 1.03);
+  }
+  68% {
+    transform: translateY(0) scale(1, 1);
+  }
+  76% {
+    transform: translateY(0) scale(1.03, 0.96);
+  }
+  86% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes mascot-shadow {
+  0%,
+  12%,
+  68%,
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  40% {
+    transform: scaleX(0.7);
+    opacity: 0.5;
+  }
+}
+
+@keyframes mascot-look {
+  0%,
+  12% {
+    transform: translate(0, 0);
+  }
+  20%,
+  38% {
+    transform: translate(-14px, -4px);
+  }
+  46%,
+  64% {
+    transform: translate(14px, -4px);
+  }
+  72%,
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+@keyframes mascot-blink {
+  0%,
+  90%,
+  96%,
+  100% {
+    transform: scaleY(1);
+  }
+  93% {
+    transform: scaleY(0.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot-hop,
+  .mascot-shadow,
+  .mascot-eyes,
+  .mascot-blink {
+    animation: none;
+  }
+}

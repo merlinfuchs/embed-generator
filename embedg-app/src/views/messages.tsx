@@ -17,6 +17,7 @@ import { MAX_SAVED_MESSAGE_NAME_LENGTH } from "../api/limits";
 import { getCurrentMessage } from "../state/currentMessage";
 import LimitButton from "../components/LimitButton";
 import PageHeader from "../components/PageHeader";
+import { MascotLoadingState } from "../components/MascotLoader";
 
 export default function MessagesView() {
   const selectedGuildId = useSendSettingsStore((s) => s.guildId);
@@ -100,6 +101,13 @@ export default function MessagesView() {
                 <GuildOrUserSelect value={source} onChange={setSource} />
               </div>
             </div>
+            {messagesQuery.isLoading && (
+              <MascotLoadingState
+                label="Loading saved messages"
+                inline
+                className="mb-8"
+              />
+            )}
             {messagesQuery.isSuccess && messagesQuery.data.success && (
               <div className="space-y-5 mb-8">
                 {messagesQuery.data.data.map((message) => (

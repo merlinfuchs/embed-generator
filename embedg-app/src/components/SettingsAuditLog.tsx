@@ -22,6 +22,7 @@ import {
   UserName,
   useChannelNames,
 } from "./GuildRefs";
+import { MascotLoadingState } from "./MascotLoader";
 import Notice from "./Notice";
 import { PERMISSIONS } from "./SettingsAccess";
 
@@ -98,7 +99,7 @@ export default function SettingsAuditLog() {
   } else if (firstPage && !firstPage.success) {
     body = <Notice tone="error">{firstPage.error.message}</Notice>;
   } else if (!firstPage) {
-    body = <div className="text-mist-500 text-sm py-10">Loading...</div>;
+    body = <MascotLoadingState label="Loading the audit log" />;
   } else if (days.length === 0) {
     body = (
       <div className="text-mist-500 text-sm text-center py-10">

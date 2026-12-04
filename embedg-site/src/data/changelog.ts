@@ -20,6 +20,10 @@ export const changelog: ChangeDay[] = [
     date: "2026-12-04",
     changes: [
       {
+        title:
+          "Pages show the animated logo while they load, instead of an empty form",
+      },
+      {
         title: "The website and editor use new colors to match the logo",
       },
     ],

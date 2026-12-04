@@ -1,5 +1,4 @@
 import {
-  ArrowPathIcon,
   ChatBubbleLeftIcon,
   ChatBubbleLeftRightIcon,
   ChevronDownIcon,
@@ -12,6 +11,7 @@ import clsx from "clsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useGuildChannelsQuery, useGuildsQuery } from "../api/queries";
 import ClickOutsideHandler from "./ClickOutsideHandler";
+import MascotLoader from "./MascotLoader";
 import SelectDropdown from "./SelectDropdown";
 import Tooltip from "./Tooltip";
 import { useToasts } from "../util/toasts";
@@ -306,8 +306,8 @@ export function ChannelSelect({
           >
             {!data ? (
               <div className="flex items-center space-x-2">
-                <ArrowPathIcon className="h-5 w-5 text-mist-300 animate-spin" />
-                <div className="text-mist-400">Loading...</div>
+                <MascotLoader muted className="h-5 w-5" />
+                <div className="text-mist-400">Loading channels</div>
               </div>
             ) : channel ? (
               <div className="flex items-center space-x-2 cursor-pointer w-full">
