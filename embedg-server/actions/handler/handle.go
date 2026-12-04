@@ -565,47 +565,26 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 					Flags:   discord.MessageFlagEphemeral,
 				})
 			}
-		case actions.ActionTypePermissionCheck:
-			rawPerms, _ := strconv.ParseInt(action.Permissions, 10, 64)
-			perms := discord.Permissions(rawPerms)
-
-			member := interaction.Member()
-			if member == nil {
-				return userErr("This can only be used in a server.")
+		case actions.ActionTypePermissionCheck, actions.ActionTypeCheckConditions:
+			var failure string
+			var err error
+			if action.Type == actions.ActionTypePermissionCheck {
+				failure, err = permissionCheckFailure(interaction, action)
+			} else {
+				failure, err = m.checkConditionsFailure(interaction, action, users, templates)
 			}
-
-			if !member.Permissions.Has(discord.PermissionAdministrator) && !member.Permissions.Has(perms) {
-				responseText := "You don't have the required permissions to use this component or command."
+			if err != nil {
+				return err
+			}
+			if failure != "" {
 				if action.DisableDefaultResponse {
-					responseText = action.Text
+					failure = action.Text
 				}
-
 				i.Respond(discord.MessageCreate{
-					Content: responseText,
+					Content: failure,
 					Flags:   discord.MessageFlagEphemeral,
 				})
 				return nil
-			}
-
-			responseText := "You don't have the required roles to use this component or command."
-			if action.DisableDefaultResponse {
-				responseText = action.Text
-			}
-
-			if len(action.RoleIDs) != 0 {
-				for _, roleID := range action.RoleIDs {
-					roleIDSnowflake, err := snowflake.Parse(roleID)
-					if err != nil {
-						continue
-					}
-					if !slices.Contains(member.RoleIDs, roleIDSnowflake) {
-						i.Respond(discord.MessageCreate{
-							Content: responseText,
-							Flags:   discord.MessageFlagEphemeral,
-						})
-						return nil
-					}
-				}
 			}
 		}
 	}

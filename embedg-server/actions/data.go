@@ -316,6 +316,9 @@ const (
 	// ActionTypeForwardForm sends the answers of a submitted form to the URL in Text. Only the
 	// actions of a form can have it.
 	ActionTypeForwardForm ActionType = 14
+	// ActionTypeCheckConditions stops the actions after it unless all of its Conditions pass. It
+	// replaces ActionTypePermissionCheck, which keeps working for the actions that have it.
+	ActionTypeCheckConditions ActionType = 15
 )
 
 type Action struct {
@@ -334,6 +337,8 @@ type Action struct {
 	// User is the member the role actions act on. Without it they act on whoever used the
 	// component, command or form.
 	User *UserRef `json:"user,omitempty"`
+	// Conditions are what a Check Conditions action checks.
+	Conditions []Condition `json:"conditions,omitempty"`
 }
 
 type ActionSet struct {

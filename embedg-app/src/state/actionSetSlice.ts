@@ -1,4 +1,5 @@
 import type {
+  ActionCondition,
   ActionUserRef,
   MessageAction,
   MessageActionSet,
@@ -20,7 +21,7 @@ export interface ActionSetActions {
   moveActionDown: (id: string, i: number) => void;
   duplicateAction: (id: string, i: number) => void;
   /**
-   * Puts a Check Permissions action that requires Manage Roles in front of the
+   * Puts a Check Conditions action that requires Manage Roles in front of the
    * action at index i.
    */
   addCheckBefore: (id: string, i: number) => void;
@@ -38,6 +39,8 @@ export interface ActionSetActions {
   ) => void;
   setActionPermissions: (id: string, i: number, val: string) => void;
   setActionRoleIds: (id: string, i: number, val: string[]) => void;
+  /** Sets the conditions of a Check Conditions action. */
+  setActionConditions: (id: string, i: number, val: ActionCondition[]) => void;
   /** Sets the member a role action acts on, undefined for whoever used it. */
   setActionUser: (
     id: string,
@@ -47,20 +50,65 @@ export interface ActionSetActions {
 }
 
 /**
- * Whether a Check Permissions action that limits who can use the set runs
- * before the action at index i. One that requires nothing lets everyone through.
+ * Whether a check that limits who can use the set runs before the action at
+ * index i. One that requires nothing lets everyone through.
  */
 export function hasCheckBefore(set: MessageActionSet | undefined, i: number) {
-  return !!set?.actions.slice(0, i).some(limitsWhoCanUse);
+  const action = set?.actions[i];
+  const target = action && "user" in action ? action.user : undefined;
+  return !!set?.actions.slice(0, i).some((a) => limitsWhoCanUse(a, target));
 }
 
-function limitsWhoCanUse(action: MessageAction) {
-  if (action.type !== 10) return false;
-  const permissions = action.permissions || "0";
-  return permissions !== "0" || action.role_ids.length > 0;
+function limitsWhoCanUse(action: MessageAction, target?: ActionUserRef) {
+  if (action.type === 10) {
+    const permissions = action.permissions || "0";
+    return permissions !== "0" || action.role_ids.length > 0;
+  }
+  if (action.type === 15) {
+    return action.conditions.some((c) => conditionLimitsWhoCanUse(c, target));
+  }
+  return false;
+}
+
+/**
+ * Whether the condition requires something of whoever uses the set, or keeps
+ * them from acting on target when they don't rank above it.
+ */
+function conditionLimitsWhoCanUse(
+  condition: ActionCondition,
+  target?: ActionUserRef,
+) {
+  switch (condition.type) {
+    case "has_permissions":
+    case "has_roles":
+      return !condition.user || condition.user.source === "invoker";
+    case "outranks":
+      return (
+        !!target &&
+        condition.user.source === target.source &&
+        condition.user.name === target.name
+      );
+    default:
+      return false;
+  }
 }
 
 const manageRolesPermission = (1n << 28n).toString();
+
+/** The conditions that check what a Check Permissions action checks. */
+function permissionCheckConditions(
+  action: Extract<MessageAction, { type: 10 }>,
+): ActionCondition[] {
+  const conditions: ActionCondition[] = [];
+  const permissions = action.permissions || "0";
+  if (permissions !== "0") {
+    conditions.push({ type: "has_permissions", permissions });
+  }
+  if (action.role_ids.length) {
+    conditions.push({ type: "has_roles", role_ids: action.role_ids });
+  }
+  return conditions;
+}
 
 export function isRoleAction(type: number) {
   return type === 2 || type === 3 || type === 4;
@@ -74,6 +122,13 @@ function defaultsForType(type: number): Omit<MessageAction, "type" | "id"> {
       role_ids: [],
       disable_default_response: false,
     } as Omit<MessageAction, "type" | "id">;
+  }
+
+  if (type === 15) {
+    return { conditions: [], disable_default_response: false } as Omit<
+      MessageAction,
+      "type" | "id"
+    >;
   }
 
   if (type === 13) {
@@ -189,11 +244,13 @@ export function createActionSetSlice<T extends ActionSetState>(
     addCheckBefore: (id, i) =>
       withSet(id, (actionSet) => {
         actionSet.actions.splice(i, 0, {
-          type: 10,
+          type: 15,
           id: getUniqueId(),
-          ...defaultsForType(10),
-          permissions: manageRolesPermission,
-        } as MessageAction);
+          conditions: [
+            { type: "has_permissions", permissions: manageRolesPermission },
+          ],
+          disable_default_response: false,
+        });
       }),
 
     setActionType: (id, i, type) =>
@@ -207,6 +264,15 @@ export function createActionSetSlice<T extends ActionSetState>(
         // Only role actions have a member.
         if (isRoleAction(type) && "user" in action && action.user) {
           Object.assign(next, { user: action.user });
+        }
+        // Switching an old Check Permissions action to Check Conditions keeps
+        // what it checks and its response.
+        if (action.type === 10 && type === 15) {
+          Object.assign(next, {
+            conditions: permissionCheckConditions(action),
+            disable_default_response: action.disable_default_response,
+            ...(action.disable_default_response ? { text: action.text } : {}),
+          });
         }
         actionSet.actions[i] = next;
       }),
@@ -272,6 +338,11 @@ export function createActionSetSlice<T extends ActionSetState>(
     setActionRoleIds: (id, i, val) =>
       withAction(id, i, (action) => {
         if (action.type === 10) action.role_ids = val;
+      }),
+
+    setActionConditions: (id, i, val) =>
+      withAction(id, i, (action) => {
+        if (action.type === 15) action.conditions = val;
       }),
 
     setActionUser: (id, i, val) =>

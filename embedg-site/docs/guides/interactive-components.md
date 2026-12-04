@@ -105,4 +105,19 @@ A role action can also act on another member. Pick who under **Member** in the a
 
 One action can change the role for up to 10 members at a time. The default response then says who got or lost the role.
 
-The role action needs a **Check Permissions** action above it that requires a permission or role. Without one, anyone who can use the component, command, or form could change the role for other members. In a custom command, permissions under [Who can use it](./custom-commands#who-can-use-a-command) work too.
+The role action needs a [Check Conditions](#check-conditions) action above it that requires a permission or role. Without one, anyone who can use the component, command, or form could change the role for other members. A **Ranks Below Whoever Uses It** condition on the same member counts too. In a custom command, permissions under [Who can use it](./custom-commands#who-can-use-a-command) work too.
+
+### Check Conditions
+
+This action stops the actions after it unless every one of its conditions passes. Add up to 10 under **Conditions**. Most of them check whoever used the component, command, or form, or the member you pick under **Member**, like the User argument of a custom command:
+
+- **Has Permissions**: the member has all of the permissions.
+- **Has All Roles**: the member has every one of the roles.
+- **Has None of the Roles**: the member has none of the roles, like a Verify button that only works for members without the Verified role.
+- **Isn't Whoever Uses It**: the member picked isn't the one who used it, so a /warn command can't be used on yourself.
+- **Ranks Below Whoever Uses It**: the highest role of whoever used it is above the member's. The server owner ranks above everyone. Needs Embed Generator Premium.
+- **Text Matches**: compares a text with [variables](./variables), like `{{.Channel.ID}}`, to a value. Case and spaces at either end don't matter. Needs Embed Generator Premium.
+
+When a check fails, the bot replies with why, only visible to whoever used it. Turn off **Default Response** to write your own reply instead.
+
+Check Conditions replaces the Check Permissions action. Existing Check Permissions actions keep working. Switch one to Check Conditions to add more checks, and its required permissions and roles become conditions.

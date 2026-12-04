@@ -343,7 +343,14 @@ export const evalCases: EvalCase[] = [
       return [
         ...expect(
           all.some(
-            (a) => a.type === 10 && a.role_ids.includes(role("Moderator")),
+            (a) =>
+              a.type === 15 &&
+              a.conditions.some(
+                (c) =>
+                  c.type === "has_roles" &&
+                  !c.user &&
+                  c.role_ids.includes(role("Moderator")),
+              ),
           ),
           "no Moderator check",
         ),

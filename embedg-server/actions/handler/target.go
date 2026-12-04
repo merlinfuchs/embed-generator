@@ -11,14 +11,15 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/actions"
 )
 
-// actionTarget is a member a role action acts on.
+// actionTarget is a member a role action acts on or a condition checks.
 type actionTarget struct {
-	id    snowflake.ID
-	roles []snowflake.ID
+	id          snowflake.ID
+	roles       []snowflake.ID
+	permissions discord.Permissions
 }
 
 // inputUsers are the members an interaction names besides whoever used it. Discord sends them
-// along with their roles, so no request is needed to look them up.
+// along with their roles and permissions, so no request is needed to look them up.
 type inputUsers struct {
 	members map[snowflake.ID]discord.ResolvedMember
 	// options are the members given in the user and mentionable options of a command, nil for
@@ -78,22 +79,22 @@ func memberIDs(ids []snowflake.ID, roles map[snowflake.ID]discord.Role) []snowfl
 	return res
 }
 
-// targets is the members the action acts on. It's empty when a form field that isn't required was
-// left empty, which skips the action.
+// targets is the members an action acts on or a condition checks. It's empty when a form field
+// that isn't required was left empty, which skips the action.
 func (in inputUsers) targets(interaction discord.Interaction, ref *actions.UserRef) ([]actionTarget, error) {
 	if ref.IsInvoker() {
 		member := interaction.Member()
 		if member == nil {
-			return nil, userErr("Roles can only be assigned in a server.")
+			return nil, userErr("This can only be used in a server.")
 		}
-		return []actionTarget{{id: member.User.ID, roles: member.RoleIDs}}, nil
+		return []actionTarget{{id: member.User.ID, roles: member.RoleIDs, permissions: member.Permissions}}, nil
 	}
 
 	var ids []snowflake.ID
 	switch ref.Source {
 	case actions.UserSourceOption:
 		if in.options == nil {
-			return nil, userErr("This action gives the role to a command option, so only a command can run it.")
+			return nil, userErr("This takes the member from a command option, so only a command can run it.")
 		}
 		id, ok := in.options[ref.Name]
 		if !ok {
@@ -102,7 +103,7 @@ func (in inputUsers) targets(interaction discord.Interaction, ref *actions.UserR
 		ids = []snowflake.ID{id}
 	case actions.UserSourceFormField:
 		if in.fields == nil {
-			return nil, userErr("This action gives the role to a form field, so only a form can run it.")
+			return nil, userErr("This takes the member from a form field, so only a form can run it.")
 		}
 		picked, ok := in.fields[ref.Name]
 		if !ok {
@@ -111,15 +112,15 @@ func (in inputUsers) targets(interaction discord.Interaction, ref *actions.UserR
 		ids = picked
 	case actions.UserSourceSelected:
 		if !in.isSelect {
-			return nil, userErr("This action gives the role to who was picked, so only a user select menu can run it.")
+			return nil, userErr("This takes who was picked, so only a user select menu can run it.")
 		}
 		ids = in.selected
 	default:
-		return nil, userErr("This action has an unknown member to act on.")
+		return nil, userErr("This action is set up with a member Embed Generator doesn't support. Ask a server admin to change it.")
 	}
 
 	if len(ids) > actions.MaxActionTargets {
-		return nil, userErr("Roles can be given to up to %d members at a time.", actions.MaxActionTargets)
+		return nil, userErr("Up to %d members can be picked at a time.", actions.MaxActionTargets)
 	}
 
 	targets := make([]actionTarget, 0, len(ids))
@@ -128,7 +129,7 @@ func (in inputUsers) targets(interaction discord.Interaction, ref *actions.UserR
 		if !ok {
 			return nil, userErr("<@%s> isn't a member of this server.", id)
 		}
-		targets = append(targets, actionTarget{id: id, roles: member.RoleIDs})
+		targets = append(targets, actionTarget{id: id, roles: member.RoleIDs, permissions: member.Permissions})
 	}
 	return targets, nil
 }

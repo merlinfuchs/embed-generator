@@ -69,7 +69,7 @@ func FormUserInputs(fields []FormField) UserInputs {
 }
 
 // ValidateUserTargets checks that every action that names the member it acts on can act on one,
-// and takes it from something the set has.
+// and that it and every condition take their members from something the set has.
 func ValidateUserTargets(set ActionSet, in UserInputs) error {
 	for i, a := range set.Actions {
 		if a.User == nil {
@@ -82,50 +82,65 @@ func ValidateUserTargets(set ActionSet, in UserInputs) error {
 		default:
 			return fmt.Errorf("action %d can only act on whoever uses it", pos)
 		}
-
-		switch a.User.Source {
-		case UserSourceInvoker:
-			if a.User.Name != "" {
-				return fmt.Errorf("action %d acts on whoever uses it, which doesn't take a name", pos)
-			}
-		case UserSourceOption:
-			if !slices.Contains(in.Options, a.User.Name) {
-				return fmt.Errorf("action %d gives the role to the option %q, which isn't a user option of this command", pos, a.User.Name)
-			}
-		case UserSourceFormField:
-			if !slices.Contains(in.Fields, a.User.Name) {
-				return fmt.Errorf("action %d gives the role to the field %q, which isn't a user field of this form", pos, a.User.Name)
-			}
-		case UserSourceSelected:
-			if a.User.Name != "" {
-				return fmt.Errorf("action %d acts on who was picked, which doesn't take a name", pos)
-			}
-			if !in.Select {
-				return fmt.Errorf("action %d gives the role to who was picked, which only a user select menu can do", pos)
-			}
-		default:
-			return fmt.Errorf("action %d has an unknown member to act on", pos)
+		if err := validateUserRef(*a.User, in); err != nil {
+			return fmt.Errorf("action %d %w", pos, err)
 		}
 
 		// Without a check, anyone who can use the set could change the role for anyone else, like
 		// taking a staff role away or giving out a muted role.
-		if a.TargetsOthers() && !in.Restricted && !limitedBefore(set.Actions[:i]) {
+		if a.TargetsOthers() && !in.Restricted && !limitedBefore(set.Actions[:i], a.User) {
 			// Only commands have options to take a member from.
 			if len(in.Options) != 0 {
-				return fmt.Errorf("action %d changes the role for other members, so it needs a Check Permissions action above it that requires a permission or role, or permissions under Who can use it", pos)
+				return fmt.Errorf("action %d changes the role for other members, so it needs a Check Conditions action above it that requires a permission or role, or permissions under Who can use it", pos)
 			}
-			return fmt.Errorf("action %d changes the role for other members, so it needs a Check Permissions action above it that requires a permission or role", pos)
+			return fmt.Errorf("action %d changes the role for other members, so it needs a Check Conditions action above it that requires a permission or role", pos)
 		}
+	}
+	return validateConditions(set, in)
+}
+
+// validateUserRef checks that the member is taken from something the set has. Its errors continue
+// a sentence that names the action or condition.
+func validateUserRef(ref UserRef, in UserInputs) error {
+	switch ref.Source {
+	case UserSourceInvoker:
+		if ref.Name != "" {
+			return fmt.Errorf("takes whoever uses it, which doesn't take a name")
+		}
+	case UserSourceOption:
+		if !slices.Contains(in.Options, ref.Name) {
+			return fmt.Errorf("takes the member from the option %q, which isn't a user option of this command", ref.Name)
+		}
+	case UserSourceFormField:
+		if !slices.Contains(in.Fields, ref.Name) {
+			return fmt.Errorf("takes the member from the field %q, which isn't a user field of this form", ref.Name)
+		}
+	case UserSourceSelected:
+		if ref.Name != "" {
+			return fmt.Errorf("takes who was picked, which doesn't take a name")
+		}
+		if !in.Select {
+			return fmt.Errorf("takes who was picked, which only a user select menu has")
+		}
+	default:
+		return fmt.Errorf("has an unknown member")
 	}
 	return nil
 }
 
-// limitedBefore is whether one of the actions is a Check Permissions action that requires something
-// of whoever uses the set. One that requires nothing lets everyone through.
-func limitedBefore(actions []Action) bool {
+// limitedBefore is whether one of the actions is a check that requires something of whoever uses
+// the set before it acts on target. One that requires nothing lets everyone through.
+func limitedBefore(actions []Action, target *UserRef) bool {
 	for _, a := range actions {
-		if a.Type == ActionTypePermissionCheck && permissionCheckLimits(a) {
-			return true
+		switch a.Type {
+		case ActionTypePermissionCheck:
+			if permissionCheckLimits(a) {
+				return true
+			}
+		case ActionTypeCheckConditions:
+			if slices.ContainsFunc(a.Conditions, func(c Condition) bool { return c.limitsWhoCanUse(target) }) {
+				return true
+			}
 		}
 	}
 	return false

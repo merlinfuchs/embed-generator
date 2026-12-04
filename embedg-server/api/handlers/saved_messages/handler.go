@@ -406,10 +406,7 @@ func checkActionMessages(features model.PlanFeatures, data json.RawMessage) erro
 	}
 
 	for _, actionSet := range msg.Actions {
-		if err := handlers.CheckComponentActions(actionSet); err != nil {
-			return err
-		}
-		if err := handlers.CheckActionMessages(actionSet, features); err != nil {
+		if err := handlers.CheckActionSetContent(actionSet, features); err != nil {
 			return err
 		}
 	}

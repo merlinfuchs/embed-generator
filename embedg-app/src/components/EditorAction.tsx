@@ -48,6 +48,7 @@ export default function EditorAction({
     setActionRoleIds,
     setActionPermissions,
     setActionUser,
+    setActionConditions,
   } = useDocumentStoreApi().getState();
 
   return (
@@ -83,6 +84,9 @@ export default function EditorAction({
         setActionPermissions(setId, actionIndex, perms)
       }
       setUser={(user) => setActionUser(setId, actionIndex, user)}
+      setConditions={(conditions) =>
+        setActionConditions(setId, actionIndex, conditions)
+      }
     />
   );
 }
