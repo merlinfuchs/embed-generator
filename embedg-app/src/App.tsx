@@ -9,6 +9,7 @@ import MobileBottomBar from "./components/MobileBottomBar";
 import UpsellPopup from "./components/UpsellPopup";
 import ConfirmOnExit from "./components/ConfirmOnExit";
 import LoginErrorHandler from "./components/LoginErrorHandler";
+import PageTitle from "./components/PageTitle";
 import { lazyView } from "./util/lazyView";
 
 const LazyJsonView = lazyView(() => import("./views/editor/json"));
@@ -52,6 +53,7 @@ function App() {
       <UpsellPopup />
       <ConfirmOnExit />
       <LoginErrorHandler />
+      <PageTitle />
       {/* Room for the bottom bar on screens without the sidebar. */}
       <div className="flex h-full pb-[calc(3.75rem+env(safe-area-inset-bottom))] lg:pb-0">
         <EditorSideNav />
