@@ -62,9 +62,11 @@ type PlanFeatures struct {
 	// MaxPeriodicScheduledMessages is how many scheduled messages can repeat or be sent on more
 	// than one date. The rest can only be sent once.
 	MaxPeriodicScheduledMessages int `toml:"max_periodic_scheduled_messages"`
-	MaxForms                     int `toml:"max_forms"`
-	MaxTemplateOps               int `toml:"max_template_ops"`
-	MaxKVKeys                    int `toml:"max_kv_keys"`
+	// MaxStickyMessages is how many channels can have a sticky message.
+	MaxStickyMessages int `toml:"max_sticky_messages"`
+	MaxForms          int `toml:"max_forms"`
+	MaxTemplateOps    int `toml:"max_template_ops"`
+	MaxKVKeys         int `toml:"max_kv_keys"`
 	// MaxAIPromptsPerMonth is how many prompts that change the message the AI assistant takes a
 	// month. 0 turns it off.
 	MaxAIPromptsPerMonth int `toml:"max_ai_prompts_per_month"`
@@ -99,6 +101,9 @@ func (f *PlanFeatures) Merge(b PlanFeatures) {
 	}
 	if b.MaxPeriodicScheduledMessages > f.MaxPeriodicScheduledMessages {
 		f.MaxPeriodicScheduledMessages = b.MaxPeriodicScheduledMessages
+	}
+	if b.MaxStickyMessages > f.MaxStickyMessages {
+		f.MaxStickyMessages = b.MaxStickyMessages
 	}
 	if b.MaxForms > f.MaxForms {
 		f.MaxForms = b.MaxForms

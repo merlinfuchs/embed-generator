@@ -16,6 +16,7 @@ import {
   QuestionMarkCircleIcon,
   BookOpenIcon,
   EllipsisHorizontalIcon,
+  MapPinIcon,
   AdjustmentsHorizontalIcon,
 } from "@heroicons/react/24/outline";
 import clsx from "clsx";
@@ -169,6 +170,12 @@ export default function SideNav() {
             href="/scheduled"
             label="Scheduled Messages"
             icon={CalendarDaysIcon}
+            collapsed={collapsed}
+          />
+          <NavigationItem
+            href="/sticky"
+            label="Sticky Messages"
+            icon={MapPinIcon}
             collapsed={collapsed}
           />
           <NavigationItem

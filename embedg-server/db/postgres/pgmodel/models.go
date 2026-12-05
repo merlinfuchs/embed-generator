@@ -272,6 +272,26 @@ type SharedMessage struct {
 	Data      []byte
 }
 
+type StickyMessage struct {
+	ID               string
+	CreatorID        string
+	GuildID          string
+	ChannelID        string
+	SavedMessageID   string
+	Name             string
+	CooldownSeconds  int32
+	Enabled          bool
+	RepostPending    bool
+	MessageID        pgtype.Text
+	MessageChannelID pgtype.Text
+	MessageWebhookID pgtype.Text
+	LastPostedAt     pgtype.Timestamp
+	LastError        pgtype.Text
+	LastErrorAt      pgtype.Timestamp
+	CreatedAt        pgtype.Timestamp
+	UpdatedAt        pgtype.Timestamp
+}
+
 type Subscription struct {
 	ID                  string
 	Type                string

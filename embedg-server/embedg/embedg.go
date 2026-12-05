@@ -23,6 +23,8 @@ type EmbedGeneratorConfig struct {
 	IdentifyConcurrency int
 	// ActivityName is shown as "Watching <name>". Empty identifies without a presence.
 	ActivityName string
+	// MessageEvents adds the GUILD_MESSAGES intent, see config.DiscordConfig.
+	MessageEvents bool
 	// Shards is empty for the admin CLI, which only needs the rest client. Asking for a shard
 	// manager costs a GetGatewayBot round trip even when nothing ever opens it.
 	Shards common.Shards
@@ -45,6 +47,11 @@ func NewEmbedGenerator(config EmbedGeneratorConfig) (*EmbedGenerator, error) {
 	}
 
 	if config.Shards.Count > 0 {
+		intents := []gateway.Intents{gateway.IntentGuilds, gateway.IntentGuildWebhooks}
+		if config.MessageEvents {
+			intents = append(intents, gateway.IntentGuildMessages)
+		}
+
 		shardOpts := []sharding.ConfigOpt{
 			sharding.WithShardCount(config.Shards.Count),
 			sharding.WithShardIDs(config.Shards.IDs...),
@@ -55,8 +62,9 @@ func NewEmbedGenerator(config EmbedGeneratorConfig) (*EmbedGenerator, error) {
 				// stalls the shard read loops until they miss heartbeats and reconnect. The only
 				// thing it bought was deleting action sets for deleted messages, which can be a
 				// sweep instead. GuildWebhooks is one event per webhook change, which the webhook
-				// tracker records who created each webhook from.
-				gateway.WithIntents(gateway.IntentGuilds, gateway.IntentGuildWebhooks),
+				// tracker records who created each webhook from. A self hoster can still turn
+				// GuildMessages on, see config.DiscordConfig.MessageEvents.
+				gateway.WithIntents(intents...),
 			),
 		}
 

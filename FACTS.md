@@ -39,6 +39,7 @@ Features (feature | what it means for the user | free or paid):
 - Send form answers to another tool (Zapier, n8n, Make, your own server) with the Send Answers to URL action | applications and reports end up in a spreadsheet or workflow without another bot | paid. One URL per form, signed with a per-form signing secret
 - Variables like the member's name or the server's member count | the message fills in details when it goes out | free
 - Scheduled messages: once, on a regular interval, or on a list of dates, with a calendar view | post on time without being online | one-time free, 1 recurring free, more on paid plans
+- Sticky messages: a saved message that stays at the bottom of a channel. When something else is sent there, the old copy is deleted and posted again, at most once per chosen wait of 5 seconds to 15 minutes. Up to 30 seconds in a quiet channel before it moves. One per channel, no forum or media channels (their posts work), no messages with a poll. It stops with a reason when it can no longer be posted, and saving it starts it again | rules or instructions stay in view | 1 free, more on paid plans
 - AI assistant | describe the message and it builds it in the editor | 5 prompts a month free, more on paid plans
 - Custom bot | replies to buttons and custom commands use your bot's name and avatar | paid
 - Custom commands | slash commands for your members that reply with your messages, each limited to members with the permissions you pick under Who can use it, or open to everyone | paid
@@ -63,6 +64,7 @@ Free plan:
 - 25 saved messages, with no earlier versions kept.
 - 3 actions per button or select menu.
 - 5 scheduled messages, 1 of them recurring.
+- 1 sticky message.
 - 3 forms.
 - 5 AI assistant prompts a month.
 - Images up to 1 MB.
@@ -71,8 +73,8 @@ Free plan:
 - Embed Links with a custom component end with a "Link preview from message.style" line. It's left out only for links created while logged in by someone who bought Premium, Ultimate, or the one-time removal, since a plan bought by someone else for a server doesn't count. Links created before the purchase keep the line.
 
 Paid plans:
-- Premium: $4.99 a month per server. 100 saved messages, 5 versions each. 10 actions per component. 25 scheduled messages, all of them can be recurring. 10 forms. 100 AI prompts a month. Custom bot. 25 custom commands. Images up to 8 MB. Audit log of the last 30 days.
-- Ultimate: $9.99 a month per server. Everything in Premium. 500 saved messages, 50 versions each. 15 actions per component. 100 scheduled messages, all of them can be recurring. 25 forms. 250 AI prompts a month. 50 custom commands. Images up to 8 MB. Audit log of the last 30 days.
+- Premium: $4.99 a month per server. 100 saved messages, 5 versions each. 10 actions per component. 25 scheduled messages, all of them can be recurring. 10 sticky messages. 10 forms. 100 AI prompts a month. Custom bot. 25 custom commands. Images up to 8 MB. Audit log of the last 30 days.
+- Ultimate: $9.99 a month per server. Everything in Premium. 500 saved messages, 50 versions each. 15 actions per component. 100 scheduled messages, all of them can be recurring. 25 sticky messages. 25 forms. 250 AI prompts a month. 50 custom commands. Images up to 8 MB. Audit log of the last 30 days.
 - Yearly, website only: Premium $49.99 a year and Ultimate $99.99 a year, close to 10 times the monthly price. That saves $9.89 and $19.89 against 12 monthly payments, which copy rounds to "2 months free". Discord's store has no yearly subscriptions. Pick Yearly with the switch above the plans on the Premium page and /pricing. The switch starts on Monthly, or on Yearly for a server that pays yearly already or a link with ?billing=yearly from /pricing.
 - Premium Lifetime $99.99 and Ultimate Lifetime $199.99, paid once. Discord's store shows them in the buyer's local currency, like €99.99 in Europe, but the prices are set in dollars. On the website the server is picked at checkout, and a server with an active website subscription has to cancel it first. Bought in Discord's store, it's activated on a server from /premium in the app. It stays on that server. Moving it to another server is done by hand on request to contact@message.style.
 - One-time removal of the embed link line: $2.99, paid once. Live in the store, price checked in the Developer Portal on 2026-11-30. It belongs to your Discord account, not a server, and only removes the "Link preview from message.style" line from Embed Links you create. message.style/premium/embed-links opens its store page in Discord. Its name in the store: Remove Link Attribution. On the website it's bought from the Embed Links page, with Buy in Discord as the other option.
@@ -104,7 +106,7 @@ Exact names of commands, settings, and pages users see:
 - /help, /invite, /website
 - Message context menu: Restore Message, Dump Message, Who Sent This. User context menu: Avatar Url, Format Mention.
 - Send modes: Webhook and Channel.
-- App pages: Message Editor, Saved Messages, Scheduled Messages, Forms, Commands, Utility Tools (Colored Text Generator, Timestamp Generator, Embed Links, Snowflake Decoder, Webhook Info), Premium, Server Settings (tabs Access, Audit Log, Webhooks, Custom Bot), App Settings (in the account menu, saved in the browser). The editor is at message.style/app/editor.
+- App pages: Message Editor, Saved Messages, Scheduled Messages, Sticky Messages, Forms, Commands, Utility Tools (Colored Text Generator, Timestamp Generator, Embed Links, Snowflake Decoder, Webhook Info), Premium, Server Settings (tabs Access, Audit Log, Webhooks, Custom Bot), App Settings (in the account menu, saved in the browser). The editor is at message.style/app/editor.
 - Plans: Free, Premium, and Ultimate.
 - Buttons on the Premium page: Get Premium, Get Ultimate, Upgrade to Ultimate, Log in to get Premium, Activate Premium, Pay once instead, Change payment method, Cancel subscription, Keep my subscription, Switch to Premium, Switch to yearly billing, Switch to monthly billing, Manage Subscription. Above the cards: the Monthly and Yearly switch, with a "2 months free" badge worked out from the prices. Below the cards: Compare all features, which opens /pricing, and Subscribe in Discord instead. Upsells elsewhere in the app say Buy in Discord.
 - Pricing page: message.style/pricing, with Free, Premium, and Ultimate cards, a table of every limit, and an FAQ.
@@ -131,6 +133,7 @@ Project-specific rules:
   - embedg-site/docs/features/interactive-components.md, embedg-site/docs/guides/interactive-components.md, and the FAQ in embedg-site/src/pages/features/interactive-components/index.tsx
   - embedg-site/docs/guides/custom-commands.md
   - embedg-site/docs/guides/scheduled-messages.md and embedg-site/src/pages/features/scheduled-messages/index.tsx
+  - embedg-site/docs/guides/sticky-messages.md
   - embedg-site/docs/guides/forms.md and the FAQ, hero, and closing line in embedg-site/src/pages/features/forms/index.tsx
   - the Discohook comparison post in embedg-site/blog
   - the Discord directory description and the store tier benefits in the Developer Portal

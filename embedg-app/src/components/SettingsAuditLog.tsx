@@ -31,6 +31,7 @@ const FILTERS = [
   { value: "message", label: "Messages" },
   { value: "saved_message", label: "Saved messages" },
   { value: "scheduled_message", label: "Scheduled messages" },
+  { value: "sticky_message", label: "Sticky messages" },
   { value: "form", label: "Forms" },
   { value: "custom_command", label: "Commands" },
   { value: "custom_bot", label: "Custom bot" },
@@ -42,6 +43,7 @@ const FILTERS = [
 const NOUNS: Record<string, string> = {
   saved_message: "saved message",
   scheduled_message: "scheduled message",
+  sticky_message: "sticky message",
   form: "form",
 };
 
@@ -330,6 +332,7 @@ function describe(entry: AuditLogEntryWire, refs: Lookups): ReactNode {
     }
     case "saved_message":
     case "scheduled_message":
+    case "sticky_message":
     case "form":
       return (
         <>
