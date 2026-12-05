@@ -84,6 +84,12 @@ Once you have selected the message that you want to respond with you can select 
 
 This action replies with a message that you build right in the action, so you don't need a saved message for it. It can have embeds, link buttons or a Components V2 layout, but no buttons with actions or select menus. It needs [Embed Generator Premium](../premium). Who sees the reply and where it's sent work the same as for text responses above.
 
+#### Permissions of Saved Message Actions
+
+Someone else can change a saved message after you used it in an action. So its role actions, and its actions that send to another channel, only work when two people may do them: whoever saved the action that uses the saved message, and whoever last changed the saved message's actions or buttons. This also goes for saved messages that lead to further saved messages.
+
+Saved messages that were last saved before this check existed need to be saved again by someone who may manage the role. Messages that were already sent from them need to be sent again.
+
 ### Add, Remove, or Toggle Roles
 
 These actions let you assign roles to the user that has interacted with the components or ran the command.

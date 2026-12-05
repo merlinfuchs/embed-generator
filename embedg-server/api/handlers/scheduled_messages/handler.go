@@ -165,6 +165,7 @@ func (h *ScheduledMessageHandler) HandleCreateScheduledMessage(c *fiber.Ctx, req
 	msg, err := h.scheduledMessageStore.CreateScheduledMessage(c.UserContext(), model.ScheduledMessage{
 		ID:               common.InternalID(),
 		CreatorID:        session.UserID,
+		EditorID:         common.NullID{ID: session.UserID, Valid: true},
 		GuildID:          guildID,
 		ChannelID:        req.ChannelID,
 		MessageID:        req.MessageID,
@@ -341,6 +342,7 @@ func (h *ScheduledMessageHandler) HandleUpdateScheduledMessage(c *fiber.Ctx, req
 
 	msg, err := h.scheduledMessageStore.UpdateScheduledMessage(c.UserContext(), model.ScheduledMessage{
 		ID:               messageID,
+		EditorID:         common.NullID{ID: session.UserID, Valid: true},
 		GuildID:          guildID,
 		ChannelID:        req.ChannelID,
 		MessageID:        req.MessageID,
@@ -397,6 +399,7 @@ func (h *ScheduledMessageHandler) HandleTestScheduledMessage(c *fiber.Ctx, req w
 
 	_, err = h.manager.SendScheduledMessage(c.UserContext(), model.ScheduledMessage{
 		CreatorID:      session.UserID,
+		EditorID:       common.NullID{ID: session.UserID, Valid: true},
 		GuildID:        guildID,
 		ChannelID:      req.ChannelID,
 		ThreadName:     req.ThreadName,

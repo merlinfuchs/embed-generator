@@ -32,9 +32,10 @@ INSERT INTO scheduled_messages (
     updated_at,
     message_webhook_id,
     cron_interval,
-    crosspost
+    crosspost,
+    editor_id
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22
 ) RETURNING *;
 
 -- name: UpdateScheduledMessage :one
@@ -56,6 +57,7 @@ UPDATE scheduled_messages SET
     message_webhook_id = $17,
     cron_interval = $18,
     crosspost = $19,
+    editor_id = $20,
     last_error = NULL,
     last_error_at = NULL,
     last_crosspost_error = NULL

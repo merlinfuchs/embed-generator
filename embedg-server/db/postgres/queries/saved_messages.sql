@@ -1,11 +1,11 @@
 -- name: InsertSavedMessage :one
-INSERT INTO saved_messages (id, creator_id, guild_id, updated_at, name, description, data) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *;
+INSERT INTO saved_messages (id, creator_id, guild_id, updated_at, name, description, data, editor_permissions) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *;
 
 -- name: UpdateSavedMessageForCreator :one
-UPDATE saved_messages SET updated_at = $3, name = $4, description = $5, data = COALESCE(sqlc.narg(data), data) WHERE id = $1 AND creator_id = $2 AND guild_id IS NULL RETURNING *;
+UPDATE saved_messages SET updated_at = $3, name = $4, description = $5, data = COALESCE(sqlc.narg(data), data), editor_permissions = CASE WHEN @replace_editor::boolean THEN sqlc.narg(editor_permissions)::jsonb ELSE editor_permissions END WHERE id = $1 AND creator_id = $2 AND guild_id IS NULL RETURNING *;
 
 -- name: UpdateSavedMessageForGuild :one
-UPDATE saved_messages SET updated_at = $3, name = $4, description = $5, data = COALESCE(sqlc.narg(data), data) WHERE id = $1 AND guild_id = $2 RETURNING *;
+UPDATE saved_messages SET updated_at = $3, name = $4, description = $5, data = COALESCE(sqlc.narg(data), data), editor_permissions = CASE WHEN @replace_editor::boolean THEN sqlc.narg(editor_permissions)::jsonb ELSE editor_permissions END WHERE id = $1 AND guild_id = $2 RETURNING *;
 
 -- name: DeleteSavedMessageForCreator :exec
 DELETE FROM saved_messages WHERE id = $1 AND creator_id = $2;
