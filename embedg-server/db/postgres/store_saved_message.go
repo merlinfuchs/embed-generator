@@ -4,9 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/merlinfuchs/embed-generator/embedg-server/actions"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/db/postgres/pgmodel"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
@@ -17,6 +19,11 @@ import (
 var _ store.SavedMessageStore = (*Client)(nil)
 
 func (c *Client) CreateSavedMessage(ctx context.Context, msg model.SavedMessage) (*model.SavedMessage, error) {
+	editorPermissions, err := marshalEditorPermissions(msg.EditorPermissions)
+	if err != nil {
+		return nil, err
+	}
+
 	row, err := c.Q.InsertSavedMessage(ctx, pgmodel.InsertSavedMessageParams{
 		ID:          msg.ID,
 		CreatorID:   msg.CreatorID.String(),
@@ -25,14 +32,21 @@ func (c *Client) CreateSavedMessage(ctx context.Context, msg model.SavedMessage)
 		Name:        msg.Name,
 		Description: pgtype.Text{String: msg.Description.String, Valid: msg.Description.Valid},
 		Data:        msg.Data,
+
+		EditorPermissions: editorPermissions,
 	})
 	if err != nil {
 		return nil, err
 	}
-	return rowToSavedMessage(row), nil
+	return rowToSavedMessage(row)
 }
 
 func (c *Client) UpdateSavedMessageForCreator(ctx context.Context, msg model.SavedMessage, keepVersions int) (*model.SavedMessage, error) {
+	editorPermissions, err := marshalEditorPermissions(msg.EditorPermissions)
+	if err != nil {
+		return nil, err
+	}
+
 	return c.updateSavedMessage(ctx, msg, keepVersions,
 		func(q *pgmodel.Queries) (int64, error) {
 			return q.InsertSavedMessageVersionForCreator(ctx, pgmodel.InsertSavedMessageVersionForCreatorParams{
@@ -50,12 +64,20 @@ func (c *Client) UpdateSavedMessageForCreator(ctx context.Context, msg model.Sav
 				Name:        msg.Name,
 				Description: pgtype.Text{String: msg.Description.String, Valid: msg.Description.Valid},
 				Data:        msg.Data,
+				// A rename leaves the actions and with them their editor as they are.
+				ReplaceEditor:     msg.Data != nil,
+				EditorPermissions: editorPermissions,
 			})
 		},
 	)
 }
 
 func (c *Client) UpdateSavedMessageForGuild(ctx context.Context, msg model.SavedMessage, keepVersions int) (*model.SavedMessage, error) {
+	editorPermissions, err := marshalEditorPermissions(msg.EditorPermissions)
+	if err != nil {
+		return nil, err
+	}
+
 	guildID := pgtype.Text{String: msg.GuildID.ID.String(), Valid: msg.GuildID.Valid}
 	return c.updateSavedMessage(ctx, msg, keepVersions,
 		func(q *pgmodel.Queries) (int64, error) {
@@ -74,6 +96,9 @@ func (c *Client) UpdateSavedMessageForGuild(ctx context.Context, msg model.Saved
 				Name:        msg.Name,
 				Description: pgtype.Text{String: msg.Description.String, Valid: msg.Description.Valid},
 				Data:        msg.Data,
+				// A rename leaves the actions and with them their editor as they are.
+				ReplaceEditor:     msg.Data != nil,
+				EditorPermissions: editorPermissions,
 			})
 		},
 	)
@@ -124,7 +149,7 @@ func (c *Client) updateSavedMessage(
 	if err := tx.Commit(ctx); err != nil {
 		return nil, err
 	}
-	return rowToSavedMessage(row), nil
+	return rowToSavedMessage(row)
 }
 
 func (c *Client) DeleteSavedMessageForCreator(ctx context.Context, creatorID common.ID, id string) error {
@@ -146,7 +171,7 @@ func (c *Client) DeleteSavedMessageForGuild(ctx context.Context, guildID common.
 		}
 		return nil, err
 	}
-	return rowToSavedMessage(row), nil
+	return rowToSavedMessage(row)
 }
 
 func (c *Client) GetSavedMessagesForCreator(ctx context.Context, creatorID common.ID) ([]model.SavedMessage, error) {
@@ -154,7 +179,7 @@ func (c *Client) GetSavedMessagesForCreator(ctx context.Context, creatorID commo
 	if err != nil {
 		return nil, err
 	}
-	return rowsToSavedMessages(rows), nil
+	return rowsToSavedMessages(rows)
 }
 
 func (c *Client) GetSavedMessagesForGuild(ctx context.Context, guildID common.ID) ([]model.SavedMessage, error) {
@@ -162,7 +187,7 @@ func (c *Client) GetSavedMessagesForGuild(ctx context.Context, guildID common.ID
 	if err != nil {
 		return nil, err
 	}
-	return rowsToSavedMessages(rows), nil
+	return rowsToSavedMessages(rows)
 }
 
 func (c *Client) CountSavedMessagesForCreator(ctx context.Context, creatorID common.ID) (int64, error) {
@@ -184,7 +209,7 @@ func (c *Client) GetSavedMessageForGuild(ctx context.Context, guildID common.ID,
 		}
 		return nil, err
 	}
-	return rowToSavedMessage(row), nil
+	return rowToSavedMessage(row)
 }
 
 func (c *Client) GetSavedMessageNamesForGuild(ctx context.Context, guildID common.ID, limit int) ([]model.SavedMessage, error) {
@@ -203,15 +228,30 @@ func (c *Client) GetSavedMessageNamesForGuild(ctx context.Context, guildID commo
 	return messages, nil
 }
 
-func rowsToSavedMessages(rows []pgmodel.SavedMessage) []model.SavedMessage {
-	messages := make([]model.SavedMessage, len(rows))
-	for i, row := range rows {
-		messages[i] = *rowToSavedMessage(row)
+func marshalEditorPermissions(perms *actions.ActionDerivedPermissions) ([]byte, error) {
+	if perms == nil {
+		return nil, nil
 	}
-	return messages
+	raw, err := json.Marshal(perms)
+	if err != nil {
+		return nil, fmt.Errorf("failed to marshal editor permissions: %w", err)
+	}
+	return raw, nil
 }
 
-func rowToSavedMessage(row pgmodel.SavedMessage) *model.SavedMessage {
+func rowsToSavedMessages(rows []pgmodel.SavedMessage) ([]model.SavedMessage, error) {
+	messages := make([]model.SavedMessage, len(rows))
+	for i, row := range rows {
+		message, err := rowToSavedMessage(row)
+		if err != nil {
+			return nil, err
+		}
+		messages[i] = *message
+	}
+	return messages, nil
+}
+
+func rowToSavedMessage(row pgmodel.SavedMessage) (*model.SavedMessage, error) {
 	var guildID common.NullID
 	if row.GuildID.Valid {
 		guildID = common.NullID{
@@ -225,6 +265,14 @@ func rowToSavedMessage(row pgmodel.SavedMessage) *model.SavedMessage {
 		data = json.RawMessage(row.Data)
 	}
 
+	var editorPermissions *actions.ActionDerivedPermissions
+	if row.EditorPermissions != nil {
+		editorPermissions = &actions.ActionDerivedPermissions{}
+		if err := json.Unmarshal(row.EditorPermissions, editorPermissions); err != nil {
+			return nil, fmt.Errorf("failed to unmarshal editor permissions: %w", err)
+		}
+	}
+
 	return &model.SavedMessage{
 		ID:          row.ID,
 		CreatorID:   common.DefinitelyID(row.CreatorID),
@@ -233,5 +281,7 @@ func rowToSavedMessage(row pgmodel.SavedMessage) *model.SavedMessage {
 		Name:        row.Name,
 		Description: null.NewString(row.Description.String, row.Description.Valid),
 		Data:        data,
-	}
+
+		EditorPermissions: editorPermissions,
+	}, nil
 }

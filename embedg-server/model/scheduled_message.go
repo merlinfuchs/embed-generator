@@ -10,6 +10,8 @@ import (
 type ScheduledMessage struct {
 	ID        string
 	CreatorID common.ID
+	// EditorID is who last saved the scheduled message, invalid when that isn't known.
+	EditorID  common.NullID
 	GuildID   common.ID
 	ChannelID common.ID
 	MessageID common.NullID

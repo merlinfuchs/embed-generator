@@ -42,7 +42,7 @@ func (q *Queries) CountScheduledMessages(ctx context.Context, guildID string) (i
 }
 
 const deleteScheduledMessage = `-- name: DeleteScheduledMessage :one
-DELETE FROM scheduled_messages WHERE id = $1 AND guild_id = $2 RETURNING id, creator_id, guild_id, channel_id, message_id, saved_message_id, name, description, cron_expression, start_at, end_at, next_at, enabled, created_at, updated_at, cron_timezone, thread_name, message_webhook_id, last_sent_at, last_error, last_error_at, cron_interval, run_times, crosspost, last_crosspost_error
+DELETE FROM scheduled_messages WHERE id = $1 AND guild_id = $2 RETURNING id, creator_id, guild_id, channel_id, message_id, saved_message_id, name, description, cron_expression, start_at, end_at, next_at, enabled, created_at, updated_at, cron_timezone, thread_name, message_webhook_id, last_sent_at, last_error, last_error_at, cron_interval, run_times, crosspost, last_crosspost_error, editor_id
 `
 
 type DeleteScheduledMessageParams struct {
@@ -79,12 +79,13 @@ func (q *Queries) DeleteScheduledMessage(ctx context.Context, arg DeleteSchedule
 		&i.RunTimes,
 		&i.Crosspost,
 		&i.LastCrosspostError,
+		&i.EditorID,
 	)
 	return i, err
 }
 
 const getDueScheduledMessages = `-- name: GetDueScheduledMessages :many
-SELECT id, creator_id, guild_id, channel_id, message_id, saved_message_id, name, description, cron_expression, start_at, end_at, next_at, enabled, created_at, updated_at, cron_timezone, thread_name, message_webhook_id, last_sent_at, last_error, last_error_at, cron_interval, run_times, crosspost, last_crosspost_error FROM scheduled_messages WHERE next_at <= $1 AND enabled = true
+SELECT id, creator_id, guild_id, channel_id, message_id, saved_message_id, name, description, cron_expression, start_at, end_at, next_at, enabled, created_at, updated_at, cron_timezone, thread_name, message_webhook_id, last_sent_at, last_error, last_error_at, cron_interval, run_times, crosspost, last_crosspost_error, editor_id FROM scheduled_messages WHERE next_at <= $1 AND enabled = true
 `
 
 func (q *Queries) GetDueScheduledMessages(ctx context.Context, nextAt pgtype.Timestamp) ([]ScheduledMessage, error) {
@@ -122,6 +123,7 @@ func (q *Queries) GetDueScheduledMessages(ctx context.Context, nextAt pgtype.Tim
 			&i.RunTimes,
 			&i.Crosspost,
 			&i.LastCrosspostError,
+			&i.EditorID,
 		); err != nil {
 			return nil, err
 		}
@@ -134,7 +136,7 @@ func (q *Queries) GetDueScheduledMessages(ctx context.Context, nextAt pgtype.Tim
 }
 
 const getScheduledMessage = `-- name: GetScheduledMessage :one
-SELECT id, creator_id, guild_id, channel_id, message_id, saved_message_id, name, description, cron_expression, start_at, end_at, next_at, enabled, created_at, updated_at, cron_timezone, thread_name, message_webhook_id, last_sent_at, last_error, last_error_at, cron_interval, run_times, crosspost, last_crosspost_error FROM scheduled_messages WHERE id = $1 AND guild_id = $2
+SELECT id, creator_id, guild_id, channel_id, message_id, saved_message_id, name, description, cron_expression, start_at, end_at, next_at, enabled, created_at, updated_at, cron_timezone, thread_name, message_webhook_id, last_sent_at, last_error, last_error_at, cron_interval, run_times, crosspost, last_crosspost_error, editor_id FROM scheduled_messages WHERE id = $1 AND guild_id = $2
 `
 
 type GetScheduledMessageParams struct {
@@ -171,12 +173,13 @@ func (q *Queries) GetScheduledMessage(ctx context.Context, arg GetScheduledMessa
 		&i.RunTimes,
 		&i.Crosspost,
 		&i.LastCrosspostError,
+		&i.EditorID,
 	)
 	return i, err
 }
 
 const getScheduledMessages = `-- name: GetScheduledMessages :many
-SELECT id, creator_id, guild_id, channel_id, message_id, saved_message_id, name, description, cron_expression, start_at, end_at, next_at, enabled, created_at, updated_at, cron_timezone, thread_name, message_webhook_id, last_sent_at, last_error, last_error_at, cron_interval, run_times, crosspost, last_crosspost_error FROM scheduled_messages WHERE guild_id = $1 ORDER BY updated_at DESC
+SELECT id, creator_id, guild_id, channel_id, message_id, saved_message_id, name, description, cron_expression, start_at, end_at, next_at, enabled, created_at, updated_at, cron_timezone, thread_name, message_webhook_id, last_sent_at, last_error, last_error_at, cron_interval, run_times, crosspost, last_crosspost_error, editor_id FROM scheduled_messages WHERE guild_id = $1 ORDER BY updated_at DESC
 `
 
 func (q *Queries) GetScheduledMessages(ctx context.Context, guildID string) ([]ScheduledMessage, error) {
@@ -214,6 +217,7 @@ func (q *Queries) GetScheduledMessages(ctx context.Context, guildID string) ([]S
 			&i.RunTimes,
 			&i.Crosspost,
 			&i.LastCrosspostError,
+			&i.EditorID,
 		); err != nil {
 			return nil, err
 		}
@@ -247,10 +251,11 @@ INSERT INTO scheduled_messages (
     updated_at,
     message_webhook_id,
     cron_interval,
-    crosspost
+    crosspost,
+    editor_id
 ) VALUES (
-    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21
-) RETURNING id, creator_id, guild_id, channel_id, message_id, saved_message_id, name, description, cron_expression, start_at, end_at, next_at, enabled, created_at, updated_at, cron_timezone, thread_name, message_webhook_id, last_sent_at, last_error, last_error_at, cron_interval, run_times, crosspost, last_crosspost_error
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22
+) RETURNING id, creator_id, guild_id, channel_id, message_id, saved_message_id, name, description, cron_expression, start_at, end_at, next_at, enabled, created_at, updated_at, cron_timezone, thread_name, message_webhook_id, last_sent_at, last_error, last_error_at, cron_interval, run_times, crosspost, last_crosspost_error, editor_id
 `
 
 type InsertScheduledMessageParams struct {
@@ -275,6 +280,7 @@ type InsertScheduledMessageParams struct {
 	MessageWebhookID pgtype.Text
 	CronInterval     int16
 	Crosspost        bool
+	EditorID         pgtype.Text
 }
 
 func (q *Queries) InsertScheduledMessage(ctx context.Context, arg InsertScheduledMessageParams) (ScheduledMessage, error) {
@@ -300,6 +306,7 @@ func (q *Queries) InsertScheduledMessage(ctx context.Context, arg InsertSchedule
 		arg.MessageWebhookID,
 		arg.CronInterval,
 		arg.Crosspost,
+		arg.EditorID,
 	)
 	var i ScheduledMessage
 	err := row.Scan(
@@ -328,6 +335,7 @@ func (q *Queries) InsertScheduledMessage(ctx context.Context, arg InsertSchedule
 		&i.RunTimes,
 		&i.Crosspost,
 		&i.LastCrosspostError,
+		&i.EditorID,
 	)
 	return i, err
 }
@@ -391,10 +399,11 @@ UPDATE scheduled_messages SET
     message_webhook_id = $17,
     cron_interval = $18,
     crosspost = $19,
+    editor_id = $20,
     last_error = NULL,
     last_error_at = NULL,
     last_crosspost_error = NULL
-WHERE id = $1 AND guild_id = $2 RETURNING id, creator_id, guild_id, channel_id, message_id, saved_message_id, name, description, cron_expression, start_at, end_at, next_at, enabled, created_at, updated_at, cron_timezone, thread_name, message_webhook_id, last_sent_at, last_error, last_error_at, cron_interval, run_times, crosspost, last_crosspost_error
+WHERE id = $1 AND guild_id = $2 RETURNING id, creator_id, guild_id, channel_id, message_id, saved_message_id, name, description, cron_expression, start_at, end_at, next_at, enabled, created_at, updated_at, cron_timezone, thread_name, message_webhook_id, last_sent_at, last_error, last_error_at, cron_interval, run_times, crosspost, last_crosspost_error, editor_id
 `
 
 type UpdateScheduledMessageParams struct {
@@ -417,6 +426,7 @@ type UpdateScheduledMessageParams struct {
 	MessageWebhookID pgtype.Text
 	CronInterval     int16
 	Crosspost        bool
+	EditorID         pgtype.Text
 }
 
 func (q *Queries) UpdateScheduledMessage(ctx context.Context, arg UpdateScheduledMessageParams) (ScheduledMessage, error) {
@@ -440,6 +450,7 @@ func (q *Queries) UpdateScheduledMessage(ctx context.Context, arg UpdateSchedule
 		arg.MessageWebhookID,
 		arg.CronInterval,
 		arg.Crosspost,
+		arg.EditorID,
 	)
 	var i ScheduledMessage
 	err := row.Scan(
@@ -468,6 +479,7 @@ func (q *Queries) UpdateScheduledMessage(ctx context.Context, arg UpdateSchedule
 		&i.RunTimes,
 		&i.Crosspost,
 		&i.LastCrosspostError,
+		&i.EditorID,
 	)
 	return i, err
 }
