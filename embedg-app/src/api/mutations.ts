@@ -48,6 +48,9 @@ import type {
   ScheduledMessageUpdateResponseWire,
   SharedMessageCreateRequestWire,
   SharedMessageGetResponseWire,
+  StickyMessageDeleteResponseWire,
+  StickyMessageSaveRequestWire,
+  StickyMessageSaveResponseWire,
   UpdateAccessPolicyRequestWire,
   UpdateAccessPolicyResponseWire,
   UploadImageResponseWire,
@@ -699,6 +702,57 @@ export function useScheduledMessageDeleteMutation() {
         },
       }).then((res) =>
         handleApiResponse<ScheduledMessageDeleteResponseWire>(res.json()),
+      );
+    },
+  });
+}
+
+/** Creates a sticky message, or saves the one with stickyId. */
+export function useStickyMessageSaveMutation() {
+  return useMutation({
+    mutationFn: ({
+      guildId,
+      stickyId,
+      req,
+    }: {
+      guildId: string;
+      stickyId: string | null;
+      req: StickyMessageSaveRequestWire;
+    }) => {
+      const path = stickyId ? `/${stickyId}` : "";
+      return fetch(`/api/sticky-messages${path}?guild_id=${guildId}`, {
+        method: stickyId ? "PUT" : "POST",
+        body: JSON.stringify(req),
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }).then((res) =>
+        handleApiResponse<StickyMessageSaveResponseWire>(res.json()),
+      );
+    },
+    onSuccess: (res, { stickyId }) => {
+      if (res.success && !stickyId) {
+        op.track("sticky_message_created", {
+          cooldown_seconds: res.data.cooldown_seconds,
+        });
+      }
+    },
+  });
+}
+
+export function useStickyMessageDeleteMutation() {
+  return useMutation({
+    mutationFn: ({
+      stickyId,
+      guildId,
+    }: {
+      stickyId: string;
+      guildId: string;
+    }) => {
+      return fetch(`/api/sticky-messages/${stickyId}?guild_id=${guildId}`, {
+        method: "DELETE",
+      }).then((res) =>
+        handleApiResponse<StickyMessageDeleteResponseWire>(res.json()),
       );
     },
   });

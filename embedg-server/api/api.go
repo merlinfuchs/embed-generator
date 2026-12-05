@@ -27,6 +27,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/phishing"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/premium"
 	scheduled_messages "github.com/merlinfuchs/embed-generator/embedg-server/manager/scheduled_message"
+	sticky_messages "github.com/merlinfuchs/embed-generator/embedg-server/manager/sticky_message"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/webhook"
 	"github.com/merlinfuchs/embed-generator/embedg-server/store"
 )
@@ -205,16 +206,19 @@ type Env struct {
 	AccessManager   *access.AccessManager
 	// ScheduledMessageManager sends scheduled messages, also to check one before it's saved.
 	ScheduledMessageManager *scheduled_messages.ScheduledMessageManager
-	ActionParser            *parser.ActionParser
-	ActionHandler           *handler.ActionHandler
-	Rest                    rest.Rest
-	ShardManager            sharding.ShardManager
-	Assistant               *assistant.Assistant
-	AssistantPromptStore    store.AssistantPromptStore
-	FileStore               store.FileStore
-	AppContext              store.AppContext
-	EventDispatcher         store.EventDispatcher
-	AuditLogger             *audit.Logger
-	AuditLogStore           store.AuditLogStore
-	GuildWebhookStore       store.GuildWebhookStore
+	StickyMessageStore      store.StickyMessageStore
+	// StickyMessageManager posts sticky messages, also to check one before it's saved.
+	StickyMessageManager *sticky_messages.StickyMessageManager
+	ActionParser         *parser.ActionParser
+	ActionHandler        *handler.ActionHandler
+	Rest                 rest.Rest
+	ShardManager         sharding.ShardManager
+	Assistant            *assistant.Assistant
+	AssistantPromptStore store.AssistantPromptStore
+	FileStore            store.FileStore
+	AppContext           store.AppContext
+	EventDispatcher      store.EventDispatcher
+	AuditLogger          *audit.Logger
+	AuditLogStore        store.AuditLogStore
+	GuildWebhookStore    store.GuildWebhookStore
 }

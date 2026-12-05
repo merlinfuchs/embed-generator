@@ -260,6 +260,7 @@ const groups: { title: string; rows: Row[] }[] = [
         label: "Recurring scheduled messages",
         cell: (p) => p.max_periodic_scheduled_messages,
       },
+      { label: "Sticky messages", cell: (p) => p.max_sticky_messages },
       {
         label: "Image uploads",
         cell: (p) => formatMB(p.max_image_upload_size),

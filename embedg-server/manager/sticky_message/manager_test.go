@@ -1,0 +1,218 @@
+package sticky_messages
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/disgoorg/disgo/discord"
+	"github.com/disgoorg/disgo/rest"
+	"github.com/merlinfuchs/embed-generator/embedg-server/common"
+	"github.com/merlinfuchs/embed-generator/embedg-server/model"
+	"github.com/merlinfuchs/embed-generator/embedg-server/store"
+	"gopkg.in/guregu/null.v4"
+)
+
+const (
+	testGuild   common.ID = 1
+	testChannel common.ID = 2
+	oldMessage  common.ID = 100
+	newMessage  common.ID = 200
+)
+
+type fakeStickies struct {
+	store.StickyMessageStore
+	sticky   model.StickyMessage
+	recorded bool
+	// refuse makes recording a post fail like the sticky message was changed meanwhile.
+	refuse  bool
+	stopped string
+}
+
+func (f *fakeStickies) GetStickyMessage(context.Context, common.ID, string) (*model.StickyMessage, error) {
+	sticky := f.sticky
+	return &sticky, nil
+}
+
+func (f *fakeStickies) GetStickyMessages(context.Context, common.ID) ([]model.StickyMessage, error) {
+	return []model.StickyMessage{f.sticky}, nil
+}
+
+func (f *fakeStickies) RecordStickyMessagePost(context.Context, model.StickyMessage, common.ID, common.NullID, time.Time) (bool, error) {
+	f.recorded = !f.refuse
+	return !f.refuse, nil
+}
+
+func (f *fakeStickies) StopStickyMessage(_ context.Context, _ model.StickyMessage, reason string, _ time.Time) error {
+	f.stopped = reason
+	return nil
+}
+
+type fakeSaved struct {
+	store.SavedMessageStore
+	data string
+}
+
+func (f fakeSaved) GetSavedMessageForGuild(context.Context, common.ID, string) (*model.SavedMessage, error) {
+	return &model.SavedMessage{Data: []byte(f.data)}, nil
+}
+
+type fakeDiscord struct {
+	lastMessage common.ID
+	sent        int
+	sendErr     error
+	deleted     []common.ID
+}
+
+func (f *fakeDiscord) GetChannel(common.ID, ...rest.RequestOpt) (discord.Channel, error) {
+	var channel discord.GuildTextChannel
+	err := channel.UnmarshalJSON([]byte(`{"id":"2","guild_id":"1","type":0,"name":"general","last_message_id":"` + f.lastMessage.String() + `"}`))
+	return channel, err
+}
+
+func (f *fakeDiscord) DeliverMessage(context.Context, model.ScheduledMessage) (*discord.Message, error) {
+	if f.sendErr != nil {
+		return nil, f.sendErr
+	}
+	f.sent++
+	return &discord.Message{ID: newMessage}, nil
+}
+
+func (f *fakeDiscord) CheckScheduledMessage(context.Context, model.ScheduledMessage, model.PlanFeatures) error {
+	return nil
+}
+
+func (f *fakeDiscord) DeleteMessage(_ context.Context, _ common.ID, messageID common.ID, _ common.NullID) error {
+	f.deleted = append(f.deleted, messageID)
+	return nil
+}
+
+func (f *fakeDiscord) DeleteActionsForMessage(context.Context, common.ID) error {
+	return nil
+}
+
+type fakePlan int
+
+func (f fakePlan) GetPlanFeaturesForGuild(context.Context, common.ID) (model.PlanFeatures, error) {
+	return model.PlanFeatures{MaxStickyMessages: int(f)}, nil
+}
+
+func postedSticky(now time.Time) model.StickyMessage {
+	return model.StickyMessage{
+		ID:               "sticky",
+		GuildID:          testGuild,
+		ChannelID:        testChannel,
+		Enabled:          true,
+		Cooldown:         15 * time.Second,
+		MessageID:        common.NullID{ID: oldMessage, Valid: true},
+		MessageChannelID: common.NullID{ID: testChannel, Valid: true},
+		LastPostedAt:     null.TimeFrom(now.Add(-time.Minute)),
+	}
+}
+
+func TestCheck(t *testing.T) {
+	now := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
+
+	tests := []struct {
+		name        string
+		change      func(*model.StickyMessage, *fakeStickies, *fakeDiscord)
+		data        string
+		plan        int
+		wantSent    int
+		wantDeleted []common.ID
+		wantWait    time.Duration
+		wantStopped bool
+		wantErr     bool
+	}{
+		{name: "still at the bottom", change: func(_ *model.StickyMessage, _ *fakeStickies, d *fakeDiscord) { d.lastMessage = oldMessage }},
+		{name: "last message deleted", change: func(_ *model.StickyMessage, _ *fakeStickies, d *fakeDiscord) { d.lastMessage = 50 }},
+		{name: "something was sent after it", wantSent: 1, wantDeleted: []common.ID{oldMessage}},
+		{
+			name: "cooldown",
+			change: func(s *model.StickyMessage, _ *fakeStickies, _ *fakeDiscord) {
+				s.LastPostedAt = null.TimeFrom(now.Add(-5 * time.Second))
+			},
+			wantWait: 10 * time.Second,
+		},
+		{
+			name: "just saved",
+			change: func(s *model.StickyMessage, _ *fakeStickies, d *fakeDiscord) {
+				s.RepostPending, s.LastPostedAt, d.lastMessage = true, null.TimeFrom(now), oldMessage
+			},
+			wantSent:    1,
+			wantDeleted: []common.ID{oldMessage},
+		},
+		{
+			name:        "changed while posting",
+			change:      func(_ *model.StickyMessage, f *fakeStickies, _ *fakeDiscord) { f.refuse = true },
+			wantSent:    1,
+			wantDeleted: []common.ID{newMessage},
+		},
+		{
+			name:    "temporary failure keeps the old one",
+			change:  func(_ *model.StickyMessage, _ *fakeStickies, d *fakeDiscord) { d.sendErr = errors.New("timeout") },
+			wantErr: true,
+		},
+		{name: "poll", data: `{"poll":{}}`, wantStopped: true},
+		{name: "over the plan", plan: -1, wantStopped: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			stickies := &fakeStickies{}
+			dc := &fakeDiscord{lastMessage: 150}
+			sticky := postedSticky(now)
+			if tt.change != nil {
+				tt.change(&sticky, stickies, dc)
+			}
+			stickies.sticky = sticky
+
+			data, plan := tt.data, 1
+			if data == "" {
+				data = `{"content":"hi"}`
+			}
+			if tt.plan < 0 {
+				plan = 0
+			}
+			m := NewStickyMessageManager(stickies, fakeSaved{data: data}, dc, dc, dc, dc, fakePlan(plan), common.NewShards(1, nil), false)
+
+			result, err := m.check(context.Background(), testGuild, "sticky", now)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("err = %v, want error %v", err, tt.wantErr)
+			}
+			if dc.sent != tt.wantSent {
+				t.Errorf("sent %d, want %d", dc.sent, tt.wantSent)
+			}
+			if len(dc.deleted) != len(tt.wantDeleted) || (len(dc.deleted) == 1 && dc.deleted[0] != tt.wantDeleted[0]) {
+				t.Errorf("deleted %v, want %v", dc.deleted, tt.wantDeleted)
+			}
+			if result.wait != tt.wantWait {
+				t.Errorf("wait %v, want %v", result.wait, tt.wantWait)
+			}
+			if (stickies.stopped != "") != tt.wantStopped {
+				t.Errorf("stopped %q, want stopped %v", stickies.stopped, tt.wantStopped)
+			}
+		})
+	}
+}
+
+func TestQuietChannelsAreCheckedLessOften(t *testing.T) {
+	m := &StickyMessageManager{}
+	s := &state{}
+	now := time.Now()
+
+	var got []time.Duration
+	for range 6 {
+		m.finish(s, checkResult{}, nil, now)
+		got = append(got, s.interval)
+	}
+	if got[0] != minCheckInterval || got[1] <= got[0] || got[5] != maxCheckInterval {
+		t.Errorf("intervals %v, want from %v up to %v", got, minCheckInterval, maxCheckInterval)
+	}
+
+	m.finish(s, checkResult{active: true}, nil, now)
+	if s.interval != minCheckInterval {
+		t.Errorf("interval after posting = %v, want %v", s.interval, minCheckInterval)
+	}
+}

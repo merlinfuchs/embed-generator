@@ -1,0 +1,553 @@
+// Package sticky_messages keeps sticky messages at the bottom of their channels.
+//
+// The bot doesn't receive message events by default, see embedg.NewEmbedGenerator, so the
+// channel of every sticky message is checked every few seconds for something newer than it. A
+// channel that stays quiet is checked less often. With discord.message_events on, a message event
+// checks the channel right away and the regular checks are only a fallback.
+package sticky_messages
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"slices"
+	"sync"
+	"time"
+
+	"github.com/disgoorg/disgo/bot"
+	"github.com/disgoorg/disgo/discord"
+	"github.com/disgoorg/disgo/events"
+	"github.com/disgoorg/disgo/rest"
+	"github.com/merlinfuchs/embed-generator/embedg-server/actions"
+	"github.com/merlinfuchs/embed-generator/embedg-server/common"
+	scheduled_messages "github.com/merlinfuchs/embed-generator/embedg-server/manager/scheduled_message"
+	"github.com/merlinfuchs/embed-generator/embedg-server/model"
+	"github.com/merlinfuchs/embed-generator/embedg-server/store"
+)
+
+const (
+	tickInterval = time.Second
+	// How often the list of sticky messages is read again. They're saved through whichever
+	// instance serves the request, so this is how long the one posting them takes to notice.
+	refreshInterval = 5 * time.Second
+
+	// A channel is checked this often after something happened in it, and less and less often
+	// while nothing does.
+	minCheckInterval = 5 * time.Second
+	maxCheckInterval = 30 * time.Second
+	// How often channels are checked when message events say when something happens in them.
+	fallbackCheckInterval = 5 * time.Minute
+	// How long after a temporary failure it's tried again.
+	retryInterval = time.Minute
+
+	// How many channels are worked on at the same time.
+	maxConcurrentChecks = 8
+	checkTimeout        = 30 * time.Second
+	recordTimeout       = 5 * time.Second
+)
+
+type channelClient interface {
+	GetChannel(channelID common.ID, opts ...rest.RequestOpt) (discord.Channel, error)
+}
+
+type deliverer interface {
+	DeliverMessage(ctx context.Context, msg model.ScheduledMessage) (*discord.Message, error)
+	CheckScheduledMessage(ctx context.Context, msg model.ScheduledMessage, features model.PlanFeatures) error
+}
+
+type deleter interface {
+	DeleteMessage(ctx context.Context, channelID common.ID, messageID common.ID, webhookID common.NullID) error
+}
+
+type actionDeleter interface {
+	DeleteActionsForMessage(ctx context.Context, messageID common.ID) error
+}
+
+type planProvider interface {
+	GetPlanFeaturesForGuild(ctx context.Context, guildID common.ID) (model.PlanFeatures, error)
+}
+
+// state is what this instance remembers about a sticky message between checks.
+type state struct {
+	id        string
+	guildID   common.ID
+	updatedAt time.Time
+
+	nextCheck time.Time
+	interval  time.Duration
+	busy      bool
+	// notified is set by a message event that arrived while a check was running, which may have
+	// read the channel before the message was in it.
+	notified bool
+}
+
+type StickyMessageManager struct {
+	stickyStore       store.StickyMessageStore
+	savedMessageStore store.SavedMessageStore
+	messages          deliverer
+	webhooks          deleter
+	actions           actionDeleter
+	rest              channelClient
+	planStore         planProvider
+	shards            common.Shards
+	messageEvents     bool
+
+	mu sync.Mutex
+	// states is keyed by channel, a channel has at most one sticky message.
+	states map[common.ID]*state
+	wake   chan struct{}
+}
+
+func NewStickyMessageManager(
+	stickyStore store.StickyMessageStore,
+	savedMessageStore store.SavedMessageStore,
+	messages deliverer,
+	webhooks deleter,
+	actions actionDeleter,
+	rest channelClient,
+	planStore planProvider,
+	shards common.Shards,
+	messageEvents bool,
+) *StickyMessageManager {
+	return &StickyMessageManager{
+		stickyStore:       stickyStore,
+		savedMessageStore: savedMessageStore,
+		messages:          messages,
+		webhooks:          webhooks,
+		actions:           actions,
+		rest:              rest,
+		planStore:         planStore,
+		shards:            shards,
+		messageEvents:     messageEvents,
+		states:            make(map[common.ID]*state),
+		wake:              make(chan struct{}, 1),
+	}
+}
+
+// Run checks the sticky messages of our shards until ctx is done, and returns once the checks
+// that are running are done too.
+func (m *StickyMessageManager) Run(ctx context.Context) {
+	ticker := time.NewTicker(tickInterval)
+	defer ticker.Stop()
+
+	var wg sync.WaitGroup
+	defer wg.Wait()
+
+	slots := make(chan struct{}, maxConcurrentChecks)
+	var refreshedAt time.Time
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		case <-m.wake:
+		}
+
+		now := time.Now()
+		if now.Sub(refreshedAt) >= refreshInterval {
+			if err := m.refresh(ctx, now); err != nil {
+				slog.Error("Failed to retrieve sticky messages", slog.Any("error", err))
+			}
+			refreshedAt = now
+		}
+
+		for _, due := range m.takeDue(now, slots) {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				defer func() { <-slots }()
+
+				// Shutting down only stops new checks. A message Discord already got has to be
+				// recorded, or it's posted again after the restart.
+				m.run(context.WithoutCancel(ctx), due)
+			}()
+		}
+	}
+}
+
+// refresh reads which sticky messages this instance looks after.
+func (m *StickyMessageManager) refresh(ctx context.Context, now time.Time) error {
+	messages, err := m.stickyStore.GetEnabledStickyMessages(ctx)
+	if err != nil {
+		return err
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	states := make(map[common.ID]*state, len(messages))
+	for _, msg := range messages {
+		if !m.shards.Owns(msg.GuildID) {
+			continue
+		}
+
+		s, ok := m.states[msg.ChannelID]
+		if !ok || s.id != msg.ID {
+			s = &state{id: msg.ID, guildID: msg.GuildID}
+		}
+		// New or saved again, so it's looked at right away.
+		if !s.updatedAt.Equal(msg.UpdatedAt) {
+			s.updatedAt = msg.UpdatedAt
+			s.nextCheck = now
+			s.interval = 0
+		}
+		states[msg.ChannelID] = s
+	}
+	m.states = states
+	return nil
+}
+
+type dueCheck struct {
+	state   *state
+	guildID common.ID
+	id      string
+}
+
+// takeDue marks the sticky messages that are due as busy and returns them, as many as there are
+// free slots. The longest waiting come first, so a busy deployment doesn't starve any.
+func (m *StickyMessageManager) takeDue(now time.Time, slots chan struct{}) []dueCheck {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	var waiting []*state
+	for _, s := range m.states {
+		if !s.busy && !s.nextCheck.After(now) {
+			waiting = append(waiting, s)
+		}
+	}
+	slices.SortFunc(waiting, func(a, b *state) int { return a.nextCheck.Compare(b.nextCheck) })
+
+	var due []dueCheck
+	for _, s := range waiting {
+		select {
+		case slots <- struct{}{}:
+		default:
+			return due
+		}
+		s.busy = true
+		s.notified = false
+		due = append(due, dueCheck{state: s, guildID: s.guildID, id: s.id})
+	}
+	return due
+}
+
+func (m *StickyMessageManager) run(ctx context.Context, due dueCheck) {
+	ctx, cancel := context.WithTimeout(ctx, checkTimeout)
+	defer cancel()
+
+	result, err := m.check(ctx, due.guildID, due.id, time.Now().UTC())
+	if err != nil {
+		slog.Error(
+			"Failed to keep sticky message at the bottom",
+			slog.Any("error", err),
+			slog.String("sticky_message_id", due.id),
+		)
+	}
+	m.finish(due.state, result, err, time.Now())
+}
+
+// finish schedules the next check of a sticky message.
+func (m *StickyMessageManager) finish(s *state, result checkResult, err error, now time.Time) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	s.busy = false
+	switch {
+	case err != nil:
+		s.interval = 0
+		s.nextCheck = now.Add(retryInterval)
+		return
+	case result.wait > 0:
+		s.interval = 0
+		s.nextCheck = now.Add(result.wait)
+		return
+	case result.active:
+		s.interval = minCheckInterval
+	default:
+		s.interval = min(max(s.interval*3/2, minCheckInterval), maxCheckInterval)
+	}
+	if m.messageEvents {
+		s.interval = fallbackCheckInterval
+	}
+
+	s.nextCheck = now.Add(s.interval)
+	if s.notified {
+		s.nextCheck = now.Add(tickInterval)
+	}
+}
+
+// OnEvent checks a channel right away when something is sent in it, which only arrives with
+// discord.message_events on.
+func (m *StickyMessageManager) OnEvent(event bot.Event) {
+	e, ok := event.(*events.GuildMessageCreate)
+	if !ok {
+		return
+	}
+	m.notify(e.ChannelID, time.Now())
+}
+
+func (m *StickyMessageManager) notify(channelID common.ID, now time.Time) {
+	m.mu.Lock()
+	s, ok := m.states[channelID]
+	if ok {
+		s.notified = true
+		// A check that's waiting out a cooldown or a failure is already scheduled for the
+		// right time, it only gets pulled forward when it was waiting for activity.
+		if s.interval != 0 {
+			s.interval = 0
+			s.nextCheck = now
+		}
+	}
+	m.mu.Unlock()
+
+	if ok {
+		select {
+		case m.wake <- struct{}{}:
+		default:
+		}
+	}
+}
+
+// checkResult is what a check found, for deciding when to look again.
+type checkResult struct {
+	// active is set when the message was just posted.
+	active bool
+	// wait is how long is left of the cooldown before it can be posted again.
+	wait time.Duration
+}
+
+// check posts a sticky message again if something was sent after it.
+func (m *StickyMessageManager) check(ctx context.Context, guildID common.ID, id string, now time.Time) (checkResult, error) {
+	// Read fresh, the list this instance works from may be a few seconds old.
+	sticky, err := m.stickyStore.GetStickyMessage(ctx, guildID, id)
+	if err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			return checkResult{}, nil
+		}
+		return checkResult{}, fmt.Errorf("failed to get sticky message: %w", err)
+	}
+	if !sticky.Enabled {
+		return checkResult{}, nil
+	}
+
+	posted := sticky.MessageID.Valid && sticky.MessageChannelID.Valid && sticky.MessageChannelID.ID == sticky.ChannelID
+	if posted && !sticky.RepostPending {
+		behind, err := m.buried(ctx, *sticky)
+		if err != nil {
+			if channelGone(err) {
+				return checkResult{}, m.stop(ctx, *sticky, "The channel was deleted or Embed Generator can't see it anymore.", now)
+			}
+			return checkResult{}, fmt.Errorf("failed to get channel: %w", err)
+		}
+		if !behind {
+			return checkResult{}, nil
+		}
+		if sticky.LastPostedAt.Valid {
+			if wait := sticky.LastPostedAt.Time.Add(sticky.Cooldown).Sub(now); wait > 0 {
+				return checkResult{wait: wait}, nil
+			}
+		}
+	}
+
+	return m.post(ctx, *sticky, now)
+}
+
+// buried reports whether something was sent in the channel after the sticky message.
+func (m *StickyMessageManager) buried(ctx context.Context, sticky model.StickyMessage) (bool, error) {
+	channel, err := m.rest.GetChannel(sticky.ChannelID, rest.WithCtx(ctx))
+	if err != nil {
+		return false, err
+	}
+
+	messageChannel, ok := channel.(discord.MessageChannel)
+	if !ok {
+		return false, nil
+	}
+	// IDs grow over time. The last message ID stays when that message is deleted, so it can be
+	// older than the sticky message but never wrongly newer.
+	last := messageChannel.LastMessageID()
+	return last != nil && *last > sticky.MessageID.ID, nil
+}
+
+func (m *StickyMessageManager) post(ctx context.Context, sticky model.StickyMessage, now time.Time) (checkResult, error) {
+	allowed, features, err := m.withinPlan(ctx, sticky)
+	if err != nil {
+		return checkResult{}, err
+	}
+	if !allowed {
+		return checkResult{}, m.stop(ctx, sticky, fmt.Sprintf("Your plan allows %d sticky messages.", features.MaxStickyMessages), now)
+	}
+
+	// The saved message may have gained a poll since the sticky message was saved.
+	if err := m.checkNoPoll(ctx, sticky); err != nil {
+		return m.failed(ctx, sticky, err, now)
+	}
+
+	msg, err := m.messages.DeliverMessage(ctx, asScheduledMessage(sticky))
+	if err != nil {
+		return m.failed(ctx, sticky, err, now)
+	}
+
+	var webhookID common.NullID
+	if msg.WebhookID != nil {
+		webhookID = common.NullID{ID: *msg.WebhookID, Valid: true}
+	}
+
+	// The message is out, so recording it gets its own time.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), recordTimeout)
+	defer cancel()
+
+	recorded, err := m.stickyStore.RecordStickyMessagePost(ctx, sticky, msg.ID, webhookID, time.Now().UTC())
+	if err != nil || !recorded {
+		// Nothing would ever remove a message nobody remembers. Either the sticky message was
+		// changed or deleted while posting, or it couldn't be stored.
+		m.remove(ctx, sticky.ID, sticky.ChannelID, msg.ID, webhookID)
+		if err != nil {
+			return checkResult{}, fmt.Errorf("failed to record posted sticky message: %w", err)
+		}
+		return checkResult{active: true}, nil
+	}
+
+	// Only after the new one is out, a failed send leaves the old one in place.
+	m.RemovePosted(ctx, sticky)
+	return checkResult{active: true}, nil
+}
+
+// failed stops a sticky message that can't be posted until someone fixes it, and has the others
+// tried again later.
+func (m *StickyMessageManager) failed(ctx context.Context, sticky model.StickyMessage, err error, now time.Time) (checkResult, error) {
+	if errors.Is(err, ErrPoll) {
+		return checkResult{}, m.stop(ctx, sticky, ErrPoll.Message, now)
+	}
+	if reason, ok := scheduled_messages.UserFailure(err); ok {
+		return checkResult{}, m.stop(ctx, sticky, reason, now)
+	}
+	return checkResult{}, fmt.Errorf("failed to post sticky message: %w", err)
+}
+
+func (m *StickyMessageManager) stop(ctx context.Context, sticky model.StickyMessage, reason string, now time.Time) error {
+	slog.Info(
+		"Stopping sticky message",
+		slog.String("reason", reason),
+		slog.String("sticky_message_id", sticky.ID),
+	)
+
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), recordTimeout)
+	defer cancel()
+
+	if err := m.stickyStore.StopStickyMessage(ctx, sticky, reason, now); err != nil {
+		return fmt.Errorf("failed to stop sticky message: %w", err)
+	}
+	return nil
+}
+
+// withinPlan reports whether the guild's plan still covers a sticky message. After a downgrade
+// the oldest ones keep running.
+func (m *StickyMessageManager) withinPlan(ctx context.Context, sticky model.StickyMessage) (bool, model.PlanFeatures, error) {
+	features, err := m.planStore.GetPlanFeaturesForGuild(ctx, sticky.GuildID)
+	if err != nil {
+		return false, features, fmt.Errorf("could not get plan features: %w", err)
+	}
+
+	all, err := m.stickyStore.GetStickyMessages(ctx, sticky.GuildID)
+	if err != nil {
+		return false, features, fmt.Errorf("failed to get sticky messages: %w", err)
+	}
+
+	older := 0
+	for _, other := range all {
+		if other.ID == sticky.ID {
+			break
+		}
+		if other.Enabled {
+			older++
+		}
+	}
+	return older < features.MaxStickyMessages, features, nil
+}
+
+// RemovePosted deletes the message a sticky message currently has in a channel, if it has one.
+// Failing to is only logged, there is nothing the sticky message could do about it.
+func (m *StickyMessageManager) RemovePosted(ctx context.Context, sticky model.StickyMessage) {
+	if !sticky.MessageID.Valid || !sticky.MessageChannelID.Valid {
+		return
+	}
+	m.remove(ctx, sticky.ID, sticky.MessageChannelID.ID, sticky.MessageID.ID, sticky.MessageWebhookID)
+}
+
+func (m *StickyMessageManager) remove(ctx context.Context, stickyID string, channelID common.ID, messageID common.ID, webhookID common.NullID) {
+	if err := m.webhooks.DeleteMessage(ctx, channelID, messageID, webhookID); err != nil {
+		slog.Warn(
+			"Failed to delete sticky message from channel",
+			slog.Any("error", err),
+			slog.String("sticky_message_id", stickyID),
+		)
+		return
+	}
+	// Every post has its own action sets, which would pile up otherwise.
+	if err := m.actions.DeleteActionsForMessage(ctx, messageID); err != nil {
+		slog.Error(
+			"Failed to delete actions of sticky message",
+			slog.Any("error", err),
+			slog.String("sticky_message_id", stickyID),
+		)
+	}
+}
+
+// Check checks that the saved message of a sticky message can be posted, as far as that works
+// without posting it. UserFailure of the scheduled messages says whether the user can fix an
+// error.
+func (m *StickyMessageManager) Check(ctx context.Context, sticky model.StickyMessage, features model.PlanFeatures) error {
+	if err := m.messages.CheckScheduledMessage(ctx, asScheduledMessage(sticky), features); err != nil {
+		return err
+	}
+	return m.checkNoPoll(ctx, sticky)
+}
+
+// ErrPoll rejects saved messages with a poll, posting one again would start it over without its
+// votes.
+var ErrPoll = common.NewUserError("A message with a poll can't be sticky, posting it again would lose the votes.")
+
+func (m *StickyMessageManager) checkNoPoll(ctx context.Context, sticky model.StickyMessage) error {
+	saved, err := m.savedMessageStore.GetSavedMessageForGuild(ctx, sticky.GuildID, sticky.SavedMessageID)
+	if err != nil {
+		// A deleted saved message is reported by the send, with a better reason.
+		if errors.Is(err, store.ErrNotFound) {
+			return nil
+		}
+		return fmt.Errorf("failed to get saved message: %w", err)
+	}
+
+	data := actions.MessageWithActions{}
+	// An invalid saved message is reported by the send too.
+	if err := json.Unmarshal([]byte(saved.Data), &data); err != nil {
+		return nil
+	}
+	if data.Poll != nil {
+		return ErrPoll
+	}
+	return nil
+}
+
+// asScheduledMessage is a sticky message the way the scheduled messages send it.
+func asScheduledMessage(sticky model.StickyMessage) model.ScheduledMessage {
+	return model.ScheduledMessage{
+		ID:             sticky.ID,
+		CreatorID:      sticky.CreatorID,
+		GuildID:        sticky.GuildID,
+		ChannelID:      sticky.ChannelID,
+		SavedMessageID: sticky.SavedMessageID,
+	}
+}
+
+func channelGone(err error) bool {
+	return common.IsDiscordRestErrorCode(
+		err,
+		rest.JSONErrorCodeUnknownChannel,
+		rest.JSONErrorCodeUnknownGuild,
+		rest.JSONErrorCodeMissingAccess,
+	)
+}
