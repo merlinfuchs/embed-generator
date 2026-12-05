@@ -4,6 +4,7 @@ import { format } from "date-fns";
 import { useState } from "react";
 import {
   COMPONENTS_V2_FLAG,
+  SUPPRESS_EMBEDS_FLAG,
   SUPPRESS_NOTIFICATIONS_FLAG,
   type Message,
   type MessageComponent,
@@ -39,6 +40,8 @@ export default function MessagePreview({ msg, unfurledComponent }: Props) {
   // A Components V2 message carries its content in the components instead.
   const componentsV2 = ((msg.flags ?? 0) & COMPONENTS_V2_FLAG) !== 0;
   const silent = ((msg.flags ?? 0) & SUPPRESS_NOTIFICATIONS_FLAG) !== 0;
+  // Discord hides every embed of the message, the ones sent with it too.
+  const embedsHidden = ((msg.flags ?? 0) & SUPPRESS_EMBEDS_FLAG) !== 0;
   const [responses, setResponses] = useState<ButtonResponse[]>([]);
 
   const guildId = useSendSettingsStore((s) => s.guildId);
@@ -96,7 +99,7 @@ export default function MessagePreview({ msg, unfurledComponent }: Props) {
                   <div className="discord-message-compact-indent">
                     <PreviewAttachments embeds={msg.embeds} />
 
-                    {msg.embeds.map((embed) => (
+                    {(embedsHidden ? [] : msg.embeds).map((embed) => (
                       <MessagePreviewEmbed key={embed.id} embed={embed} />
                     ))}
 
