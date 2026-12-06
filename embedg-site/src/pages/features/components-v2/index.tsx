@@ -26,7 +26,7 @@ const DESCRIPTION =
   "Build Discord Components V2 messages in a visual editor: containers, sections, thumbnails, separators, media galleries and buttons, with a live preview. Free, no code.";
 const EDITOR = { label: "Open the editor", href: "/app/editor" };
 
-const swatches = ["#4E6EF2", "#57F287", "#FEE75C", "#EB459E", "#ED4245"];
+const swatches = ["#5A7DFF", "#57F287", "#FEE75C", "#EB459E", "#ED4245"];
 
 const steps = [
   {
