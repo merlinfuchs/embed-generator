@@ -81,12 +81,12 @@ func TestDownloadMessageAttachmentsTotal(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	// Each fits, but not all three together, so the last one stays on Discord.
+	// Each fits, but the third goes one byte over the total, so it stays on Discord.
 	size := maxRestoredTotalBytes / 3
 	attachments := []discord.Attachment{
 		{ID: 1, Filename: "1", URL: srv.URL, Size: size},
 		{ID: 2, Filename: "2", URL: srv.URL, Size: size},
-		{ID: 3, Filename: "3", URL: srv.URL, Size: size + 1},
+		{ID: 3, Filename: "3", URL: srv.URL, Size: maxRestoredTotalBytes - 2*size + 1},
 		{ID: 4, Filename: "4", URL: srv.URL, Size: 0},
 	}
 
