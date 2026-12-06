@@ -152,6 +152,7 @@ func (h *SendMessageHandler) HandleSendMessageToChannel(c *fiber.Ctx, req wire.M
 			Embeds:          &params.Embeds,
 			Components:      &params.Components,
 			AllowedMentions: params.AllowedMentions,
+			Attachments:     editAttachments(req.KeepAttachmentIDs, params.Files),
 			Files:           params.Files,
 			Flags:           data.EditFlags(),
 		})
@@ -241,6 +242,7 @@ func (h *SendMessageHandler) HandleSendMessageToWebhook(c *fiber.Ctx, req wire.M
 				Embeds:          &params.Embeds,
 				Components:      &params.Components,
 				AllowedMentions: params.AllowedMentions,
+				Attachments:     editAttachments(req.KeepAttachmentIDs, params.Files),
 				Files:           params.Files,
 				Flags:           data.EditFlags(),
 			},
@@ -295,6 +297,24 @@ func decodeAttachments(attachments []*wire.MessageAttachmentWire) ([]*discord.Fi
 		})
 	}
 	return files, nil
+}
+
+// editAttachments lists every file the edited message ends up with: the kept ones by their ID and
+// the uploaded ones by their index. Without the list Discord keeps all files the message had and
+// adds the uploaded ones, so restoring and editing a message doubled its files and a file removed
+// in the editor stayed on the message. An empty list removes them all.
+//
+// disgo adds the files that have a description or are spoilers to the list itself, which the
+// editor's attachments never are.
+func editAttachments(keep []common.ID, files []*discord.File) *[]discord.AttachmentUpdate {
+	attachments := make([]discord.AttachmentUpdate, 0, len(keep)+len(files))
+	for _, id := range keep {
+		attachments = append(attachments, discord.NewAttachmentKeep(id))
+	}
+	for i := range files {
+		attachments = append(attachments, discord.NewAttachmentCreate(i))
+	}
+	return &attachments
 }
 
 // Discord rejects any file on a message with a poll, with INVALID_POLL_ATTACHMENTS.

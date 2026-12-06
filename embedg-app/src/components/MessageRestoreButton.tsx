@@ -28,14 +28,18 @@ export default function MessageRestoreButton() {
 
   const createToast = useToasts((state) => state.create);
 
-  function restoreData(data: MessageRestoreResponseDataWire) {
+  function restoreData(
+    data: MessageRestoreResponseDataWire,
+    restoredMessageId: string,
+  ) {
     try {
       const parsedData = parseMessageWithAction(data.data);
       setCurrentMessage(parsedData);
       op.track("message_restored", { mode });
 
+      const attachmentsStore = useCurrentAttachmentsStore.getState();
       if (data.attachments) {
-        useCurrentAttachmentsStore.getState().replaceAttachments(
+        attachmentsStore.replaceAttachments(
           data.attachments
             .filter((a) => !!a)
             .map((a) => ({
@@ -43,6 +47,21 @@ export default function MessageRestoreButton() {
               ...a!,
             })),
         );
+      }
+
+      // Older servers don't send them, and then an edit replaces every file as before.
+      const kept = (data.kept_attachments ?? []).filter((a) => !!a);
+      attachmentsStore.setKeptAttachments(
+        kept.length > 0
+          ? { messageId: restoredMessageId, attachments: kept }
+          : null,
+      );
+      if (kept.length > 0) {
+        createToast({
+          type: "info",
+          title: "Some files stay on Discord",
+          message: `${kept.length === 1 ? "1 file" : `${kept.length} files`} couldn't be loaded into the editor. Editing this message keeps ${kept.length === 1 ? "it" : "them"}, a new message goes without.`,
+        });
       }
     } catch (e) {
       createToast({
@@ -66,7 +85,7 @@ export default function MessageRestoreButton() {
         {
           onSuccess: (resp) => {
             if (resp.success) {
-              restoreData(resp.data);
+              restoreData(resp.data, messageId);
             } else {
               createToast({
                 type: "error",
@@ -91,7 +110,7 @@ export default function MessageRestoreButton() {
         {
           onSuccess: (resp) => {
             if (resp.success) {
-              restoreData(resp.data);
+              restoreData(resp.data, messageId);
             } else {
               createToast({
                 type: "error",

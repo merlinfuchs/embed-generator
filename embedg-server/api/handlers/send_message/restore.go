@@ -1,11 +1,16 @@
 package send_message
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
+	"mime"
 	"net/http"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/rest"
@@ -109,68 +114,125 @@ func restoreResponse(c *fiber.Ctx, data *actions.MessageWithActions, attachments
 		return fmt.Errorf("Failed to marshal message data: %w", err)
 	}
 
+	files, kept := downloadMessageAttachments(c.UserContext(), attachmentClient, attachments)
+
 	return c.JSON(wire.MessageRestoreResponseWire{
 		Success: true,
 		Data: wire.MessageRestoreResponseDataWire{
-			Data:        rawData,
-			Attachments: downloadMessageAttachments(attachments),
+			Data:            rawData,
+			Attachments:     files,
+			KeptAttachments: kept,
 		},
 	})
 }
 
-func downloadMessageAttachments(attachments []discord.Attachment) (files []*wire.MessageAttachmentWire) {
-	filesC := make(chan *wire.MessageAttachmentWire)
+// The most the editor takes per file and per message, see embedg-app/src/state/attachments.ts.
+// Restored files go out again with the next send, so a file the editor wouldn't accept is left
+// on Discord instead.
+const (
+	maxRestoredFileBytes  = 20 * 1024 * 1024
+	maxRestoredTotalBytes = 24*1024*1024 + 512*1024
+)
 
-	// TODO: can this block forever?
+// attachmentClient downloads the files of a restored message. A CDN that stops answering fails
+// the file instead of the request.
+var attachmentClient = &http.Client{Timeout: 30 * time.Second}
 
-	for _, attachment := range attachments {
-		go func(attachment discord.Attachment) {
-			if attachment.Size > 8*1024*1024 {
-				filesC <- nil
-				return
-			}
+// downloadMessageAttachments downloads the attachments of a message for the editor, in the order
+// of the message. The ones that are too large or fail to download are returned as kept: they stay
+// on the message when it's edited, as the editor doesn't have them to upload again.
+func downloadMessageAttachments(ctx context.Context, client *http.Client, attachments []discord.Attachment) (files []*wire.MessageAttachmentWire, kept []*wire.MessageKeptAttachmentWire) {
+	downloaded := make([]*wire.MessageAttachmentWire, len(attachments))
 
-			// We don't know what to do with attachments without a content type
-			if attachment.ContentType == nil {
-				filesC <- nil
-				return
-			}
-
-			resp, err := http.Get(attachment.URL)
-			if err != nil {
-				filesC <- nil
-				return
-			}
-
-			body, err := io.ReadAll(resp.Body)
-			if err != nil {
-				filesC <- nil
-				return
-			}
-
-			parts := strings.Split(*attachment.ContentType, "/")
-			if len(parts) != 2 {
-				filesC <- nil
-				return
-			}
-
-			dataURL := dataurl.New(body, *attachment.ContentType)
-			filesC <- &wire.MessageAttachmentWire{
-				Name:        attachment.Filename,
-				Description: null.String{},
-				DataURL:     dataURL.String(),
-				Size:        attachment.Size,
-			}
-		}(attachment)
-	}
-
-	for i := 0; i < len(attachments); i++ {
-		file := <-filesC
-		if file == nil {
+	var wg sync.WaitGroup
+	total := 0
+	for i, attachment := range attachments {
+		// Decided in order, so it's the last files that are left when they don't all fit.
+		if attachment.Size > maxRestoredFileBytes || total+attachment.Size > maxRestoredTotalBytes {
 			continue
 		}
-		files = append(files, file)
+		total += attachment.Size
+
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			file, err := downloadAttachment(ctx, client, attachment)
+			if err != nil {
+				slog.Warn(
+					"Failed to download attachment of restored message",
+					slog.String("attachment_id", attachment.ID.String()),
+					slog.Any("error", err),
+				)
+				return
+			}
+			downloaded[i] = file
+		}()
+	}
+	wg.Wait()
+
+	files = []*wire.MessageAttachmentWire{}
+	kept = []*wire.MessageKeptAttachmentWire{}
+	for i, attachment := range attachments {
+		if downloaded[i] != nil {
+			files = append(files, downloaded[i])
+			continue
+		}
+		kept = append(kept, &wire.MessageKeptAttachmentWire{
+			ID:   attachment.ID,
+			Name: attachment.Filename,
+			Size: attachment.Size,
+		})
+	}
+	return files, kept
+}
+
+func downloadAttachment(ctx context.Context, client *http.Client, attachment discord.Attachment) (*wire.MessageAttachmentWire, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, attachment.URL, nil)
+	if err != nil {
+		return nil, err
 	}
 
-	return
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	// An expired or deleted file is an error page, not the file.
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("unexpected status %d", resp.StatusCode)
+	}
+
+	// One byte over the limit tells a file that grew from one that fits.
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxRestoredFileBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(body) > maxRestoredFileBytes {
+		return nil, fmt.Errorf("file is larger than %d bytes", maxRestoredFileBytes)
+	}
+
+	mediaType, params := attachmentMediaType(attachment.ContentType)
+	return &wire.MessageAttachmentWire{
+		Name:        attachment.Filename,
+		Description: null.String{},
+		DataURL:     dataurl.New(body, mediaType, params...).String(),
+		Size:        len(body),
+	}, nil
+}
+
+// attachmentMediaType is the media type for the data URL and its parameters as pairs. Discord
+// leaves out the type of files it doesn't recognize, and those are restored as plain files.
+func attachmentMediaType(contentType *string) (string, []string) {
+	if contentType != nil {
+		mediaType, params, err := mime.ParseMediaType(*contentType)
+		if err == nil && strings.Count(mediaType, "/") == 1 {
+			pairs := make([]string, 0, len(params)*2)
+			for k, v := range params {
+				pairs = append(pairs, k, v)
+			}
+			return mediaType, pairs
+		}
+	}
+	return "application/octet-stream", nil
 }
