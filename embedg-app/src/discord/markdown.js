@@ -344,6 +344,26 @@ const bodyRules = {
         state,
       ),
   },
+  // A slash command mention, </name:id>. Discord shows it as a clickable /name, with up to a
+  // subcommand group and a subcommand after the name: </config roles add:id>.
+  discordCommand: {
+    order: markdown.defaultRules.strong.order,
+    match: (source) =>
+      /^<\/([-_\p{L}\p{N}]{1,32}(?: [-_\p{L}\p{N}]{1,32}){0,2}):([0-9]+)>/u.exec(
+        source,
+      ),
+    parse: (capture) => ({
+      name: capture[1],
+      id: capture[2],
+    }),
+    html: (node, _output, state) =>
+      htmlTag(
+        "span",
+        state.discordCallback.command(node),
+        { class: "discord-mention discord-command-mention" },
+        state,
+      ),
+  },
   discordChannel: {
     order: markdown.defaultRules.strong.order,
     match: (source) => /^<#?([0-9]*)>/.exec(source),
@@ -423,6 +443,7 @@ const bodyRules = {
 const discordCallbackDefaults = {
   user: (node) => `@${markdown.sanitizeText(node.id)}`,
   channel: (node) => `#${markdown.sanitizeText(node.id)}`,
+  command: (node) => `/${markdown.sanitizeText(node.name)}`,
   role: (node) => `@${markdown.sanitizeText(node.id)}`,
   everyone: () => "@everyone",
   here: () => "@here",
