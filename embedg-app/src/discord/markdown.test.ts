@@ -183,3 +183,35 @@ describe("channel and message links", () => {
     ).not.toContain("discord-channel-link");
   });
 });
+
+describe("server navigation links", () => {
+  it.each([
+    ["<id:customize>", "Channels &amp; Roles"],
+    ["<id:browse>", "Browse Channels"],
+    ["<id:guide>", "Server Guide"],
+    ["<id:linked-roles>", "Linked Roles"],
+    ["<id:linked-roles:123456789012345678>", "Linked Roles"],
+  ])("shows %s as the tab it opens", (text, name) => {
+    expect(toHTML(`Open ${text} now`)).toBe(
+      `Open <span class="discord-mention discord-guild-navigation-mention">${name}</span> now`,
+    );
+  });
+
+  it("leaves other text alone", () => {
+    for (const text of [
+      "<id:home>",
+      "<id:browse:123>",
+      "<id:customize:123>",
+      "<id:linked-roles:abc>",
+      "<id:Browse>",
+    ]) {
+      expect(toHTML(text)).not.toContain("discord-guild-navigation-mention");
+    }
+  });
+
+  it("isn't a link in a title", () => {
+    expect(toHTML("<id:guide>", { isTitle: true })).not.toContain(
+      "discord-guild-navigation-mention",
+    );
+  });
+});
