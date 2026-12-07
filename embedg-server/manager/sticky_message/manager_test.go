@@ -35,6 +35,10 @@ func (f *fakeStickies) GetStickyMessage(context.Context, common.ID, string) (*mo
 	return &sticky, nil
 }
 
+func (f *fakeStickies) GetEnabledStickyMessages(context.Context) ([]model.StickyMessage, error) {
+	return []model.StickyMessage{f.sticky}, nil
+}
+
 func (f *fakeStickies) GetStickyMessages(context.Context, common.ID) ([]model.StickyMessage, error) {
 	return []model.StickyMessage{f.sticky}, nil
 }
@@ -214,5 +218,37 @@ func TestQuietChannelsAreCheckedLessOften(t *testing.T) {
 	m.finish(s, checkResult{active: true}, nil, now)
 	if s.interval != minCheckInterval {
 		t.Errorf("interval after posting = %v, want %v", s.interval, minCheckInterval)
+	}
+}
+
+func TestSavedWhileCheckingIsCheckedAgain(t *testing.T) {
+	now := time.Now()
+	stickies := &fakeStickies{sticky: postedSticky(now)}
+	m := NewStickyMessageManager(stickies, nil, nil, nil, nil, nil, nil, common.NewShards(1, nil), true)
+	if err := m.refresh(context.Background(), now); err != nil {
+		t.Fatal(err)
+	}
+	s := m.takeDue(now, make(chan struct{}, 1), 1)[0].state
+
+	stickies.sticky.UpdatedAt = now.Add(time.Second)
+	if err := m.refresh(context.Background(), now); err != nil {
+		t.Fatal(err)
+	}
+	m.finish(s, checkResult{active: true}, nil, now)
+
+	if want := now.Add(tickInterval); !s.nextCheck.Equal(want) {
+		t.Errorf("next check in %v, want %v", s.nextCheck.Sub(now), tickInterval)
+	}
+}
+
+func TestTakeDueStopsAtTheLimit(t *testing.T) {
+	now := time.Now()
+	m := &StickyMessageManager{states: map[common.ID]*state{1: {}, 2: {}, 3: {}}}
+
+	if got := len(m.takeDue(now, make(chan struct{}, 8), 2)); got != 2 {
+		t.Errorf("took %d, want 2", got)
+	}
+	if got := len(m.takeDue(now, make(chan struct{}, 8), 0)); got != 0 {
+		t.Errorf("took %d with no budget left, want 0", got)
 	}
 }

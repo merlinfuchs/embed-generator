@@ -41,7 +41,8 @@ UPDATE sticky_messages SET
     last_error_at = NULL
 WHERE id = $1 AND guild_id = $2 RETURNING *;
 
--- Only applies while the sticky message is still as it was when posting started.
+-- Only applies while the sticky message is still as it was when posting started, and nobody else
+-- recorded a post since. Two posts at once would otherwise leave one that nothing removes.
 -- name: RecordStickyMessagePost :execrows
 UPDATE sticky_messages SET
     message_id = sqlc.arg(message_id),
@@ -51,7 +52,8 @@ UPDATE sticky_messages SET
     repost_pending = false,
     last_error = NULL,
     last_error_at = NULL
-WHERE id = sqlc.arg(id) AND guild_id = sqlc.arg(guild_id) AND updated_at = sqlc.arg(updated_at) AND enabled = true;
+WHERE id = sqlc.arg(id) AND guild_id = sqlc.arg(guild_id) AND updated_at = sqlc.arg(updated_at) AND enabled = true
+    AND message_id IS NOT DISTINCT FROM sqlc.narg(previous_message_id);
 
 -- name: StopStickyMessage :exec
 UPDATE sticky_messages SET

@@ -44,8 +44,12 @@ const (
 
 	// How many channels are worked on at the same time.
 	maxConcurrentChecks = 8
-	checkTimeout        = 30 * time.Second
-	recordTimeout       = 5 * time.Second
+	// How many checks start per second. Each one reads the channel with the main bot's token,
+	// which shares Discord's global limit of 50 requests a second with everything else the bot
+	// does. Past this, checks wait their turn and sticky messages take longer to move.
+	maxChecksPerSecond = 10
+	checkTimeout       = 30 * time.Second
+	recordTimeout      = 5 * time.Second
 )
 
 type channelClient interface {
@@ -137,12 +141,15 @@ func (m *StickyMessageManager) Run(ctx context.Context) {
 
 	slots := make(chan struct{}, maxConcurrentChecks)
 	var refreshedAt time.Time
+	// The checks left to start until the next tick, a second away.
+	budget := maxChecksPerSecond
 
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
+			budget = maxChecksPerSecond
 		case <-m.wake:
 		}
 
@@ -154,7 +161,10 @@ func (m *StickyMessageManager) Run(ctx context.Context) {
 			refreshedAt = now
 		}
 
-		for _, due := range m.takeDue(now, slots) {
+		taken := m.takeDue(now, slots, budget)
+		budget -= len(taken)
+
+		for _, due := range taken {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
@@ -188,11 +198,13 @@ func (m *StickyMessageManager) refresh(ctx context.Context, now time.Time) error
 		if !ok || s.id != msg.ID {
 			s = &state{id: msg.ID, guildID: msg.GuildID}
 		}
-		// New or saved again, so it's looked at right away.
+		// New or saved again, so it's looked at right away. A check that's running may have read
+		// it before the save, so it's looked at again once that's done.
 		if !s.updatedAt.Equal(msg.UpdatedAt) {
 			s.updatedAt = msg.UpdatedAt
 			s.nextCheck = now
 			s.interval = 0
+			s.notified = s.notified || s.busy
 		}
 		states[msg.ChannelID] = s
 	}
@@ -207,8 +219,9 @@ type dueCheck struct {
 }
 
 // takeDue marks the sticky messages that are due as busy and returns them, as many as there are
-// free slots. The longest waiting come first, so a busy deployment doesn't starve any.
-func (m *StickyMessageManager) takeDue(now time.Time, slots chan struct{}) []dueCheck {
+// free slots and at most limit. The longest waiting come first, so a busy deployment doesn't
+// starve any.
+func (m *StickyMessageManager) takeDue(now time.Time, slots chan struct{}, limit int) []dueCheck {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -222,6 +235,9 @@ func (m *StickyMessageManager) takeDue(now time.Time, slots chan struct{}) []due
 
 	var due []dueCheck
 	for _, s := range waiting {
+		if len(due) >= limit {
+			return due
+		}
 		select {
 		case slots <- struct{}{}:
 		default:
@@ -457,16 +473,22 @@ func (m *StickyMessageManager) withinPlan(ctx context.Context, sticky model.Stic
 		return false, features, fmt.Errorf("failed to get sticky messages: %w", err)
 	}
 
+	return WithinPlan(all, sticky.ID, features.MaxStickyMessages), features, nil
+}
+
+// WithinPlan reports whether a plan that allows max sticky messages covers the one with id, among
+// all of its guild's, oldest first. After a downgrade the oldest enabled ones keep running.
+func WithinPlan(all []model.StickyMessage, id string, max int) bool {
 	older := 0
 	for _, other := range all {
-		if other.ID == sticky.ID {
+		if other.ID == id {
 			break
 		}
 		if other.Enabled {
 			older++
 		}
 	}
-	return older < features.MaxStickyMessages, features, nil
+	return older < max
 }
 
 // RemovePosted deletes the message a sticky message currently has in a channel, if it has one.

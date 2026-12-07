@@ -3,6 +3,7 @@ package sticky_messages
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/disgoorg/disgo/discord"
@@ -74,6 +75,30 @@ func (h *StickyMessageHandler) checkRequest(c *fiber.Ctx, features model.PlanFea
 			return handlers.BadRequest("invalid_saved_message", reason)
 		}
 		return err
+	}
+	return nil
+}
+
+// checkCurrentChannels checks access to the channels a sticky message is in before it's changed
+// or deleted. Either one deletes its posted message there, which nobody without access to the
+// channel may do. A channel the bot can't see anymore has nothing left to protect, and must not
+// keep the sticky message from being deleted.
+func (h *StickyMessageHandler) checkCurrentChannels(c *fiber.Ctx, sticky model.StickyMessage) error {
+	session := c.Locals("session").(*session.Session)
+	for _, channelID := range []common.ID{sticky.ChannelID, sticky.MessageChannelID.ID} {
+		if channelID == 0 {
+			continue
+		}
+		access, err := h.am.GetChannelAccessForSession(c.UserContext(), session, channelID)
+		if err != nil {
+			return err
+		}
+		if !access.ChannelFound || !access.BotAccess() {
+			continue
+		}
+		if err := access.Denied(model.CapabilityScheduledMessages); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -194,29 +219,18 @@ func (h *StickyMessageHandler) HandleUpdateStickyMessage(c *fiber.Ctx, req wire.
 	}
 
 	stickyID := c.Params("stickyID")
-	found := false
-	for _, other := range existing {
-		found = found || other.ID == stickyID
-	}
-	if !found {
+	i := slices.IndexFunc(existing, func(other model.StickyMessage) bool { return other.ID == stickyID })
+	if i < 0 {
 		return unknownSticky()
+	}
+	if err := h.checkCurrentChannels(c, existing[i]); err != nil {
+		return err
 	}
 
 	// After a downgrade there can be more than the plan allows. The oldest ones keep running,
 	// the others can't be enabled but can still be disabled or deleted.
-	if req.Enabled {
-		older := 0
-		for _, other := range existing {
-			if other.ID == stickyID {
-				break
-			}
-			if other.Enabled {
-				older++
-			}
-		}
-		if older >= features.MaxStickyMessages {
-			return handlers.Forbidden("insufficient_plan", fmt.Sprintf("Your plan allows %d sticky messages.", features.MaxStickyMessages))
-		}
+	if req.Enabled && !sticky_messages.WithinPlan(existing, stickyID, features.MaxStickyMessages) {
+		return handlers.Forbidden("insufficient_plan", fmt.Sprintf("Your plan allows %d sticky messages.", features.MaxStickyMessages))
 	}
 
 	// Whoever saves it takes over the authority its actions run with, so that nobody can point
@@ -246,7 +260,15 @@ func (h *StickyMessageHandler) HandleDeleteStickyMessage(c *fiber.Ctx) error {
 		return err
 	}
 
-	deleted, err := h.stickyStore.DeleteStickyMessage(c.UserContext(), guildID, c.Params("stickyID"))
+	sticky, err := h.stickyStore.GetStickyMessage(c.UserContext(), guildID, c.Params("stickyID"))
+	if err != nil {
+		return saveError(err)
+	}
+	if err := h.checkCurrentChannels(c, *sticky); err != nil {
+		return err
+	}
+
+	deleted, err := h.stickyStore.DeleteStickyMessage(c.UserContext(), guildID, sticky.ID)
 	if err != nil {
 		return saveError(err)
 	}

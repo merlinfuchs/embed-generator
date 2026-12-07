@@ -21,7 +21,7 @@ type StickyMessageStore interface {
 	// DeleteStickyMessage returns the deleted sticky message, or ErrNotFound if there was none.
 	DeleteStickyMessage(ctx context.Context, guildID common.ID, id string) (*model.StickyMessage, error)
 	// RecordStickyMessagePost stores the message that was posted. It reports false if the sticky
-	// message was changed, disabled or deleted since it was read as msg.
+	// message was changed, disabled, deleted or posted by someone else since it was read as msg.
 	RecordStickyMessagePost(ctx context.Context, msg model.StickyMessage, messageID common.ID, webhookID common.NullID, at time.Time) (bool, error)
 	// StopStickyMessage disables it with the reason, unless it was changed since it was read as msg.
 	StopStickyMessage(ctx context.Context, msg model.StickyMessage, reason string, at time.Time) error

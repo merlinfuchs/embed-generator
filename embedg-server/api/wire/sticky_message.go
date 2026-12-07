@@ -12,7 +12,7 @@ const (
 	// MinStickyCooldownSeconds and MaxStickyCooldownSeconds bound the time between two posts of
 	// a sticky message.
 	MinStickyCooldownSeconds = 5
-	MaxStickyCooldownSeconds = 3600
+	MaxStickyCooldownSeconds = 900
 )
 
 type StickyMessageWire struct {

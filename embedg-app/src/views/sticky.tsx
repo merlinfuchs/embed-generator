@@ -30,7 +30,7 @@ export default function StickyMessagesView() {
         >
           A sticky message stays at the bottom of a channel. When something else
           is sent there, it's deleted and posted again. Use it for channel
-          rules, instructions or announcements nobody should miss.
+          rules, instructions, or announcements nobody should miss.
         </PageHeader>
         {user?.success ? (
           query.isLoading ? (

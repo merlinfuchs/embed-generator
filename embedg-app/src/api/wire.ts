@@ -926,7 +926,7 @@ export type SharedMessageGetResponseWire = APIResponse<SharedMessageWire>;
  * a sticky message.
  */
 export const MinStickyCooldownSeconds = 5;
-export const MaxStickyCooldownSeconds = 3600;
+export const MaxStickyCooldownSeconds = 900;
 export interface StickyMessageWire {
   id: string;
   creator_id: string;

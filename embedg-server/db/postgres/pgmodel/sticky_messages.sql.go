@@ -242,18 +242,21 @@ UPDATE sticky_messages SET
     last_error = NULL,
     last_error_at = NULL
 WHERE id = $4 AND guild_id = $5 AND updated_at = $6 AND enabled = true
+    AND message_id IS NOT DISTINCT FROM $7
 `
 
 type RecordStickyMessagePostParams struct {
-	MessageID        pgtype.Text
-	MessageWebhookID pgtype.Text
-	LastPostedAt     pgtype.Timestamp
-	ID               string
-	GuildID          string
-	UpdatedAt        pgtype.Timestamp
+	MessageID         pgtype.Text
+	MessageWebhookID  pgtype.Text
+	LastPostedAt      pgtype.Timestamp
+	ID                string
+	GuildID           string
+	UpdatedAt         pgtype.Timestamp
+	PreviousMessageID pgtype.Text
 }
 
-// Only applies while the sticky message is still as it was when posting started.
+// Only applies while the sticky message is still as it was when posting started, and nobody else
+// recorded a post since. Two posts at once would otherwise leave one that nothing removes.
 func (q *Queries) RecordStickyMessagePost(ctx context.Context, arg RecordStickyMessagePostParams) (int64, error) {
 	result, err := q.db.Exec(ctx, recordStickyMessagePost,
 		arg.MessageID,
@@ -262,6 +265,7 @@ func (q *Queries) RecordStickyMessagePost(ctx context.Context, arg RecordStickyM
 		arg.ID,
 		arg.GuildID,
 		arg.UpdatedAt,
+		arg.PreviousMessageID,
 	)
 	if err != nil {
 		return 0, err

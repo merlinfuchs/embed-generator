@@ -96,12 +96,13 @@ func (c *Client) DeleteStickyMessage(ctx context.Context, guildID common.ID, id 
 
 func (c *Client) RecordStickyMessagePost(ctx context.Context, msg model.StickyMessage, messageID common.ID, webhookID common.NullID, at time.Time) (bool, error) {
 	rows, err := c.Q.RecordStickyMessagePost(ctx, pgmodel.RecordStickyMessagePostParams{
-		MessageID:        pgtype.Text{String: messageID.String(), Valid: true},
-		MessageWebhookID: nullIDText(webhookID),
-		LastPostedAt:     pgtype.Timestamp{Time: at.UTC(), Valid: true},
-		ID:               msg.ID,
-		GuildID:          msg.GuildID.String(),
-		UpdatedAt:        pgtype.Timestamp{Time: msg.UpdatedAt, Valid: true},
+		MessageID:         pgtype.Text{String: messageID.String(), Valid: true},
+		MessageWebhookID:  nullIDText(webhookID),
+		LastPostedAt:      pgtype.Timestamp{Time: at.UTC(), Valid: true},
+		ID:                msg.ID,
+		GuildID:           msg.GuildID.String(),
+		UpdatedAt:         pgtype.Timestamp{Time: msg.UpdatedAt, Valid: true},
+		PreviousMessageID: nullIDText(msg.MessageID),
 	})
 	if err != nil {
 		return false, err

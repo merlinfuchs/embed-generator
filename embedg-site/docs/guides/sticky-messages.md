@@ -1,11 +1,11 @@
 ---
 sidebar_position: 3.5
-description: "Keep a Discord message at the bottom of a channel. Embed Generator deletes the old copy and posts it again when something new is sent, for rules, instructions and announcements."
+description: "Keep a Discord message at the bottom of a channel. Embed Generator deletes the old copy and posts it again when something new is sent, for rules, instructions, and announcements."
 ---
 
 # Sticky Messages
 
-A sticky message stays at the bottom of a channel. When something else is sent there, Embed Generator deletes the old copy and posts a new one. Use it for channel rules, instructions or an announcement nobody should miss.
+A sticky message stays at the bottom of a channel. When something else is sent there, Embed Generator deletes the old copy and posts a new one. Use it for channel rules, instructions, or an announcement nobody should miss.
 
 ## Create a Sticky Message
 
@@ -19,7 +19,7 @@ It's posted the same way as a scheduled message, so [buttons and select menus](.
 
 ## Wait Between Posts
 
-In a busy channel, moving the message after every single message would be noisy. **Wait between posts** is the least time between two posts, from 5 seconds up. It can take up to 30 seconds to notice a new message in a channel that's been quiet.
+In a busy channel, moving the message after every single message would be noisy. **Wait between posts** is the least time between two posts, from 5 seconds to 15 minutes. It can take up to 30 seconds to notice a new message in a channel that's been quiet.
 
 ## Pause or Delete
 
