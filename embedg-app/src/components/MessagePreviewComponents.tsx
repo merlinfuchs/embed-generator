@@ -17,7 +17,6 @@ import type {
 } from "../discord/schema";
 // @ts-expect-error untyped
 import { toHTML } from "../discord/markdown";
-import { isJumboEmojiContent } from "../discord/jumboEmoji";
 import { emojiUrl } from "../discord/cdn";
 import { colorIntToHex } from "../util/discord";
 import { safeHref } from "../util/url";
@@ -176,20 +175,10 @@ function Spoiler({
   );
 }
 
-export function Markup({
-  content,
-  jumboEmoji,
-}: {
-  content: string;
-  /** Whether the emojis grow when the content is only emojis, as Discord does for a message's content. */
-  jumboEmoji?: boolean;
-}) {
+export function Markup({ content }: { content: string }) {
   return (
     <div
-      className={clsx(
-        "discord-message-markup",
-        jumboEmoji && isJumboEmojiContent(content) && "discord-jumbo-emoji",
-      )}
+      className="discord-message-markup"
       dangerouslySetInnerHTML={{ __html: toHTML(content, {}) }}
     />
   );

@@ -307,7 +307,6 @@ I don't think this is used anywhere, but I'm keeping it here just in case.
 .discord-jumbo-emoji .discord-custom-emoji .discord-custom-emoji-image {
   width: 3rem;
   height: 3rem;
-  min-height: 3rem;
 }
 
 .discord-jumbo-emoji .discord-custom-emoji {
