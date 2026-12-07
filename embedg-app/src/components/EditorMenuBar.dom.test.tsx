@@ -9,7 +9,7 @@ import {
   targetFluxerWebhook,
 } from "../test/editor";
 import EditorMenuBar from "./EditorMenuBar";
-import { useEditorPanelsStore } from "../state/editorPanels";
+import { useEditorDialog, useEditorPanelsStore } from "../state/editorPanels";
 
 test("the settings button marks settings that differ from Discord's defaults", () => {
   loadMessage({
@@ -124,19 +124,25 @@ test("the settings button ignores the flag on a message with embeds", () => {
   ).toBeInTheDocument();
 });
 
+function OpenDialog() {
+  return <div data-testid="dialog">{useEditorDialog().dialog}</div>;
+}
+
 test("the settings open without changing the URL or closing the assistant", async () => {
-  useEditorPanelsStore.setState({ dialog: null, assistantOpen: true });
+  useEditorPanelsStore.setState({ assistantOpen: true });
   loadMessage({ content: "" });
-  renderEditor(<EditorMenuBar />);
-  const path = window.location.pathname;
+  renderEditor(
+    <>
+      <EditorMenuBar />
+      <OpenDialog />
+    </>,
+    "/editor",
+  );
 
   await editorUser().click(
     screen.getByRole("button", { name: "Message Settings" }),
   );
 
-  expect(useEditorPanelsStore.getState()).toMatchObject({
-    dialog: "settings",
-    assistantOpen: true,
-  });
-  expect(window.location.pathname).toBe(path);
+  expect(screen.getByTestId("dialog")).toHaveTextContent("settings");
+  expect(useEditorPanelsStore.getState().assistantOpen).toBe(true);
 });

@@ -24,7 +24,10 @@ import {
 } from "../../state/document";
 import { useValidationErrorStore } from "../../state/validationError";
 import EditorErrorBoundary from "../../components/EditorErrorBoundary";
-import { useEditorPanelsStore } from "../../state/editorPanels";
+import {
+  useEditorDialog,
+  useEditorPanelsStore,
+} from "../../state/editorPanels";
 import { lazyView } from "../../util/lazyView";
 import MessageSettingsView from "./messageSettings";
 import ShareView from "./share";
@@ -44,9 +47,7 @@ export default function EditorView() {
   // Open through state instead of the URL, so the assistant stays open while
   // a dialog like the settings is used next to it.
   const assistantOpen = useEditorPanelsStore((s) => s.assistantOpen);
-  const dialog = useEditorPanelsStore((s) => s.dialog);
-  const openDialog = useEditorPanelsStore((s) => s.openDialog);
-  const closeDialog = useEditorPanelsStore((s) => s.closeDialog);
+  const { dialog, openDialog } = useEditorDialog();
 
   // Taken on any editor route, so opening a shared message first doesn't
   // bring the templates up once it's loaded. A message restored before the
@@ -57,10 +58,6 @@ export default function EditorView() {
       openDialog("new");
     }
   }, []);
-
-  // A dialog left open while visiting another page shouldn't come back with
-  // the editor. The assistant does, like a sidebar would.
-  useEffect(() => closeDialog, [closeDialog]);
 
   // TODO: also validate actions stores
 

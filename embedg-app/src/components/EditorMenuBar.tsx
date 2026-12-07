@@ -12,7 +12,7 @@ import {
   emptyComponentsV2Message,
 } from "../discord/defaultMessage";
 import { setCurrentMessage } from "../state/currentMessage";
-import { openEditorDialog, useEditorPanelsStore } from "../state/editorPanels";
+import { useEditorDialog, useEditorPanelsStore } from "../state/editorPanels";
 import {
   useAllowedMentions,
   useComponentsV2Enabled,
@@ -28,6 +28,7 @@ import EditorComponentsV2Toggle from "./EditorComponentsV2Toggle";
 export default function EditorMenuBar() {
   const assistantOpen = useEditorPanelsStore((s) => s.assistantOpen);
   const setAssistantOpen = useEditorPanelsStore((s) => s.setAssistantOpen);
+  const { openDialog } = useEditorDialog();
   const componentsV2Enabled = useComponentsV2Enabled();
   const aiAssistantAllowed =
     !!usePremiumGuildFeatures()?.max_ai_prompts_per_month;
@@ -52,21 +53,18 @@ export default function EditorMenuBar() {
                 componentsV2Enabled ? emptyComponentsV2Message : defaultMessage,
               );
             } else {
-              openEditorDialog("new");
+              openDialog("new");
             }
           }}
         >
           <BroomIcon className="h-full w-full" />
         </EditorIconButton>
-        <EditorIconButton
-          label="JSON Code"
-          onClick={() => openEditorDialog("json")}
-        >
+        <EditorIconButton label="JSON Code" onClick={() => openDialog("json")}>
           <CodeBracketSquareIcon />
         </EditorIconButton>
         <EditorIconButton
           label="Share Message"
-          onClick={() => openEditorDialog("share")}
+          onClick={() => openDialog("share")}
         >
           <LinkIcon />
         </EditorIconButton>
@@ -74,7 +72,7 @@ export default function EditorMenuBar() {
           label={
             settingsChanged ? "Message Settings (changed)" : "Message Settings"
           }
-          onClick={() => openEditorDialog("settings")}
+          onClick={() => openDialog("settings")}
           indicator={settingsChanged}
         >
           <Cog6ToothIcon />

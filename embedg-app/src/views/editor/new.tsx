@@ -31,7 +31,7 @@ import {
   currentMessageIsBlank,
   setCurrentMessage,
 } from "../../state/currentMessage";
-import { closeEditorDialog, setAssistantOpen } from "../../state/editorPanels";
+import { setAssistantOpen, useEditorDialog } from "../../state/editorPanels";
 import { useSendSettingsStore } from "../../state/sendSettings";
 import { usePremiumGuildFeatures } from "../../util/premium";
 
@@ -39,6 +39,7 @@ type LockedReason = "login" | "server";
 
 /** Replaces the message with a template, a blank one or whatever the AI builds. */
 export default function NewMessageView() {
+  const { closeDialog } = useEditorDialog();
   const { data: user, isPending: userPending } = useUserQuery();
   const guildId = useSendSettingsStore((s) => s.guildId);
   const features = usePremiumGuildFeatures();
@@ -93,7 +94,7 @@ export default function NewMessageView() {
     if (needsBot(message)) {
       useSendSettingsStore.getState().setMode("channel");
     }
-    closeEditorDialog();
+    closeDialog();
   }
 
   // Templates that ask for roles or channels get a step to pick them, which
@@ -116,12 +117,12 @@ export default function NewMessageView() {
       format === "componentsV2" ? emptyComponentsV2Message : defaultMessage,
     );
     if (withAssistant) setAssistantOpen(true);
-    closeEditorDialog();
+    closeDialog();
   }
 
   return (
     <>
-      <Modal width="lg" height="full" onClose={() => closeEditorDialog()}>
+      <Modal width="lg" height="full" onClose={closeDialog}>
         <div className="flex flex-col h-full">
           {filling && guildId ? (
             <TemplateFields

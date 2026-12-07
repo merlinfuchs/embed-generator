@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { Navigate } from "react-router-dom";
 import {
   type EditorDialog,
-  openEditorDialog,
+  type EditorDialogState,
   setAssistantOpen,
 } from "../../state/editorPanels";
 
@@ -17,10 +17,17 @@ export default function LegacyPanelRoute({
 }) {
   useEffect(() => {
     if (panel === "assistant") setAssistantOpen(true);
-    else openEditorDialog(panel);
   }, [panel]);
 
+  // Replaced instead of pushed, so closing it can't go back out of the editor.
+  const state: EditorDialogState | null =
+    panel === "assistant" ? null : { editorDialog: panel, pushed: false };
+
   return (
-    <Navigate replace to={{ pathname: "/editor", search: location.search }} />
+    <Navigate
+      replace
+      to={{ pathname: "/editor", search: location.search }}
+      state={state}
+    />
   );
 }

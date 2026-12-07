@@ -7,10 +7,11 @@ import {
 } from "../../state/currentMessage";
 import { parseMessageWithAction } from "../../discord/importSchema";
 import { exportMessage } from "../../discord/exportMessage";
-import { closeEditorDialog } from "../../state/editorPanels";
+import { useEditorDialog } from "../../state/editorPanels";
 import { useToasts } from "../../util/toasts";
 
 export default function JsonView() {
+  const { closeDialog } = useEditorDialog();
   const createToast = useToasts((s) => s.create);
 
   const msg = useDebouncedCurrentDocument(250)?.message;
@@ -30,7 +31,7 @@ export default function JsonView() {
 
       setCurrentMessage(parsedData);
       if (edited) op.track("json_imported");
-      closeEditorDialog();
+      closeDialog();
     } catch (e) {
       console.error(e);
       createToast({
@@ -50,7 +51,7 @@ export default function JsonView() {
         setEdited(true);
       }}
       onSave={save}
-      onClose={() => closeEditorDialog()}
+      onClose={closeDialog}
     />
   );
 }
