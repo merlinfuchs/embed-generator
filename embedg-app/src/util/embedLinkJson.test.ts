@@ -39,7 +39,14 @@ test("a hex color is read as a number", () => {
   expect(parseEmbedLinkJson('{"color": "#ff0000"}').color).toBe(0xff0000);
 });
 
+test("a short or partial hex color throws", () => {
+  expect(() => parseEmbedLinkJson('{"color": "#fff"}')).toThrow();
+  expect(() => parseEmbedLinkJson('{"color": "#ff0000zz"}')).toThrow();
+});
+
 test("invalid JSON and wrong types throw", () => {
   expect(() => parseEmbedLinkJson("{")).toThrow();
   expect(() => parseEmbedLinkJson('{"title": 5}')).toThrow();
+  expect(() => parseEmbedLinkJson('{"titel": "Join us"}')).toThrow();
+  expect(() => parseEmbedLinkJson('{"component": false}')).toThrow();
 });

@@ -2,7 +2,7 @@ import { beforeEach, expect, test } from "vitest";
 import {
   componentEmbedPayload,
   componentEmbedStore,
-  setComponentEmbed,
+  replaceComponentEmbed,
 } from "./componentEmbed";
 import { childIds } from "./documentConvert";
 
@@ -86,7 +86,7 @@ test("a custom emoji keeps its id", () => {
 });
 
 test("a pasted container replaces the component embed", () => {
-  setComponentEmbed({
+  replaceComponentEmbed({
     type: 17,
     accent_color: 0xff0000,
     components: [{ type: 10, content: "Pasted" }],
@@ -102,7 +102,7 @@ test("a pasted container replaces the component embed", () => {
 });
 
 test("anything but a container is refused", () => {
-  expect(() => setComponentEmbed({ type: 10, content: "Hi" })).toThrow();
+  expect(() => replaceComponentEmbed({ type: 10, content: "Hi" })).toThrow();
   expect(componentEmbedPayload()).toEqual({
     component: { type: 17, components: [] },
   });

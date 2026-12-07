@@ -21,7 +21,7 @@ import {
 import ComponentEmbedEditor from "./ComponentEmbedEditor";
 import {
   componentEmbedPayload,
-  setComponentEmbed as setComponentEmbedContainer,
+  replaceComponentEmbed,
   useComponentEmbedContainer,
 } from "../state/componentEmbed";
 import { CodeBracketSquareIcon } from "@heroicons/react/20/solid";
@@ -108,7 +108,10 @@ export default function ToolsEmbedLinks() {
   } satisfies Message;
 
   const [newLinkUrl, setNewLinkUrl] = useState("");
-  const [jsonOpen, setJsonOpen] = useState(false);
+  // Taken when the JSON code opens, it only reads the fields once.
+  const [jsonFieldsOpen, setJsonFieldsOpen] = useState<EmbedLinkFields | null>(
+    null,
+  );
 
   function jsonFields(): EmbedLinkFields {
     return {
@@ -128,7 +131,7 @@ export default function ToolsEmbedLinks() {
 
   function applyJsonFields(fields: EmbedLinkFields) {
     // First, as it throws on a component that isn't a container.
-    if (fields.component) setComponentEmbedContainer(fields.component);
+    if (fields.component) replaceComponentEmbed(fields.component);
     setComponentEmbed(!!fields.component);
 
     setUrl(fields.url);
@@ -146,7 +149,10 @@ export default function ToolsEmbedLinks() {
   }
 
   const jsonButton = (
-    <EditorIconButton label="JSON Code" onClick={() => setJsonOpen(true)}>
+    <EditorIconButton
+      label="JSON Code"
+      onClick={() => setJsonFieldsOpen(jsonFields())}
+    >
       <CodeBracketSquareIcon />
     </EditorIconButton>
   );
@@ -427,11 +433,11 @@ export default function ToolsEmbedLinks() {
           <MessagePreview msg={previewMsg} />
         )}
       </div>
-      {jsonOpen && (
+      {jsonFieldsOpen && (
         <ToolsEmbedLinksJson
-          fields={jsonFields()}
+          fields={jsonFieldsOpen}
           onSave={applyJsonFields}
-          onClose={() => setJsonOpen(false)}
+          onClose={() => setJsonFieldsOpen(null)}
         />
       )}
     </div>

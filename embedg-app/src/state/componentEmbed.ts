@@ -81,7 +81,7 @@ export function componentEmbedPayload(): {
  * Replaces the component embed with a container from outside the editor, like
  * pasted JSON. Throws when it isn't a container.
  */
-export function setComponentEmbed(raw: unknown) {
+export function replaceComponentEmbed(raw: unknown) {
   if (
     !raw ||
     typeof raw !== "object" ||
