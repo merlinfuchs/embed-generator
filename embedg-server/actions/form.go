@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"strings"
 	"unicode/utf8"
 )
 
@@ -12,6 +13,7 @@ const (
 	FormCustomIDPrefix = "form:"
 
 	// The limits are Discord's: a modal has a title of up to 45 characters and 1 to 5 inputs.
+	// Text displays count as inputs too.
 	MaxFormFields         = 5
 	MaxFormTitleLength    = 45
 	MaxFormLabelLength    = 45
@@ -21,6 +23,8 @@ const (
 	maxFormFieldKeyLength = 32
 	// MaxFormSelectValues is how many users, roles or channels a select field can take at most.
 	MaxFormSelectValues = 25
+	// MaxFormTextDisplayLength is how long the text displays of a modal can be together.
+	MaxFormTextDisplayLength = 4000
 )
 
 // The types a form field can have. A text field is what a field without a type is.
@@ -158,17 +162,22 @@ func ValidateForm(name string, title string, fields []FormField) error {
 	}
 
 	keys := make(map[string]struct{}, len(fields))
-	inputs := 0
+	inputs, displayLength := 0, 0
 	for i, f := range fields {
 		pos := i + 1
 
 		if f.IsTextDisplay() {
-			if n := utf8.RuneCountInString(f.Content); n < 1 || n > MaxFormValueLength {
-				return fmt.Errorf("the content of text display %d must be between 1 and %d characters long", pos, MaxFormValueLength)
+			// Discord takes text of only spaces as empty.
+			if strings.TrimSpace(f.Content) == "" {
+				return fmt.Errorf("text display %d has no content", pos)
 			}
+			displayLength += utf8.RuneCountInString(f.Content)
 			continue
 		}
 		inputs++
+		if f.Content != "" {
+			return fmt.Errorf("field %d has content, which only a text display can have", pos)
+		}
 
 		if len(f.Key) > maxFormFieldKeyLength || !formFieldKeyRegex.MatchString(f.Key) {
 			return fmt.Errorf("the variable name of field %d must start with a lowercase letter and only contain lowercase letters, digits and underscores (up to %d characters)", pos, maxFormFieldKeyLength)
@@ -205,6 +214,9 @@ func ValidateForm(name string, title string, fields []FormField) error {
 		if err != nil {
 			return err
 		}
+	}
+	if displayLength > MaxFormTextDisplayLength {
+		return fmt.Errorf("the text displays can have up to %d characters together", MaxFormTextDisplayLength)
 	}
 	if inputs == 0 {
 		return errors.New("a form needs at least one field that members answer, not only text displays")

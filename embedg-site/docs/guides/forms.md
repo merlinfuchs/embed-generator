@@ -27,7 +27,7 @@ Every field has:
 - An optional **Placeholder**, the grey hint text. Text boxes and select menus have one.
 - **Required**, for questions members have to answer before they can submit. A single checkbox is never required.
 
-A **Text Display** has no label, variable name, or answer. Its **Content** is the text the form shows at that spot, in Markdown, up to 4000 characters. A form needs at least one field that members answer.
+A **Text Display** has no label, variable name, or answer. Its **Content** is the text the form shows at that spot, in Markdown. Variables like `{{.User}}` aren't filled in there. All text displays of a form share Discord's limit of 4000 characters. A text display counts toward the 5 fields, and a form needs at least one field that members answer.
 
 Text fields also have:
 

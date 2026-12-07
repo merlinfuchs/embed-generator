@@ -1,8 +1,7 @@
 import { ChevronDownIcon, XMarkIcon } from "@heroicons/react/20/solid";
 import type { FormFieldWire } from "../api/wire";
-// @ts-expect-error untyped
-import { toHTML } from "../discord/markdown";
 import { fieldType } from "./FormFields";
+import { Markup } from "./MessagePreviewComponents";
 import "./MessagePreview.css";
 
 /** What a select menu shows while nothing is picked, or what is picked by default. */
@@ -40,10 +39,7 @@ function TextDisplay({ content }: { content?: string }) {
     <div className="discord-messages discord-form-text">
       <div className="discord-message">
         <div className="discord-message-body">
-          <div
-            className="discord-message-markup"
-            dangerouslySetInnerHTML={{ __html: toHTML(content, {}) }}
-          />
+          <Markup content={content} />
         </div>
       </div>
     </div>

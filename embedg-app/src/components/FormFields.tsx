@@ -13,6 +13,8 @@ import EditorInput from "./EditorInput";
 const MAX_FORM_FIELDS = 5;
 const MAX_SELECT_VALUES = 25;
 const MAX_KEY_LENGTH = 32;
+// Discord counts the text displays of a form together.
+const MAX_TEXT_DISPLAY_LENGTH = 4000;
 
 type FieldKind = "text" | "entity" | "options" | "checkbox" | "display";
 
@@ -641,8 +643,16 @@ function FormFieldCard({
             <EditorInput
               label="Content"
               type="textarea"
-              maxLength={4000}
-              description="Markdown the form shows where this field is. Members can't answer it."
+              maxLength={Math.max(
+                0,
+                MAX_TEXT_DISPLAY_LENGTH -
+                  fields.reduce(
+                    (n, f, i) =>
+                      i === index ? n : n + (f.content?.length ?? 0),
+                    0,
+                  ),
+              )}
+              description="Text the form shows here, in Markdown. All text displays of a form share 4000 characters."
               value={field.content ?? ""}
               onChange={(content) => update({ content })}
             />

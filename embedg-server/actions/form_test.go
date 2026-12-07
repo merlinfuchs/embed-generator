@@ -178,9 +178,17 @@ func TestValidateFormTextDisplay(t *testing.T) {
 	}
 
 	cases := map[string][]FormField{
-		"no content": {{Type: FormFieldTypeTextDisplay}, reason},
-		"too long":   {{Type: FormFieldTypeTextDisplay, Content: strings.Repeat("a", 4001)}, reason},
-		"no inputs":  {display},
+		"no content":  {{Type: FormFieldTypeTextDisplay}, reason},
+		"only spaces": {{Type: FormFieldTypeTextDisplay, Content: " \n "}, reason},
+		"too long":    {{Type: FormFieldTypeTextDisplay, Content: strings.Repeat("a", 4001)}, reason},
+		// Discord counts the text displays of a modal together.
+		"too long together": {
+			{Type: FormFieldTypeTextDisplay, Content: strings.Repeat("a", 2000)},
+			{Type: FormFieldTypeTextDisplay, Content: strings.Repeat("a", 2001)},
+			reason,
+		},
+		"content on an input": {{Key: "reason", Label: "Reason", Content: "Hi"}},
+		"no inputs":           {display},
 	}
 	for name, fields := range cases {
 		if err := ValidateForm("Report", "Report a user", fields); err == nil {
