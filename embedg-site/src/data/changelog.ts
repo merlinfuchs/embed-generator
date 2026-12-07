@@ -37,6 +37,9 @@ export const changelog: ChangeDay[] = [
         title:
           "Restoring a message keeps the order of its files, and files too large for the editor stay on the message when you edit it",
       },
+      {
+        title: "Copy or paste an embed link as JSON in the Embed Links tool",
+      },
     ],
   },
   {

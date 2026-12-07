@@ -1,14 +1,10 @@
-import ReactCodeMirror from "@uiw/react-codemirror";
 import { useEffect, useState } from "react";
 import { op } from "../../util/analytics";
-import Modal from "../../components/Modal";
+import JsonCodeModal from "../../components/JsonCodeModal";
 import {
   setCurrentMessage,
   useDebouncedCurrentDocument,
 } from "../../state/currentMessage";
-import { json, jsonParseLinter } from "@codemirror/lang-json";
-import { githubDark } from "@uiw/codemirror-theme-github";
-import { linter, lintGutter } from "@codemirror/lint";
 import { parseMessageWithAction } from "../../discord/importSchema";
 import { exportMessage } from "../../discord/exportMessage";
 import { useNavigate } from "react-router-dom";
@@ -48,40 +44,14 @@ export default function JsonView() {
   }
 
   return (
-    <Modal height="full" onClose={() => navigate("/editor")}>
-      <div className="h-full flex flex-col p-1.5 md:p-3">
-        <ReactCodeMirror
-          className="flex-1 rounded-lg overflow-hidden"
-          height="100%"
-          width="100%"
-          value={raw}
-          basicSetup={{
-            lineNumbers: false,
-            foldGutter: false,
-            indentOnInput: true,
-          }}
-          extensions={[lintGutter(), json(), linter(jsonParseLinter())]}
-          theme={githubDark}
-          onChange={(v) => {
-            setRaw(v);
-            setEdited(true);
-          }}
-        />
-        <div className="mt-3 flex justify-end space-x-2">
-          <button
-            className="border-2 border-white/15 hover:bg-white/5 hover:border-white/30 transition-colors px-3 py-2 rounded-lg text-white"
-            onClick={() => navigate("/editor")}
-          >
-            Cancel
-          </button>
-          <button
-            className="bg-azure-500 hover:bg-azure-400 px-3 py-2 rounded-lg text-white"
-            onClick={save}
-          >
-            Save
-          </button>
-        </div>
-      </div>
-    </Modal>
+    <JsonCodeModal
+      value={raw}
+      onChange={(v) => {
+        setRaw(v);
+        setEdited(true);
+      }}
+      onSave={save}
+      onClose={() => navigate("/editor")}
+    />
   );
 }
