@@ -78,6 +78,8 @@ type state struct {
 	// notified is set by a message event that arrived while a check was running, which may have
 	// read the channel before the message was in it.
 	notified bool
+	// saved is set by a save while a check was running, which may have read it before the save.
+	saved bool
 }
 
 type StickyMessageManager struct {
@@ -197,7 +199,7 @@ func (m *StickyMessageManager) refresh(ctx context.Context, now time.Time) error
 		if !s.updatedAt.Equal(msg.UpdatedAt) {
 			s.updatedAt = msg.UpdatedAt
 			s.nextCheck = now
-			s.notified = s.notified || s.busy
+			s.saved = s.saved || s.busy
 		}
 		states[msg.ChannelID] = s
 	}
@@ -271,6 +273,10 @@ func (m *StickyMessageManager) finish(s *state, result checkResult, err error, n
 
 	s.busy = false
 	switch {
+	case s.saved:
+		// A save posts it right away, even during the wait between posts.
+		s.saved = false
+		s.nextCheck = now.Add(tickInterval)
 	case err != nil:
 		s.nextCheck = now.Add(retryInterval)
 	case result.wait > 0:
@@ -378,7 +384,7 @@ func (m *StickyMessageManager) post(ctx context.Context, sticky model.StickyMess
 		return checkResult{}, err
 	}
 	if !allowed {
-		return checkResult{}, m.stop(ctx, sticky, fmt.Sprintf("Your plan allows %d sticky messages.", features.MaxStickyMessages), now)
+		return checkResult{}, m.stop(ctx, sticky, PlanLimitReason(features.MaxStickyMessages), now)
 	}
 
 	// The saved message may have gained a poll since the sticky message was saved.
@@ -401,19 +407,34 @@ func (m *StickyMessageManager) post(ctx context.Context, sticky model.StickyMess
 	defer cancel()
 
 	recorded, err := m.stickyStore.RecordStickyMessagePost(ctx, sticky, msg.ID, webhookID, time.Now().UTC())
-	if err != nil || !recorded {
-		// Nothing would ever remove a message nobody remembers. Either the sticky message was
-		// changed or deleted while posting, or it couldn't be stored.
-		m.remove(ctx, sticky.ID, sticky.ChannelID, msg.ID, webhookID)
-		if err != nil {
+	if err != nil {
+		// The update may have gone through with only its reply lost, and then the new message is
+		// the one to keep.
+		recorded = m.recordedPost(ctx, sticky, msg.ID)
+		if !recorded {
+			m.remove(ctx, sticky.ID, sticky.ChannelID, msg.ID, webhookID)
 			return checkResult{}, fmt.Errorf("failed to record posted sticky message: %w", err)
 		}
+	}
+	if !recorded {
+		// Nothing would ever remove a message nobody remembers. The sticky message was changed or
+		// deleted while posting.
+		m.remove(ctx, sticky.ID, sticky.ChannelID, msg.ID, webhookID)
 		return checkResult{}, nil
 	}
 
 	// Only after the new one is out, a failed send leaves the old one in place.
 	m.RemovePosted(ctx, sticky)
 	return checkResult{}, nil
+}
+
+// recordedPost reports whether the sticky message has messageID as its posted message.
+func (m *StickyMessageManager) recordedPost(ctx context.Context, sticky model.StickyMessage, messageID common.ID) bool {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), recordTimeout)
+	defer cancel()
+
+	current, err := m.stickyStore.GetStickyMessage(ctx, sticky.GuildID, sticky.ID)
+	return err == nil && current.MessageID.Valid && current.MessageID.ID == messageID
 }
 
 // failed stops a sticky message that can't be posted until someone fixes it, and has the others
@@ -423,6 +444,10 @@ func (m *StickyMessageManager) failed(ctx context.Context, sticky model.StickyMe
 		return checkResult{}, m.stop(ctx, sticky, ErrPoll.Message, now)
 	}
 	if reason, ok := scheduled_messages.UserFailure(err); ok {
+		// Its actions use the permissions of whoever saved it last, not of whoever created it.
+		if reason == scheduled_messages.CreatorLeftReason {
+			reason = "The member who last saved it left the server."
+		}
 		return checkResult{}, m.stop(ctx, sticky, reason, now)
 	}
 	return checkResult{}, fmt.Errorf("failed to post sticky message: %w", err)
@@ -458,6 +483,26 @@ func (m *StickyMessageManager) withinPlan(ctx context.Context, sticky model.Stic
 	}
 
 	return WithinPlan(all, sticky.ID, features.MaxStickyMessages), features, nil
+}
+
+// PlanLimitReason tells the user how many sticky messages their plan allows.
+func PlanLimitReason(max int) string {
+	if max == 1 {
+		return "Your plan allows 1 sticky message."
+	}
+	return fmt.Sprintf("Your plan allows %d sticky messages.", max)
+}
+
+// CanEnable reports whether the sticky message with id can be turned on without going past a
+// plan that allows max, counting every other one that's on.
+func CanEnable(all []model.StickyMessage, id string, max int) bool {
+	enabled := 0
+	for _, other := range all {
+		if other.ID != id && other.Enabled {
+			enabled++
+		}
+	}
+	return enabled < max
 }
 
 // WithinPlan reports whether a plan that allows max sticky messages covers the one with id, among

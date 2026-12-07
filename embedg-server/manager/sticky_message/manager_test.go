@@ -26,8 +26,10 @@ type fakeStickies struct {
 	sticky   model.StickyMessage
 	recorded bool
 	// refuse makes recording a post fail like the sticky message was changed meanwhile.
-	refuse  bool
-	stopped string
+	refuse bool
+	// lostReply makes recording a post fail after it was stored.
+	lostReply bool
+	stopped   string
 }
 
 func (f *fakeStickies) GetStickyMessage(context.Context, common.ID, string) (*model.StickyMessage, error) {
@@ -43,8 +45,14 @@ func (f *fakeStickies) GetStickyMessages(context.Context, common.ID) ([]model.St
 	return []model.StickyMessage{f.sticky}, nil
 }
 
-func (f *fakeStickies) RecordStickyMessagePost(context.Context, model.StickyMessage, common.ID, common.NullID, time.Time) (bool, error) {
+func (f *fakeStickies) RecordStickyMessagePost(_ context.Context, _ model.StickyMessage, messageID common.ID, _ common.NullID, _ time.Time) (bool, error) {
 	f.recorded = !f.refuse
+	if f.recorded {
+		f.sticky.MessageID = common.NullID{ID: messageID, Valid: true}
+	}
+	if f.lostReply {
+		return false, errors.New("timeout")
+	}
 	return !f.refuse, nil
 }
 
@@ -154,6 +162,19 @@ func TestCheck(t *testing.T) {
 			wantDeleted: []common.ID{newMessage},
 		},
 		{
+			name:        "stored but the reply was lost",
+			change:      func(_ *model.StickyMessage, f *fakeStickies, _ *fakeDiscord) { f.lostReply = true },
+			wantSent:    1,
+			wantDeleted: []common.ID{oldMessage},
+		},
+		{
+			name:        "not stored and the reply was lost",
+			change:      func(_ *model.StickyMessage, f *fakeStickies, _ *fakeDiscord) { f.lostReply, f.refuse = true, true },
+			wantSent:    1,
+			wantDeleted: []common.ID{newMessage},
+			wantErr:     true,
+		},
+		{
 			name:    "temporary failure keeps the old one",
 			change:  func(_ *model.StickyMessage, _ *fakeStickies, d *fakeDiscord) { d.sendErr = errors.New("timeout") },
 			wantErr: true,
@@ -240,7 +261,8 @@ func TestSavedWhileCheckingIsCheckedAgain(t *testing.T) {
 	if err := m.refresh(context.Background(), now); err != nil {
 		t.Fatal(err)
 	}
-	m.finish(s, checkResult{}, nil, now)
+	// It's posted right away, even when the check was waiting out the time between posts.
+	m.finish(s, checkResult{wait: time.Minute}, nil, now)
 
 	if want := now.Add(tickInterval); !s.nextCheck.Equal(want) {
 		t.Errorf("next check in %v, want %v", s.nextCheck.Sub(now), tickInterval)
@@ -256,5 +278,18 @@ func TestTakeDueStopsAtTheLimit(t *testing.T) {
 	}
 	if got := len(m.takeDue(now, make(chan struct{}, 8), 0)); got != 0 {
 		t.Errorf("took %d with no budget left, want 0", got)
+	}
+}
+
+func TestPlanLimit(t *testing.T) {
+	all := []model.StickyMessage{{ID: "a"}, {ID: "b", Enabled: true}}
+	if CanEnable(all, "a", 1) {
+		t.Error("turning on a paused one would stop the one running")
+	}
+	if !CanEnable(all, "b", 1) {
+		t.Error("the one running can't stay on")
+	}
+	if got := PlanLimitReason(1); got != "Your plan allows 1 sticky message." {
+		t.Errorf("reason = %q", got)
 	}
 }

@@ -121,7 +121,7 @@ func checkChannelType(channelType discord.ChannelType) error {
 // checkLimit rejects another sticky message past the plan's limit.
 func checkLimit(features model.PlanFeatures, existing []model.StickyMessage) error {
 	if len(existing) >= features.MaxStickyMessages {
-		return handlers.Forbidden("insufficient_plan", fmt.Sprintf("Your plan allows %d sticky messages.", features.MaxStickyMessages))
+		return handlers.Forbidden("insufficient_plan", sticky_messages.PlanLimitReason(features.MaxStickyMessages))
 	}
 	return nil
 }
@@ -228,9 +228,16 @@ func (h *StickyMessageHandler) HandleUpdateStickyMessage(c *fiber.Ctx, req wire.
 	}
 
 	// After a downgrade there can be more than the plan allows. The oldest ones keep running,
-	// the others can't be enabled but can still be disabled or deleted.
-	if req.Enabled && !sticky_messages.WithinPlan(existing, stickyID, features.MaxStickyMessages) {
-		return handlers.Forbidden("insufficient_plan", fmt.Sprintf("Your plan allows %d sticky messages.", features.MaxStickyMessages))
+	// the others can't be enabled but can still be disabled or deleted. Turning on a paused one
+	// also needs room next to the ones running, or it would stop a newer one.
+	if req.Enabled {
+		allowed := sticky_messages.WithinPlan(existing, stickyID, features.MaxStickyMessages)
+		if !existing[i].Enabled {
+			allowed = allowed && sticky_messages.CanEnable(existing, stickyID, features.MaxStickyMessages)
+		}
+		if !allowed {
+			return handlers.Forbidden("insufficient_plan", sticky_messages.PlanLimitReason(features.MaxStickyMessages))
+		}
 	}
 
 	// Whoever saves it takes over the authority its actions run with, so that nobody can point

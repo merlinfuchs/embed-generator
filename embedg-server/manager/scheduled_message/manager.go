@@ -320,6 +320,10 @@ func (m *ScheduledMessageManager) SendScheduledMessage(ctx context.Context, sche
 	return msg.ID, nil
 }
 
+// CreatorLeftReason is why a message with actions stops when the member whose permissions they
+// use left the server.
+const CreatorLeftReason = "The member who created it left the server."
+
 // DeliverMessage sends or edits the saved message like a scheduled message does, with its
 // templates and actions, but leaves it out of the audit log. Sticky messages post through it,
 // which happens far too often to log. UserFailure says what its errors mean.
@@ -381,7 +385,7 @@ func (m *ScheduledMessageManager) DeliverMessage(ctx context.Context, scheduledM
 				rest.JSONErrorCodeUnknownGuild,
 				rest.JSONErrorCodeMissingAccess,
 			) {
-				return nil, stopWith("The member who created it left the server.")
+				return nil, stopWith(CreatorLeftReason)
 			}
 			return nil, fmt.Errorf("failed to get scheduled message creator: %w", err)
 		}
