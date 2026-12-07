@@ -16,7 +16,6 @@ import {
   QuestionMarkCircleIcon,
   BookOpenIcon,
   EllipsisHorizontalIcon,
-  MapPinIcon,
   AdjustmentsHorizontalIcon,
 } from "@heroicons/react/24/outline";
 import clsx from "clsx";
@@ -35,6 +34,7 @@ import MascotLoader from "./MascotLoader";
 import LogoutLink from "./LogoutLink";
 import Tooltip from "./Tooltip";
 import DiscordIcon from "./DiscordIcon";
+import PinIcon from "./PinIcon";
 import { useSettingsStore } from "../state/settings";
 
 // The sidebar starts expanded from this width, except in the editor, which
@@ -175,7 +175,7 @@ export default function SideNav() {
           <NavigationItem
             href="/sticky"
             label="Sticky Messages"
-            icon={MapPinIcon}
+            icon={PinIcon}
             collapsed={collapsed}
           />
           <NavigationItem

@@ -2,7 +2,6 @@ import {
   ArrowRightIcon,
   ArrowUpTrayIcon,
   ClipboardIcon,
-  MapPinIcon,
   XMarkIcon,
 } from "@heroicons/react/20/solid";
 import { useQueryClient } from "@tanstack/react-query";
@@ -17,6 +16,7 @@ import { useToasts } from "../util/toasts";
 import { ChannelSelect } from "./ChannelSelect";
 import CheckBox from "./CheckBox";
 import EditorInput from "./EditorInput";
+import PinIcon from "./PinIcon";
 import SavedMessageSelect from "./SavedMessageSelect";
 import SegmentedControl from "./SegmentedControl";
 
@@ -100,7 +100,7 @@ export default function StickyMessageForm({ msg, onDone, cancelable }: Props) {
     <div className="bg-ink-700 p-5 rounded-lg">
       <div className="flex items-center justify-between space-x-2 text-lg mb-5">
         <div className="text-white truncate flex space-x-2 items-center">
-          <MapPinIcon className="text-mist-500 h-6 w-6 flex-none" />
+          <PinIcon solid className="text-mist-500 h-6 w-6 flex-none" />
           <div className="truncate">
             {msg ? msg.name : "New Sticky Message"}
           </div>

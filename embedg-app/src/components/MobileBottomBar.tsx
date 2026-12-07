@@ -9,7 +9,6 @@ import {
   CommandLineIcon,
   Cog6ToothIcon,
   EllipsisHorizontalIcon,
-  MapPinIcon,
   PencilSquareIcon,
   PlusCircleIcon,
   QuestionMarkCircleIcon,
@@ -27,6 +26,7 @@ import { useSendSettingsStore } from "../state/sendSettings";
 import { useDefaultGuild } from "../util/guilds";
 import LoginLink from "./LoginLink";
 import LogoutLink from "./LogoutLink";
+import PinIcon from "./PinIcon";
 
 const TABS = [
   { href: "/editor", label: "Editor", icon: PencilSquareIcon },
@@ -35,7 +35,7 @@ const TABS = [
 
 const MORE_LINKS = [
   { href: "/scheduled", label: "Scheduled Messages", icon: CalendarDaysIcon },
-  { href: "/sticky", label: "Sticky Messages", icon: MapPinIcon },
+  { href: "/sticky", label: "Sticky Messages", icon: PinIcon },
   { href: "/forms", label: "Forms", icon: ClipboardDocumentListIcon },
   { href: "/commands", label: "Commands", icon: CommandLineIcon },
   { href: "/settings", label: "Server Settings", icon: Cog6ToothIcon },

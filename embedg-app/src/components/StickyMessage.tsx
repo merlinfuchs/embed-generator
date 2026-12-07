@@ -1,8 +1,4 @@
-import {
-  MapPinIcon,
-  PencilSquareIcon,
-  TrashIcon,
-} from "@heroicons/react/20/solid";
+import { PencilSquareIcon, TrashIcon } from "@heroicons/react/20/solid";
 import { useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
 import { useState } from "react";
@@ -13,6 +9,7 @@ import { useSendSettingsStore } from "../state/sendSettings";
 import { formatCooldown, stickyState } from "../util/sticky";
 import { useToasts } from "../util/toasts";
 import ConfirmModal from "./ConfirmModal";
+import PinIcon from "./PinIcon";
 import { StateBadge } from "./ScheduledMessage";
 import StickyMessageForm from "./StickyMessageForm";
 
@@ -65,7 +62,7 @@ export default function StickyMessage({ msg }: { msg: StickyMessageWire }) {
     >
       <div className="flex-auto min-w-0">
         <div className="flex items-center space-x-2 text-lg mb-1">
-          <MapPinIcon className="text-mist-500 h-6 w-6 flex-none" />
+          <PinIcon solid className="text-mist-500 h-6 w-6 flex-none" />
           <div className="text-white truncate">{msg.name}</div>
           <StateBadge state={stickyState(msg)} />
         </div>
