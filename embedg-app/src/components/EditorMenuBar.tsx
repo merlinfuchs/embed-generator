@@ -6,13 +6,14 @@ import {
 } from "@heroicons/react/20/solid";
 // Lucide fills in what heroicons doesn't have.
 import { BroomIcon } from "lucide-react";
-import { useNavigate } from "react-router-dom";
 import { isDefaultAllowedMentions } from "../discord/allowedMentions";
 import {
   defaultMessage,
   emptyComponentsV2Message,
 } from "../discord/defaultMessage";
 import { setCurrentMessage } from "../state/currentMessage";
+import { useAssistantStore } from "../state/assistant";
+import { useEditorDialog } from "../state/editorPanels";
 import {
   useAllowedMentions,
   useComponentsV2Enabled,
@@ -26,7 +27,9 @@ import EditorIconButton from "./EditorIconButton";
 import EditorComponentsV2Toggle from "./EditorComponentsV2Toggle";
 
 export default function EditorMenuBar() {
-  const navigate = useNavigate();
+  const assistantOpen = useAssistantStore((s) => s.open);
+  const setAssistantOpen = useAssistantStore((s) => s.setOpen);
+  const { openDialog } = useEditorDialog();
   const componentsV2Enabled = useComponentsV2Enabled();
   const aiAssistantAllowed =
     !!usePremiumGuildFeatures()?.max_ai_prompts_per_month;
@@ -51,23 +54,26 @@ export default function EditorMenuBar() {
                 componentsV2Enabled ? emptyComponentsV2Message : defaultMessage,
               );
             } else {
-              navigate("/editor/new");
+              openDialog("new");
             }
           }}
         >
           <BroomIcon className="h-full w-full" />
         </EditorIconButton>
-        <EditorIconButton label="JSON Code" href="/editor/json">
+        <EditorIconButton label="JSON Code" onClick={() => openDialog("json")}>
           <CodeBracketSquareIcon />
         </EditorIconButton>
-        <EditorIconButton label="Share Message" href="/editor/share">
+        <EditorIconButton
+          label="Share Message"
+          onClick={() => openDialog("share")}
+        >
           <LinkIcon />
         </EditorIconButton>
         <EditorIconButton
           label={
             settingsChanged ? "Message Settings (changed)" : "Message Settings"
           }
-          href="/editor/settings"
+          onClick={() => openDialog("settings")}
           indicator={settingsChanged}
         >
           <Cog6ToothIcon />
@@ -75,8 +81,9 @@ export default function EditorMenuBar() {
         {aiAssistantAllowed && (
           <EditorIconButton
             label="AI Assistant"
-            href="/editor/assistant"
+            onClick={() => setAssistantOpen(!assistantOpen)}
             highlight={true}
+            active={assistantOpen}
           >
             <SparklesIcon />
           </EditorIconButton>

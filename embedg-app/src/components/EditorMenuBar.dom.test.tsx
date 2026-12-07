@@ -1,5 +1,5 @@
 import { screen } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { expect, onTestFinished, test } from "vitest";
 import { COMPONENTS_V2_FLAG, messageDocumentStore } from "../state/document";
 import {
   currentMessage,
@@ -9,6 +9,9 @@ import {
   targetFluxerWebhook,
 } from "../test/editor";
 import EditorMenuBar from "./EditorMenuBar";
+import { useLocation } from "react-router-dom";
+import { useAssistantStore } from "../state/assistant";
+import { useEditorDialog } from "../state/editorPanels";
 
 test("the settings button marks settings that differ from Discord's defaults", () => {
   loadMessage({
@@ -23,8 +26,8 @@ test("the settings button marks settings that differ from Discord's defaults", (
   renderEditor(<EditorMenuBar />);
 
   expect(
-    screen.getByRole("link", { name: "Message Settings (changed)" }),
-  ).toHaveAttribute("href", "/editor/settings");
+    screen.getByRole("button", { name: "Message Settings (changed)" }),
+  ).toBeInTheDocument();
 });
 
 test("it stays plain with the defaults", () => {
@@ -32,7 +35,7 @@ test("it stays plain with the defaults", () => {
   renderEditor(<EditorMenuBar />);
 
   expect(
-    screen.getByRole("link", { name: "Message Settings" }),
+    screen.getByRole("button", { name: "Message Settings" }),
   ).toBeInTheDocument();
 });
 
@@ -49,7 +52,7 @@ test("an imported setting that matches the defaults isn't marked", () => {
   renderEditor(<EditorMenuBar />);
 
   expect(
-    screen.getByRole("link", { name: "Message Settings" }),
+    screen.getByRole("button", { name: "Message Settings" }),
   ).toBeInTheDocument();
 });
 
@@ -101,7 +104,7 @@ test("the settings button also marks a silent message", () => {
   renderEditor(<EditorMenuBar />);
 
   expect(
-    screen.getByRole("link", { name: "Message Settings (changed)" }),
+    screen.getByRole("button", { name: "Message Settings (changed)" }),
   ).toBeInTheDocument();
 });
 
@@ -110,7 +113,7 @@ test("the settings button also marks hidden link previews", () => {
   renderEditor(<EditorMenuBar />);
 
   expect(
-    screen.getByRole("link", { name: "Message Settings (changed)" }),
+    screen.getByRole("button", { name: "Message Settings (changed)" }),
   ).toBeInTheDocument();
 });
 
@@ -119,6 +122,35 @@ test("the settings button ignores the flag on a message with embeds", () => {
   renderEditor(<EditorMenuBar />);
 
   expect(
-    screen.getByRole("link", { name: "Message Settings" }),
+    screen.getByRole("button", { name: "Message Settings" }),
   ).toBeInTheDocument();
+});
+
+function OpenDialog() {
+  const { pathname } = useLocation();
+  return (
+    <div data-testid="dialog">
+      {pathname} {useEditorDialog().dialog}
+    </div>
+  );
+}
+
+test("the settings open without changing the URL or closing the assistant", async () => {
+  useAssistantStore.setState({ open: true });
+  onTestFinished(() => useAssistantStore.setState({ open: false }));
+  loadMessage({ content: "" });
+  renderEditor(
+    <>
+      <EditorMenuBar />
+      <OpenDialog />
+    </>,
+    "/editor",
+  );
+
+  await editorUser().click(
+    screen.getByRole("button", { name: "Message Settings" }),
+  );
+
+  expect(screen.getByTestId("dialog")).toHaveTextContent("/editor settings");
+  expect(useAssistantStore.getState().open).toBe(true);
 });

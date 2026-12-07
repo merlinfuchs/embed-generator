@@ -1,7 +1,7 @@
 import { DocumentMagnifyingGlassIcon } from "@heroicons/react/24/outline";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import clsx from "clsx";
-import { Outlet, useMatch, useNavigate } from "react-router-dom";
+import { Outlet, useMatch } from "react-router-dom";
 import { Drawer } from "vaul";
 import EditorAttachments from "../../components/EditorAttachments";
 import EditorComponents from "../../components/EditorComponents";
@@ -24,6 +24,15 @@ import {
 } from "../../state/document";
 import { useValidationErrorStore } from "../../state/validationError";
 import EditorErrorBoundary from "../../components/EditorErrorBoundary";
+import { useAssistantStore } from "../../state/assistant";
+import { useEditorDialog } from "../../state/editorPanels";
+import { lazyView } from "../../util/lazyView";
+import MessageSettingsView from "./messageSettings";
+import ShareView from "./share";
+
+const LazyJsonView = lazyView(() => import("./json"));
+const LazyNewMessageView = lazyView(() => import("./new"));
+const LazyAssistantView = lazyView(() => import("./assistant"));
 
 export default function EditorView() {
   useDocumentValidation(
@@ -33,16 +42,16 @@ export default function EditorView() {
   );
 
   const componentsV2Enabled = useComponentsV2Enabled();
-  const assistantOpen = !!useMatch("/editor/assistant");
+  const assistantOpen = useAssistantStore((s) => s.open);
+  const { dialog, openDialog } = useEditorDialog();
 
   // Taken on any editor route, so opening a shared message first doesn't
   // bring the templates up once it's loaded. A message restored before the
   // editor opened isn't blank anymore.
-  const navigate = useNavigate();
   const editorRoot = !!useMatch("/editor");
   useEffect(() => {
     if (takeFirstVisit() && editorRoot && currentMessageIsBlank()) {
-      navigate("/editor/new", { replace: true });
+      openDialog("new");
     }
   }, []);
 
@@ -107,8 +116,19 @@ export default function EditorView() {
             </Drawer.Portal>
           </Drawer.Root>
         </div>
+        {assistantOpen && (
+          <Suspense>
+            <LazyAssistantView />
+          </Suspense>
+        )}
         <Outlet />
       </div>
+      <Suspense>
+        {dialog === "new" && <LazyNewMessageView />}
+        {dialog === "json" && <LazyJsonView />}
+      </Suspense>
+      {dialog === "share" && <ShareView />}
+      {dialog === "settings" && <MessageSettingsView />}
     </EditorErrorBoundary>
   );
 }
