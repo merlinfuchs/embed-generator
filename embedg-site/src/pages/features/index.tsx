@@ -48,7 +48,7 @@ const pages: { icon: Icon; name: string; text: string; href: string }[] = [
   {
     icon: PinIcon,
     name: "Sticky Messages",
-    text: "Keep rules or instructions at the bottom of a channel. When someone writes, the message is posted again below.",
+    text: "Keep rules or instructions at the bottom of a channel. Embed Generator posts them again when someone writes.",
     href: "/features/sticky-messages",
   },
   {

@@ -24,7 +24,7 @@ import {
 const TITLE =
   "Discord sticky messages for rules and instructions | Embed Generator";
 const DESCRIPTION =
-  "Keep a message at the bottom of a Discord channel. When someone writes, Embed Generator posts it again below, with embeds and buttons. 1 is free.";
+  "Keep a message at the bottom of a Discord channel. When someone writes, Embed Generator posts it again below, with embeds and buttons. 1 per server is free.";
 const STICKY = { label: "Create a sticky message", href: "/app/sticky" };
 const GUIDE = "/docs/guides/sticky-messages";
 const IMG = "/img/features/sticky-messages";
@@ -48,7 +48,7 @@ const features = [
   {
     icon: Squares2X2Icon,
     name: "Embeds, buttons, and layouts",
-    text: "A sticky message is one of your saved messages, so it can have embeds, images, and Components V2 layouts. Buttons and select menus keep working after every repost.",
+    text: "Any of your saved messages can be sticky, with its embeds, images, and Components V2 layouts. Buttons and select menus keep working after every repost.",
   },
   {
     icon: UserCircleIcon,
@@ -105,11 +105,11 @@ const faq: Faq[] = [
   },
   {
     q: "Can a sticky message have a poll?",
-    a: "No. Posting it again would lose the votes, so messages with a poll can't be sticky.",
+    a: "No. Posting it again would lose the votes.",
   },
   {
     q: "Does Embed Generator read the messages in the channel?",
-    a: "No. It only notices that a new message was sent, so it knows when to move the sticky message. It doesn't keep anything about other messages.",
+    a: "No. It only uses the fact that something new was sent to know when to move the sticky message. It doesn't keep anything about other messages.",
   },
   {
     q: "Does the bot have to be in my server?",
@@ -313,7 +313,7 @@ export default function StickyMessages(): JSX.Element {
       <Questions faq={faq} />
       <ClosingCta
         title="Ready for your first sticky message?"
-        text="Pick a saved message and a channel, and it's posted within a few seconds. Every server gets 1 sticky message for free, with no payment details needed."
+        text="Use a message you already saved, or build a new one in the editor. Every server gets 1 sticky message for free, with no payment details needed."
         cta={STICKY}
       />
     </LandingPage>
