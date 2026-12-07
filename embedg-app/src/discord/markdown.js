@@ -401,6 +401,25 @@ const bodyRules = {
         state,
       ),
   },
+  // A link to a tab of the server, <id:customize>. A linked role adds its ID, <id:linked-roles:id>.
+  discordGuildNavigation: {
+    order: markdown.defaultRules.strong.order,
+    match: (source) =>
+      /^<id:(?:(customize|browse|guide)|(linked-roles)(?::([0-9]+))?)>/.exec(
+        source,
+      ),
+    parse: (capture) => ({
+      target: capture[1] || capture[2],
+      id: capture[3],
+    }),
+    html: (node, _output, state) =>
+      htmlTag(
+        "span",
+        state.discordCallback.guildNavigation(node),
+        { class: "discord-mention discord-guild-navigation-mention" },
+        state,
+      ),
+  },
   discordChannel: {
     order: markdown.defaultRules.strong.order,
     match: (source) => /^<#?([0-9]*)>/.exec(source),
@@ -477,10 +496,21 @@ const bodyRules = {
   },
 };
 
+// What Discord calls each tab in the chip. A linked role shows its role there, which the preview
+// doesn't know, so it shows the tab.
+const guildNavigationNames = {
+  customize: "Channels & Roles",
+  browse: "Browse Channels",
+  guide: "Server Guide",
+  "linked-roles": "Linked Roles",
+};
+
 const discordCallbackDefaults = {
   user: (node) => `@${markdown.sanitizeText(node.id)}`,
   channel: (node) => `#${markdown.sanitizeText(node.id)}`,
   command: (node) => `/${markdown.sanitizeText(node.name)}`,
+  guildNavigation: (node) =>
+    markdown.sanitizeText(guildNavigationNames[node.target]),
   role: (node) => `@${markdown.sanitizeText(node.id)}`,
   everyone: () => "@everyone",
   here: () => "@here",
