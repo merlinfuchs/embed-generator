@@ -1310,12 +1310,22 @@ I don't think this is used anywhere, but I'm keeping it here just in case.
 
 /* Shrink wraps its content, so the blur is clipped to what it hides. */
 .discord-component-spoiler {
+  background-color: #3e4048;
   border-radius: 8px;
   display: inline-block;
   max-width: 100%;
   overflow: hidden;
   position: relative;
   vertical-align: top;
+}
+
+/* Discord washes the blurred image out to grey, so nothing of it shows but a hint of its colors. */
+.discord-component-spoiler::after {
+  background-color: rgba(62, 64, 72, 0.84);
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
 }
 
 .discord-component-gallery > .discord-component-spoiler,
@@ -1325,22 +1335,23 @@ I don't think this is used anywhere, but I'm keeping it here just in case.
 
 /* Scaled up so the soft edge of the blur stays outside the clipped box. */
 .discord-component-spoiler > *:not(.discord-component-spoiler-label) {
-  filter: blur(16px);
-  transform: scale(1.1);
+  filter: blur(44px);
+  transform: scale(1.3);
 }
 
 .discord-component-spoiler-label {
-  background-color: rgba(0, 0, 0, 0.6);
+  background-color: rgba(0, 0, 0, 0.8);
   border-radius: 20px;
   color: #f2f3f5;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
   left: 50%;
-  padding: 4px 12px;
+  padding: 6px 14px;
   position: absolute;
   text-transform: uppercase;
   top: 50%;
   transform: translate(-50%, -50%);
+  z-index: 1;
 }
 
 .discord-component-file-size {

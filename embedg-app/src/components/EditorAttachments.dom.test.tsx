@@ -57,3 +57,63 @@ test("names are cleaned and kept apart so attachment:// references match", async
     ).toEqual(["my_notes.txt", "my_notes-1.txt"]),
   );
 });
+
+const PNG = "data:image/png;base64,iVBORw0KGgo=";
+
+function showAttachments(...names: string[]) {
+  useCurrentAttachmentsStore.getState().replaceAttachments(
+    names.map((name, i) => ({
+      id: i + 1,
+      name,
+      description: null,
+      data_url: PNG,
+      size: 10,
+    })),
+  );
+  const result = renderEditor(<EditorAttachments />);
+  if (!result.container.querySelector('input[type="file"]')) {
+    fireEvent.click(screen.getByText("Attachments"));
+  }
+  return result;
+}
+
+test("an image can be marked as a spoiler and back", () => {
+  showAttachments("cat.png");
+
+  fireEvent.click(screen.getByLabelText("Mark as spoiler"));
+  expect(useCurrentAttachmentsStore.getState().attachments[0].name).toBe(
+    "SPOILER_cat.png",
+  );
+  expect(screen.getByText("Spoiler")).toBeVisible();
+
+  fireEvent.click(screen.getByLabelText("Unmark as spoiler"));
+  expect(useCurrentAttachmentsStore.getState().attachments[0].name).toBe(
+    "cat.png",
+  );
+});
+
+test("a file the message uses can't be marked, as that would break its link", () => {
+  loadMessage({
+    content: "",
+    embeds: [{ description: "x", image: { url: "attachment://cat.png" } }],
+  });
+  showAttachments("cat.png", "dog.png");
+
+  const [cat, dog] = screen.getAllByLabelText("Mark as spoiler");
+  expect(cat).toBeDisabled();
+  expect(dog).toBeEnabled();
+});
+
+test("a file only named in the text still shows below the message, so it can be marked", () => {
+  loadMessage({ content: "attachment://cat.png" });
+  showAttachments("cat.png");
+
+  expect(screen.getByLabelText("Mark as spoiler")).toBeEnabled();
+});
+
+test("a Components V2 message marks spoilers on its components instead", () => {
+  loadMessage({ flags: 1 << 15, components: [] });
+  showAttachments("cat.png");
+
+  expect(screen.queryByLabelText("Mark as spoiler")).toBeNull();
+});

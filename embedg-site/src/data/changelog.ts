@@ -17,6 +17,15 @@ export interface ChangeDay {
 
 export const changelog: ChangeDay[] = [
   {
+    date: "2026-12-06",
+    changes: [
+      {
+        title:
+          "Mark image attachments as spoilers, and see spoilers blurred in the preview",
+      },
+    ],
+  },
+  {
     date: "2026-12-04",
     changes: [
       {
