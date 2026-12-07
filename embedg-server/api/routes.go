@@ -31,6 +31,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/scheduled_messages"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/send_message"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/shared_messages"
+	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/sticky_messages"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/users"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/session"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
@@ -219,6 +220,19 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 	scheduledMessagesGroup.Get("/:messageID", scheduledMessagesHandler.HandleGetScheduledMessage)
 	scheduledMessagesGroup.Put("/:messageID", handlers.WithRequestBodyValidated(scheduledMessagesHandler.HandleUpdateScheduledMessage))
 	scheduledMessagesGroup.Delete("/:messageID", scheduledMessagesHandler.HandleDeleteScheduledMessage)
+
+	stickyMessagesHandler := sticky_messages.New(
+		env.StickyMessageStore,
+		env.AccessManager,
+		env.PremiumManager,
+		env.StickyMessageManager,
+		env.AuditLogger,
+	)
+	stickyMessagesGroup := app.Group("/api/sticky-messages", sessionMiddleware.SessionRequired())
+	stickyMessagesGroup.Get("/", stickyMessagesHandler.HandleListStickyMessages)
+	stickyMessagesGroup.Post("/", handlers.WithRequestBodyValidated(stickyMessagesHandler.HandleCreateStickyMessage))
+	stickyMessagesGroup.Put("/:stickyID", handlers.WithRequestBodyValidated(stickyMessagesHandler.HandleUpdateStickyMessage))
+	stickyMessagesGroup.Delete("/:stickyID", stickyMessagesHandler.HandleDeleteStickyMessage)
 
 	embedLinksHandler := embed_links.New(embed_links.EmbedLinksHandlerConfig{
 		APIPublicURL: config.APIPublicURL,

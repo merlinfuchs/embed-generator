@@ -27,11 +27,11 @@ A typical announcement is a container with a section for the headline and a thum
 
 ## Enable Components V2
 
-To enable Components V2, click on the "Components V2" button in the editor menu bar. This will remove all existing data from the editor.
+To enable Components V2, switch from "Embeds V1" to "Components V2" with the toggle above the username field in the editor. This removes the content, embeds and poll from the editor. Components are kept.
 
 ![Enable Components V2](./components-v2-enable.webp)
 
-You can also disable Components V2 by clicking on the "Components V2" button again. This will again remove all existing data from the editor.
+To go back, switch the toggle to "Embeds V1". This removes everything except the button and select menu rows that aren't inside a container.
 
 ## Things to know
 

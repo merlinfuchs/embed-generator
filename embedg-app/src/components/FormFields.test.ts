@@ -56,9 +56,14 @@ describe("fieldType", () => {
   });
 
   it("has a default label for every type that makes a valid variable name", () => {
-    for (const type of FIELD_TYPES) {
+    // A text display has no answer, so it has no label or variable name.
+    for (const type of FIELD_TYPES.filter((t) => t.kind !== "display")) {
       expect(fieldKeyFromLabel(type.defaultLabel)).toMatch(/^[a-z][a-z0-9_]*$/);
     }
+  });
+
+  it("tells text displays apart from the fields members answer", () => {
+    expect(fieldType(field({ type: "text_display" })).kind).toBe("display");
   });
 });
 
@@ -69,6 +74,7 @@ describe("answersText", () => {
         field(),
         field({ key: "target", label: "Who {{.User}} *is*" }),
         field({ key: "", label: "Unnamed" }),
+        field({ key: "", type: "text_display", content: "Read first" }),
       ]),
     ).toBe(
       [

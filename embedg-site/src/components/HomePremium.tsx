@@ -13,11 +13,7 @@ const perks = [
 export default function HomePremium(): JSX.Element {
   return (
     <section className="mx-auto max-w-7xl px-5 py-16 md:px-8 lg:py-24">
-      <div className="relative grid gap-10 overflow-hidden rounded-3xl border border-solid border-amber-400/10 bg-[linear-gradient(135deg,#2B2D31_0%,#2F2E2C_65%,#3A3222_100%)] px-6 py-12 md:px-12 lg:grid-cols-2 lg:items-center lg:gap-y-10 lg:px-16 lg:py-14">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-32 -top-32 h-80 w-80 rounded-full bg-amber-400/15 blur-[110px]"
-        />
+      <div className="relative grid gap-10 overflow-hidden rounded-3xl border border-l-4 border-solid border-amber-400/20 border-l-amber-400/60 bg-ink-800 px-6 py-12 md:px-12 lg:grid-cols-2 lg:items-center lg:gap-y-10 lg:px-16 lg:py-14">
         <div className="relative">
           <h2 className="mb-4 text-3xl font-bold tracking-tight text-mist-100 sm:text-4xl">
             Want more? Get <span className="text-amber-300">Premium</span>.

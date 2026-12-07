@@ -5,7 +5,7 @@ description: Save your Discord messages in the cloud, reuse them from any device
 
 # Save Messages
 
-Embed Generator stores your messages in the cloud so you can come back to them from any device. Log in with your Discord account, click **Save** in the editor, give the message a name, and it shows up under **Saved Messages**.
+Embed Generator stores your messages in the cloud so you can come back to them from any device. Log in with your Discord account and open **Saved Messages** in the sidebar. Give the message you have in the editor a name and click **Save Message**. **Restore** loads a saved message back into the editor, and **Overwrite** replaces it with what's in the editor now. With [Premium](../premium), **History** brings back an older version.
 
 You can save a message to your own account or to one of your servers. Messages saved to a server are visible to every admin of that server, which makes it easy to share templates for rules, announcements or event posts with your team.
 

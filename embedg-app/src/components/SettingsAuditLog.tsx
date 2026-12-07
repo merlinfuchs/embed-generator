@@ -22,6 +22,7 @@ import {
   UserName,
   useChannelNames,
 } from "./GuildRefs";
+import { MascotLoadingState } from "./MascotLoader";
 import Notice from "./Notice";
 import { PERMISSIONS } from "./SettingsAccess";
 
@@ -30,6 +31,7 @@ const FILTERS = [
   { value: "message", label: "Messages" },
   { value: "saved_message", label: "Saved messages" },
   { value: "scheduled_message", label: "Scheduled messages" },
+  { value: "sticky_message", label: "Sticky messages" },
   { value: "form", label: "Forms" },
   { value: "custom_command", label: "Commands" },
   { value: "custom_bot", label: "Custom bot" },
@@ -41,6 +43,7 @@ const FILTERS = [
 const NOUNS: Record<string, string> = {
   saved_message: "saved message",
   scheduled_message: "scheduled message",
+  sticky_message: "sticky message",
   form: "form",
 };
 
@@ -98,7 +101,7 @@ export default function SettingsAuditLog() {
   } else if (firstPage && !firstPage.success) {
     body = <Notice tone="error">{firstPage.error.message}</Notice>;
   } else if (!firstPage) {
-    body = <div className="text-mist-500 text-sm py-10">Loading...</div>;
+    body = <MascotLoadingState label="Loading the audit log" />;
   } else if (days.length === 0) {
     body = (
       <div className="text-mist-500 text-sm text-center py-10">
@@ -329,6 +332,7 @@ function describe(entry: AuditLogEntryWire, refs: Lookups): ReactNode {
     }
     case "saved_message":
     case "scheduled_message":
+    case "sticky_message":
     case "form":
       return (
         <>

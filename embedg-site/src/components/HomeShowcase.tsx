@@ -310,7 +310,7 @@ export default function HomeShowcase(): JSX.Element {
     ),
     save: (
       <Message avatar={eg} name="Embed Generator" app time="3:02 PM">
-        <Embed color="#4E6EF2">
+        <Embed color="#5A7DFF">
           <div className="mb-1 text-base font-semibold text-mist-100">
             📌 Server rules
           </div>

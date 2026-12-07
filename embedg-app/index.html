@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- Lets the editor be installed like an app, see public/manifest.json. -->
     <link rel="manifest" href="/manifest.json" />
@@ -14,9 +14,10 @@
     <title>Embed Generator | Discord embeds without the hassle</title>
     <!-- /page-meta -->
     <meta property="og:type" content="website" />
-    <!-- The site's social card. summary_large_image is what makes Discord show it big. -->
-    <meta property="og:image" content="https://message.style/img/og.png" />
-    <meta name="twitter:image" content="https://message.style/img/og.png" />
+    <!-- The site's social card. summary_large_image is what makes Discord show it big.
+         Keep the ?v= in line with OG_IMAGE in pages.ts and the site's docusaurus.config.ts. -->
+    <meta property="og:image" content="https://message.style/img/og.png?v=2" />
+    <meta name="twitter:image" content="https://message.style/img/og.png?v=2" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:site_name" content="message.style" />
     <!-- pages.ts puts a heading and text in #root for crawlers that don't run JS.

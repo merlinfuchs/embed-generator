@@ -1,5 +1,6 @@
 import { useDocumentStoreApi, useDocument } from "../state/document";
 import EditorAction from "./EditorAction";
+import type { ActionUserSource } from "./Action";
 import Collapsable from "./Collapsable";
 import { getUniqueId } from "../util";
 import { AutoAnimate } from "../util/autoAnimate";
@@ -8,9 +9,11 @@ import LimitButton from "./LimitButton";
 
 interface Props {
   setId: string;
+  /** Who else the role actions can act on, like the members picked in a user select. */
+  userSources?: ActionUserSource[];
 }
 
-export default function EditorActionSet({ setId }: Props) {
+export default function EditorActionSet({ setId, userSources }: Props) {
   const features = usePremiumGuildFeatures();
   const maxActions = features?.max_actions_per_component || 0;
 
@@ -41,7 +44,12 @@ export default function EditorActionSet({ setId }: Props) {
     >
       <AutoAnimate className="space-y-2">
         {(actions ?? []).map((action, i) => (
-          <EditorAction setId={setId} actionIndex={i} key={action.id} />
+          <EditorAction
+            setId={setId}
+            actionIndex={i}
+            key={action.id}
+            userSources={userSources}
+          />
         ))}
       </AutoAnimate>
       <div className="flex flex-wrap gap-3 mt-3 text-sm">

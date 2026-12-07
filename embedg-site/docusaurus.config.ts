@@ -28,7 +28,7 @@ const config: Config = {
       attributes: {
         rel: "icon",
         type: "image/svg+xml",
-        href: "/img/logo.svg",
+        href: "/img/favicon.svg",
       },
     },
     {
@@ -146,14 +146,16 @@ const config: Config = {
         respectPrefersColorScheme: false,
       },
 
-      // Replace with your project's social card
-      image: "img/og.png",
+      // The social card. Discord's media proxy caches images by URL, so bump the version whenever
+      // og.png is regenerated (assets/og/gen.py), here, in embedg-app/index.html and in
+      // embedg-app/pages.ts, or link previews keep showing the old image.
+      image: "img/og.png?v=2",
       navbar: {
         title: "Embed Generator",
         logo: {
           alt: "Embed Generator",
-          src: "img/logo.svg",
-          className: "rounded-full",
+          src: "img/logo-tile.svg",
+          className: "rounded-lg",
         },
         items: [
           {

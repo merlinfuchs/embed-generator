@@ -11,6 +11,8 @@ import clsx from "clsx";
 interface Props {
   permissions: string;
   onChange: (permissions: string) => void;
+  /** Shown when no permission is picked. */
+  placeholder?: string;
 }
 
 export const permissionFlags: Record<string, bigint> = {
@@ -64,7 +66,25 @@ export const permissionFlags: Record<string, bigint> = {
   SEND_POLLS: BigInt("0x0002000000000000"),
 };
 
-export default function PermissionsSelect({ permissions, onChange }: Props) {
+/** The names of the permissions, like "Manage Roles", in the order Discord lists them. */
+export function permissionNames(permissions: string): string[] {
+  const perms = BigInt(permissions);
+  return Object.keys(permissionFlags)
+    .filter((f) => perms & permissionFlags[f])
+    .map((f) =>
+      f
+        .toLowerCase()
+        .split("_")
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(" "),
+    );
+}
+
+export default function PermissionsSelect({
+  permissions,
+  onChange,
+  placeholder = "Select permissions",
+}: Props) {
   const permissionsInt = useMemo(() => BigInt(permissions), [permissions]);
 
   const activeFlags = useMemo(
@@ -115,7 +135,15 @@ export default function PermissionsSelect({ permissions, onChange }: Props) {
               />
             </div>
           ) : (
-            <div className="text-mist-300">Select permissions</div>
+            <div className="flex items-center space-x-2 cursor-pointer w-full">
+              <div className="flex-auto text-mist-500">{placeholder}</div>
+              <ChevronDownIcon
+                className={clsx(
+                  "text-mist-500 w-5 h-5 flex-none transition-transform",
+                  open && "rotate-180",
+                )}
+              />
+            </div>
           )}
         </button>
         {open && (

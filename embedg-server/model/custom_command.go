@@ -22,4 +22,8 @@ type CustomCommand struct {
 	DeployedAt         null.Time
 	DerivedPermissions *actions.ActionDerivedPermissions
 	LastUsedAt         null.Time
+	// DefaultMemberPermissions are the permissions a member needs to see and use the command. Discord
+	// enforces them, and admins can change who may use it in the server's integration settings.
+	// Without them everyone can use the command.
+	DefaultMemberPermissions null.Int
 }

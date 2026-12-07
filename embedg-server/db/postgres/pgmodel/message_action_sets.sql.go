@@ -18,6 +18,15 @@ func (q *Queries) DeleteMessageActionSetsForMessage(ctx context.Context, message
 	return err
 }
 
+const deleteMessageActionSetsForMessages = `-- name: DeleteMessageActionSetsForMessages :exec
+DELETE FROM message_action_sets WHERE message_id = ANY($1::text[])
+`
+
+func (q *Queries) DeleteMessageActionSetsForMessages(ctx context.Context, messageIds []string) error {
+	_, err := q.db.Exec(ctx, deleteMessageActionSetsForMessages, messageIds)
+	return err
+}
+
 const getMessageActionSet = `-- name: GetMessageActionSet :one
 SELECT id, message_id, set_id, actions, derived_permissions, last_used_at, ephemeral FROM message_action_sets WHERE message_id = $1 AND set_id = $2
 `

@@ -12,4 +12,5 @@ type MessageActionSetStore interface {
 	GetMessageActionSet(ctx context.Context, messageID common.ID, actionSetID string) (*model.MessageActionSet, error)
 	GetMessageActionSets(ctx context.Context, messageID common.ID) ([]model.MessageActionSet, error)
 	DeleteMessageActionSetsForMessage(ctx context.Context, messageID common.ID) error
+	DeleteMessageActionSetsForMessages(ctx context.Context, messageIDs []common.ID) error
 }

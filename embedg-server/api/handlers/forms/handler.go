@@ -251,6 +251,9 @@ func (h *FormsHandler) checkForm(c *fiber.Ctx, guildID common.ID, req wire.FormS
 	if err := handlers.CheckFormActionSetLimit(actionSet, features); err != nil {
 		return nil, actions.ActionSet{}, model.PlanFeatures{}, err
 	}
+	if err := handlers.CheckUserTargets(actionSet, actions.FormUserInputs(fields)); err != nil {
+		return nil, actions.ActionSet{}, model.PlanFeatures{}, err
+	}
 
 	return fields, actionSet, features, nil
 }
@@ -310,6 +313,7 @@ func fieldFromWire(f wire.FormFieldWire) actions.FormField {
 		MaxValues:   f.MaxValues,
 		Options:     options,
 		Default:     f.Default,
+		Content:     f.Content,
 	}
 }
 
@@ -332,5 +336,6 @@ func fieldToWire(f actions.FormField) wire.FormFieldWire {
 		MaxValues:   f.MaxValues,
 		Options:     options,
 		Default:     f.Default,
+		Content:     f.Content,
 	}
 }

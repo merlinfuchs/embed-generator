@@ -9,6 +9,7 @@ import {
   CommandLineIcon,
   Cog6ToothIcon,
   EllipsisHorizontalIcon,
+  MapPinIcon,
   PencilSquareIcon,
   PlusCircleIcon,
   QuestionMarkCircleIcon,
@@ -34,6 +35,7 @@ const TABS = [
 
 const MORE_LINKS = [
   { href: "/scheduled", label: "Scheduled Messages", icon: CalendarDaysIcon },
+  { href: "/sticky", label: "Sticky Messages", icon: MapPinIcon },
   { href: "/forms", label: "Forms", icon: ClipboardDocumentListIcon },
   { href: "/commands", label: "Commands", icon: CommandLineIcon },
   { href: "/settings", label: "Server Settings", icon: Cog6ToothIcon },

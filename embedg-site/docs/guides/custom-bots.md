@@ -40,15 +40,19 @@ First you have to invite the Custom Bot to your Discord server. You can easily d
 
 For your Custom Bot to be able to respond to your [Custom Commands](./custom-commands) and [Interactive Components](./interactive-components) you must configure the Interaction Endpoint in the Discord Developer Portal.
 
-Simply clopy the URL that is displayed to your and click on the "Open Developer Portal" button. Once you are on the Discord Developer Portal scroll down a bit, paste the URL into the Interaction Endpoint URL field and click on "Save Changes".
+Copy the URL shown under "Interaction Endpoint" and click on the "Open Developer Portal" button. Once you are on the Discord Developer Portal scroll down a bit, paste the URL into the Interaction Endpoint URL field and click on "Save Changes".
 
-Once all of this is done your Custom Bot should work and will be used to respond to Custom Commands and interactive components on all messages that are **created after adding the Custom Bot**.
+The last check in the list turns green the first time someone uses a button, select menu or command of your Custom Bot. Once all of this is done your Custom Bot should work and will be used to respond to Custom Commands and interactive components on all messages that are **created after adding the Custom Bot**.
 
 ### Setting a Custom Status
 
-For even most customizability you can set a Custom Status for your Custom Bot. You can select a status (e.g. online or Do Not Disturb) and set a status message that will appear in the member list on your server.
+For even more customizability you can set a Custom Status for your Custom Bot. You can select a status (e.g. online or Do Not Disturb) and set a status message that will appear in the member list on your server.
 
 ![Configure Custom Bot](./custom-bots-configure.webp)
+
+### Changing The Custom Bot
+
+To use a different bot later, click on "Change Token" at the bottom of the Custom Bot tab.
 
 ## Caveats & Limitations
 

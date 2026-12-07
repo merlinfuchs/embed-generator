@@ -15,6 +15,7 @@ const actionTypes = {
   12: "Saved Message to Channel",
   13: "Show Form",
   14: "Send Answers to URL",
+  15: "Check Conditions",
 } as const;
 
 /** The names of the response types when they carry a message of their own. */

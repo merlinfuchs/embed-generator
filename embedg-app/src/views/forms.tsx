@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useFormsQuery, useUserQuery } from "../api/queries";
+import { useFormsQuery, useGuildsQuery, useUserQuery } from "../api/queries";
+import { MascotLoadingState } from "../components/MascotLoader";
 import FormCard from "../components/FormCard";
 import FormCreate from "../components/FormCreate";
 import LimitButton from "../components/LimitButton";
@@ -16,6 +17,7 @@ export default function FormsView() {
 
   const guildId = useSendSettingsStore((s) => s.guildId);
 
+  const guildsQuery = useGuildsQuery();
   const formsQuery = useFormsQuery(guildId);
   const forms = formsQuery.data?.success ? formsQuery.data.data : [];
 
@@ -33,7 +35,9 @@ export default function FormsView() {
           <code>{"{{.Form.reason}}"}</code>.
         </PageHeader>
         {user?.success ? (
-          guildId ? (
+          guildsQuery.isLoading || formsQuery.isLoading ? (
+            <MascotLoadingState label="Loading forms" />
+          ) : guildId ? (
             <div className="space-y-5 mb-8">
               <AutoAnimate className="space-y-5">
                 {forms.map((form) => (

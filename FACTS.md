@@ -28,18 +28,21 @@ Features (feature | what it means for the user | free or paid):
 - Send to a channel through the bot (Channel mode) | pick a server and channel instead of pasting a webhook URL | free
 - Components V2 layouts: containers, sections, separators, media galleries | messages that look more like a page than an embed | free
 - Buttons and select menus with actions: add, remove, or toggle roles, reply, send a DM, edit the message, check a permission | role menus and self-service replies without another bot | free, more actions per component on paid plans
+- Role actions for other members: give, take, or toggle a role for the member in a custom command's User argument, a form's User Select field, or the members picked in a User Select, up to 10 at a time | a /give-role command for moderators | free
+- Check Conditions action: replaces Check Permissions, which keeps working for actions that have it. Up to 10 conditions per action, all have to pass. Has Permissions, Has All Roles, and Has None of the Roles check whoever used it or a picked member. Isn't Whoever Uses It needs a picked member. Ranks Below Whoever Uses It and Text Matches need Premium | "only members without the Verified role", "can't /warn yourself or someone above you" | free, two conditions paid
 - User, role, and channel selects: select menus where members pick users, roles, or channels from the server, and the actions can mention what they picked | "pick a member to shout out" without writing an option per member | free
 - Send a message to another channel from a button, select menu, or command | reports go to a staff channel | paid
 - Build the reply message inside the action instead of picking a saved message | one less saved message per reply | paid
 - Saved messages | reuse a message instead of rebuilding it | free, more on paid plans
 - Earlier versions of a saved message, kept when it's overwritten | go back to an older version | paid
-- Forms | pop-ups that ask members for text, to pick users, roles, channels, or from options (select menus, radio buttons, checkboxes), opened from a button, select menu, or custom command, with the answers used in the reply | free, more forms on paid plans
+- Forms | pop-ups that ask members for text, to pick users, roles, channels, or from options (select menus, radio buttons, checkboxes), or show text such as instructions, opened from a button, select menu, or custom command, with the answers used in the reply | free, more forms on paid plans
 - Send form answers to another tool (Zapier, n8n, Make, your own server) with the Send Answers to URL action | applications and reports end up in a spreadsheet or workflow without another bot | paid. One URL per form, signed with a per-form signing secret
 - Variables like the member's name or the server's member count | the message fills in details when it goes out | free
 - Scheduled messages: once, on a regular interval, or on a list of dates, with a calendar view | post on time without being online | one-time free, 1 recurring free, more on paid plans
+- Sticky messages: a saved message that stays at the bottom of a channel. When something else is sent there, the old copy is deleted and posted again, at most once per chosen wait of 5 seconds to 15 minutes. One per channel, no forum or media channels (their posts work), no messages with a poll. It stops with a reason when it can no longer be posted, and saving it starts it again | rules or instructions stay in view | 1 free, more on paid plans
 - AI assistant | describe the message and it builds it in the editor | 5 prompts a month free, more on paid plans
 - Custom bot | replies to buttons and custom commands use your bot's name and avatar | paid
-- Custom commands | slash commands for your members that reply with your messages | paid
+- Custom commands | slash commands for your members that reply with your messages, each limited to members with the permissions you pick under Who can use it, or open to everyone | paid
 - Server access settings: pick who can use Embed Generator for a server by one permission (Manage Webhooks, Manage Messages, Manage Server, or Administrator only) and for up to 5 roles and members. Owner and administrators always have access and are the only ones who can change it. Default is Manage Webhooks | give the dashboard to a staff role without handing out Manage Webhooks, or lock it down to admins | free
 - Audit Log in Server Settings: messages sent and edited through Embed Generator, changes to saved messages, scheduled messages, forms, commands, the custom bot, and access, plus webhooks created or deleted in Discord. Only the owner and administrators see it. Never stores message content | see who sent or changed what | free for 7 days, 30 days on Premium and Ultimate
 - Webhooks in Server Settings: every webhook in the server's channels and who created it, grouped by the bot that made it, deleted ones kept a year. Only the owner and administrators see it. No webhook URLs | find out where a webhook came from and which bots post in the server | free
@@ -61,6 +64,7 @@ Free plan:
 - 25 saved messages, with no earlier versions kept.
 - 3 actions per button or select menu.
 - 5 scheduled messages, 1 of them recurring.
+- 1 sticky message.
 - 3 forms.
 - 5 AI assistant prompts a month.
 - Images up to 1 MB.
@@ -69,8 +73,8 @@ Free plan:
 - Embed Links with a custom component end with a "Link preview from message.style" line. It's left out only for links created while logged in by someone who bought Premium, Ultimate, or the one-time removal, since a plan bought by someone else for a server doesn't count. Links created before the purchase keep the line.
 
 Paid plans:
-- Premium: $4.99 a month per server. 100 saved messages, 5 versions each. 10 actions per component. 25 scheduled messages, all of them can be recurring. 10 forms. 100 AI prompts a month. Custom bot. 25 custom commands. Images up to 8 MB. Audit log of the last 30 days.
-- Ultimate: $9.99 a month per server. Everything in Premium. 500 saved messages, 50 versions each. 15 actions per component. 100 scheduled messages, all of them can be recurring. 25 forms. 250 AI prompts a month. 50 custom commands. Images up to 8 MB. Audit log of the last 30 days.
+- Premium: $4.99 a month per server. 100 saved messages, 5 versions each. 10 actions per component. 25 scheduled messages, all of them can be recurring. 10 sticky messages. 10 forms. 100 AI prompts a month. Custom bot. 25 custom commands. Images up to 8 MB. Audit log of the last 30 days.
+- Ultimate: $9.99 a month per server. Everything in Premium. 500 saved messages, 50 versions each. 15 actions per component. 100 scheduled messages, all of them can be recurring. 25 sticky messages. 25 forms. 250 AI prompts a month. 50 custom commands. Images up to 8 MB. Audit log of the last 30 days.
 - Yearly, website only: Premium $49.99 a year and Ultimate $99.99 a year, close to 10 times the monthly price. That saves $9.89 and $19.89 against 12 monthly payments, which copy rounds to "2 months free". Discord's store has no yearly subscriptions. Pick Yearly with the switch above the plans on the Premium page and /pricing. The switch starts on Monthly, or on Yearly for a server that pays yearly already or a link with ?billing=yearly from /pricing.
 - Premium Lifetime $99.99 and Ultimate Lifetime $199.99, paid once. Discord's store shows them in the buyer's local currency, like €99.99 in Europe, but the prices are set in dollars. On the website the server is picked at checkout, and a server with an active website subscription has to cancel it first. Bought in Discord's store, it's activated on a server from /premium in the app. It stays on that server. Moving it to another server is done by hand on request to contact@message.style.
 - One-time removal of the embed link line: $2.99, paid once. Live in the store, price checked in the Developer Portal on 2026-11-30. It belongs to your Discord account, not a server, and only removes the "Link preview from message.style" line from Embed Links you create. message.style/premium/embed-links opens its store page in Discord. Its name in the store: Remove Link Attribution. On the website it's bought from the Embed Links page, with Buy in Discord as the other option.
@@ -102,7 +106,7 @@ Exact names of commands, settings, and pages users see:
 - /help, /invite, /website
 - Message context menu: Restore Message, Dump Message, Who Sent This. User context menu: Avatar Url, Format Mention.
 - Send modes: Webhook and Channel.
-- App pages: Message Editor, Saved Messages, Scheduled Messages, Forms, Commands, Utility Tools (Colored Text Generator, Timestamp Generator, Embed Links, Snowflake Decoder, Webhook Info), Premium, Server Settings (tabs Access, Audit Log, Webhooks, Custom Bot), App Settings (in the account menu, saved in the browser). The editor is at message.style/app/editor.
+- App pages: Message Editor, Saved Messages, Scheduled Messages, Sticky Messages, Forms, Commands, Utility Tools (Colored Text Generator, Timestamp Generator, Embed Links, Snowflake Decoder, Webhook Info), Premium, Server Settings (tabs Access, Audit Log, Webhooks, Custom Bot), App Settings (in the account menu, saved in the browser). The editor is at message.style/app/editor.
 - Plans: Free, Premium, and Ultimate.
 - Buttons on the Premium page: Get Premium, Get Ultimate, Upgrade to Ultimate, Log in to get Premium, Activate Premium, Pay once instead, Change payment method, Cancel subscription, Keep my subscription, Switch to Premium, Switch to yearly billing, Switch to monthly billing, Manage Subscription. Above the cards: the Monthly and Yearly switch, with a "2 months free" badge worked out from the prices. Below the cards: Compare all features, which opens /pricing, and Subscribe in Discord instead. Upsells elsewhere in the app say Buy in Discord.
 - Pricing page: message.style/pricing, with Free, Premium, and Ultimate cards, a table of every limit, and an FAQ.
@@ -129,6 +133,7 @@ Project-specific rules:
   - embedg-site/docs/features/interactive-components.md, embedg-site/docs/guides/interactive-components.md, and the FAQ in embedg-site/src/pages/features/interactive-components/index.tsx
   - embedg-site/docs/guides/custom-commands.md
   - embedg-site/docs/guides/scheduled-messages.md and embedg-site/src/pages/features/scheduled-messages/index.tsx
+  - embedg-site/docs/guides/sticky-messages.md
   - embedg-site/docs/guides/forms.md and the FAQ, hero, and closing line in embedg-site/src/pages/features/forms/index.tsx
   - the Discohook comparison post in embedg-site/blog
   - the Discord directory description and the store tier benefits in the Developer Portal

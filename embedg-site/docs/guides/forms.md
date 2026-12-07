@@ -15,7 +15,7 @@ Every plan can use forms. A server can have 3 forms for free, 10 with [Embed Gen
 2. Click **New Form** and give it a **Name**. Only you see the name, when you pick the form later.
 3. Set the **Title**. It's the heading of the pop-up in Discord.
 4. Add up to 5 **Fields**, one for each question. [Field Settings](#field-settings) lists what each one can do.
-5. Add the **Actions** that run when a member submits the form. They work like the actions of a button, for example a text response, a message to another channel, or adding a role.
+5. Add the **Actions** that run when a member submits the form. They work like the actions of a button, for example a text response, a message to another channel, or adding a role. A role action can also [give the role to the member picked](./interactive-components#give-a-role-to-someone-else) in a User Select field.
 
 ## Field Settings
 
@@ -23,9 +23,11 @@ Every field has:
 
 - A **Label**, the question members see.
 - A **Variable Name** that puts the answer into a reply. It follows the label until you change it yourself.
-- A **Type**. Pick **Text** for a text box. Pick **Select Menu**, **Radio Buttons**, **Checkboxes**, or **Single Checkbox** for choices you write yourself. Pick **User Select**, **Role Select**, **User & Role Select**, or **Channel Select** to let members pick from your server.
+- A **Type**. Pick **Text** for a text box. Pick **Select Menu**, **Radio Buttons**, **Checkboxes**, or **Single Checkbox** for choices you write yourself. Pick **User Select**, **Role Select**, **User & Role Select**, or **Channel Select** to let members pick from your server. Pick **Text Display** for text the form shows, like instructions.
 - An optional **Placeholder**, the grey hint text. Text boxes and select menus have one.
 - **Required**, for questions members have to answer before they can submit. A single checkbox is never required.
+
+A **Text Display** has no label, variable name, or answer. Its **Content** is the text the form shows at that spot, in Markdown. Variables like `{{.User}}` aren't filled in there. All text displays of a form share Discord's limit of 4000 characters. A text display counts toward the 5 fields, and a form needs at least one field that members answer.
 
 Text fields also have:
 

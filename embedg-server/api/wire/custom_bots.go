@@ -3,6 +3,7 @@ package wire
 import (
 	"encoding/json"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -88,9 +89,12 @@ type CustomCommandWire struct {
 	Enabled     bool                         `json:"enabled"`
 	Parameters  []CustomCommandParameterWire `json:"parameters"`
 	Actions     actions.ActionSet            `json:"actions"`
-	CreatedAt   time.Time                    `json:"created_at"`
-	UpdatedAt   time.Time                    `json:"updated_at"`
-	DeployedAt  null.Time                    `json:"deployed_at"`
+	// DefaultMemberPermissions is who can use the command, as a permission bit set. Null lets
+	// everyone use it.
+	DefaultMemberPermissions null.String `json:"default_member_permissions"`
+	CreatedAt                time.Time   `json:"created_at"`
+	UpdatedAt                time.Time   `json:"updated_at"`
+	DeployedAt               null.Time   `json:"deployed_at"`
 }
 
 type CustomCommandParameterWire struct {
@@ -109,6 +113,9 @@ type CustomCommandCreateRequestWire struct {
 	Description string                       `json:"description"`
 	Parameters  []CustomCommandParameterWire `json:"parameters"`
 	Actions     json.RawMessage              `json:"actions"`
+	// DefaultMemberPermissions is who can use the command, as a permission bit set. Null lets
+	// everyone use it.
+	DefaultMemberPermissions null.String `json:"default_member_permissions"`
 }
 
 var commandNameRegex = regexp.MustCompile(`^([-_\p{L}\p{N}]+ ?){3}$`)
@@ -133,6 +140,10 @@ func (r CustomCommandCreateRequestWire) Validate() error {
 		}
 	}
 
+	if _, err := ParseCommandPermissions(r.DefaultMemberPermissions); err != nil {
+		return validation.Errors{"default_member_permissions": err}
+	}
+
 	return nil
 }
 
@@ -148,6 +159,9 @@ type CustomCommandUpdateRequestWire struct {
 	Enabled     bool                         `json:"enabled"`
 	Parameters  []CustomCommandParameterWire `json:"parameters"`
 	Actions     json.RawMessage              `json:"actions"`
+	// DefaultMemberPermissions is who can use the command, as a permission bit set. Null lets
+	// everyone use it.
+	DefaultMemberPermissions null.String `json:"default_member_permissions"`
 }
 
 func (r CustomCommandUpdateRequestWire) Validate() error {
@@ -170,6 +184,10 @@ func (r CustomCommandUpdateRequestWire) Validate() error {
 		}
 	}
 
+	if _, err := ParseCommandPermissions(r.DefaultMemberPermissions); err != nil {
+		return validation.Errors{"default_member_permissions": err}
+	}
+
 	return nil
 }
 
@@ -178,6 +196,28 @@ func (r *CustomCommandUpdateRequestWire) Normalize() {
 }
 
 type CustomCommandUpdateResponseWire APIResponse[CustomCommandWire]
+
+// ParseCommandPermissions reads who can use a command. Null lets everyone use it. Otherwise it has
+// to name at least one permission, as Discord would read none as only admins.
+func ParseCommandPermissions(raw null.String) (null.Int, error) {
+	if !raw.Valid {
+		return null.Int{}, nil
+	}
+
+	perms, err := actions.ParsePermissions(raw.String)
+	if err != nil {
+		return null.Int{}, err
+	}
+	return null.IntFrom(int64(perms)), nil
+}
+
+// CommandPermissionsWire is the reverse of ParseCommandPermissions.
+func CommandPermissionsWire(perms null.Int) null.String {
+	if !perms.Valid {
+		return null.String{}
+	}
+	return null.StringFrom(strconv.FormatInt(perms.Int64, 10))
+}
 
 type CustomCommandDeleteResponseWire APIResponse[struct{}]
 

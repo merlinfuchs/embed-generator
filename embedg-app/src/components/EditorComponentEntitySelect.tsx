@@ -5,6 +5,7 @@ import {
   useDocumentStoreApi,
 } from "../state/document";
 import { nodeField } from "../state/validationError";
+import type { ActionUserSource } from "./Action";
 import EditorActionSet from "./EditorActionSet";
 import EditorInput from "./EditorInput";
 import EditorSelectMenuSettings from "./EditorSelectMenuSettings";
@@ -12,6 +13,11 @@ import EditorSelectMenuSettings from "./EditorSelectMenuSettings";
 interface Props {
   id: NodeId;
 }
+
+/** User and mentionable selects can give roles to the members picked in them. */
+const pickedMemberSources: ActionUserSource[] = [
+  { ref: { source: "selected" }, label: "Who was picked" },
+];
 
 /** An empty or unusable number input leaves the value to Discord's default. */
 function toCount(value: string): number | undefined {
@@ -56,7 +62,14 @@ export default function EditorComponentEntitySelect({ id }: Props) {
           validationPath={nodeField<EntitySelectNode>(id, "max_values")}
         />
       </div>
-      <EditorActionSet setId={data.action_set_id} />
+      <EditorActionSet
+        setId={data.action_set_id}
+        userSources={
+          data.selectType === 5 || data.selectType === 7
+            ? pickedMemberSources
+            : undefined
+        }
+      />
     </div>
   );
 }

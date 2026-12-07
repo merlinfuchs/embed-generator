@@ -298,5 +298,5 @@ func (h *SendMessageHandler) restoreFromFluxerWebhook(c *fiber.Ctx, req wire.Mes
 		AvatarURL: msg.Author.avatarURL(),
 		Embeds:    actions.EmbedsFromDiscord(msg.Embeds),
 		Flags:     msg.Flags,
-	}, msg.Attachments)
+	}, msg.Attachments, false)
 }
