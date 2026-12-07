@@ -1,18 +1,11 @@
 import { useMemo, useState } from "react";
 import { HexColorPicker } from "react-colorful";
 import ClickOutsideHandler from "./ClickOutsideHandler";
+import { parseHexColor } from "../util/discord";
 
 interface Props {
   value: number | undefined;
   onChange: (newValue: number | undefined) => void;
-}
-
-/** undefined clears the color, null means the text isn't a color (yet). */
-function parseHexColor(text: string): number | undefined | null {
-  if (!text.trim()) return undefined;
-  const raw = text.trim().replace(/^#/, "");
-  if (!/^[0-9a-f]{6}$/i.test(raw)) return null;
-  return parseInt(raw, 16);
 }
 
 export default function ColorPicker({ value, onChange }: Props) {

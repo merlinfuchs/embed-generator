@@ -1,9 +1,5 @@
-import ReactCodeMirror from "@uiw/react-codemirror";
-import { json, jsonParseLinter } from "@codemirror/lang-json";
-import { githubDark } from "@uiw/codemirror-theme-github";
-import { linter, lintGutter } from "@codemirror/lint";
 import { useState } from "react";
-import Modal from "./Modal";
+import JsonCodeModal from "./JsonCodeModal";
 import { useToasts } from "../util/toasts";
 import { op } from "../util/analytics";
 import {
@@ -37,56 +33,46 @@ export default function ToolsEmbedLinksJson({
       return;
     }
 
+    let parsed: EmbedLinkFields;
     try {
-      onSave(parseEmbedLinkJson(raw));
-      op.track("embed_link_json_imported");
-      onClose();
+      parsed = parseEmbedLinkJson(raw);
     } catch (e) {
       console.error(e);
       createToast({
         type: "error",
-        title: "Failed to parse embed link",
+        title: "Couldn't read the embed link",
         message:
-          "The JSON you entered is not a valid embed link. Please check for mistakes and try again.",
+          "Check the JSON for typos like a missing quote or comma. Colors need all six digits, like #ff0000.",
       });
+      return;
     }
+
+    try {
+      onSave(parsed);
+    } catch (e) {
+      console.error(e);
+      createToast({
+        type: "error",
+        title: "Couldn't load the custom component",
+        message:
+          'It has to be a container, with "type": 17, and every component inside it needs a valid type and fields.',
+      });
+      return;
+    }
+
+    op.track("embed_link_json_imported");
+    onClose();
   }
 
   return (
-    <Modal height="full" onClose={onClose}>
-      <div className="h-full flex flex-col p-1.5 md:p-3">
-        <ReactCodeMirror
-          className="flex-1 rounded-lg overflow-hidden"
-          height="100%"
-          width="100%"
-          value={raw}
-          basicSetup={{
-            lineNumbers: false,
-            foldGutter: false,
-            indentOnInput: true,
-          }}
-          extensions={[lintGutter(), json(), linter(jsonParseLinter())]}
-          theme={githubDark}
-          onChange={(v) => {
-            setRaw(v);
-            setEdited(true);
-          }}
-        />
-        <div className="mt-3 flex justify-end space-x-2">
-          <button
-            className="border-2 border-white/15 hover:bg-white/5 hover:border-white/30 transition-colors px-3 py-2 rounded-lg text-white"
-            onClick={onClose}
-          >
-            Cancel
-          </button>
-          <button
-            className="bg-azure-500 hover:bg-azure-400 px-3 py-2 rounded-lg text-white"
-            onClick={save}
-          >
-            Save
-          </button>
-        </div>
-      </div>
-    </Modal>
+    <JsonCodeModal
+      value={raw}
+      onChange={(v) => {
+        setRaw(v);
+        setEdited(true);
+      }}
+      onSave={save}
+      onClose={onClose}
+    />
   );
 }
