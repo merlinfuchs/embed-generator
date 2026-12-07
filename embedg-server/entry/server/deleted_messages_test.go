@@ -22,7 +22,7 @@ func TestDeletedMessagesBatches(t *testing.T) {
 	sets := &fakeActionSets{}
 	d := newDeletedMessages(sets)
 
-	d.flush(context.Background())
+	d.flush()
 	if len(sets.batches) != 0 {
 		t.Fatalf("got %d queries for nothing deleted", len(sets.batches))
 	}
@@ -36,7 +36,7 @@ func TestDeletedMessagesBatches(t *testing.T) {
 		t.Error("a full batch didn't wake the flush")
 	}
 
-	d.flush(context.Background())
+	d.flush()
 	if len(sets.batches) != 2 || len(sets.batches[0]) != deletedMessagesBatch || len(sets.batches[1]) != 5 {
 		t.Fatalf("got batches of %v, want %d and 5", batchSizes(sets.batches), deletedMessagesBatch)
 	}
@@ -44,10 +44,20 @@ func TestDeletedMessagesBatches(t *testing.T) {
 		t.Errorf("last id = %v", sets.batches[1][4])
 	}
 
-	// A message deleted after a flush took its batch isn't added to it.
+	// A message deleted after a flush took its batch doesn't overwrite it.
 	d.add(1)
-	if len(sets.batches[0]) != deletedMessagesBatch {
-		t.Error("the flushed batch grew")
+	if got := sets.batches[0][:cap(sets.batches[0])]; len(got) != deletedMessagesBatch || got[len(got)-1] != common.ID(deletedMessagesBatch) {
+		t.Error("a flushed batch was changed")
+	}
+}
+
+func TestDeletedMessagesForgetPastTheLimit(t *testing.T) {
+	d := newDeletedMessages(&fakeActionSets{})
+	for i := range deletedMessagesMax + 10 {
+		d.add(common.ID(i + 1))
+	}
+	if len(d.ids) != deletedMessagesMax {
+		t.Errorf("kept %d, want %d", len(d.ids), deletedMessagesMax)
 	}
 }
 

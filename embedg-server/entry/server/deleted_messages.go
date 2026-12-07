@@ -13,6 +13,9 @@ import (
 const (
 	deletedMessagesInterval = 5 * time.Second
 	deletedMessagesBatch    = 1000
+	// While the database is too slow to keep up, messages past this are forgotten.
+	deletedMessagesMax     = 10 * deletedMessagesBatch
+	deletedMessagesTimeout = 10 * time.Second
 )
 
 // deletedMessages removes the action sets of deleted messages in batches. Message deletes only
@@ -35,7 +38,9 @@ func newDeletedMessages(store store.MessageActionSetStore) *deletedMessages {
 
 func (d *deletedMessages) add(id common.ID) {
 	d.mu.Lock()
-	d.ids = append(d.ids, id)
+	if len(d.ids) < deletedMessagesMax {
+		d.ids = append(d.ids, id)
+	}
 	full := len(d.ids) >= deletedMessagesBatch
 	d.mu.Unlock()
 
@@ -60,11 +65,11 @@ func (d *deletedMessages) run(ctx context.Context) {
 		case <-ticker.C:
 		case <-d.full:
 		}
-		d.flush(ctx)
+		d.flush()
 	}
 }
 
-func (d *deletedMessages) flush(ctx context.Context) {
+func (d *deletedMessages) flush() {
 	for {
 		d.mu.Lock()
 		n := min(len(d.ids), deletedMessagesBatch)
@@ -75,7 +80,10 @@ func (d *deletedMessages) flush(ctx context.Context) {
 		if n == 0 {
 			return
 		}
-		if err := d.store.DeleteMessageActionSetsForMessages(ctx, batch); err != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), deletedMessagesTimeout)
+		err := d.store.DeleteMessageActionSetsForMessages(ctx, batch)
+		cancel()
+		if err != nil {
 			// They're only left over rows, so they aren't tried again.
 			slog.Error("Failed to delete action sets of deleted messages", slog.Int("count", n), slog.Any("error", err))
 		}
