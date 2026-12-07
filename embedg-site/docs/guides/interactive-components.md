@@ -7,7 +7,7 @@ description: "Full guide to buttons, select menus and actions in Embed Generator
 
 Interactive Components can be added to your messages to allow users to interact with them. Right now there are two types of Interactive Components: buttons & select menus. Select menus either offer options you write, or let members [pick users, roles or channels](#user-role-and-channel-selects).
 
-Buttons with actions and select menus are only available after logging in and selecting a channel. When sending to a webhook, only link buttons work. You can find them under "Components" at the very bottom of the message editor, where each "Action Row" holds either buttons or a select menu.
+Buttons with actions and select menus are only available after logging in and selecting a channel. When sending to a webhook, only link buttons work. You can find them under "Components" at the very bottom of the message editor. Each "Action Row" holds either buttons or a select menu.
 
 ![Interactive Components](./interactive-components.webp)
 

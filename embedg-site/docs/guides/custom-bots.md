@@ -48,9 +48,11 @@ The last check in the list turns green the first time someone uses a button, sel
 
 For even more customizability you can set a Custom Status for your Custom Bot. You can select a status (e.g. online or Do Not Disturb) and set a status message that will appear in the member list on your server.
 
-To use a different bot later, click on "Change Token" at the bottom of the Custom Bot tab.
-
 ![Configure Custom Bot](./custom-bots-configure.webp)
+
+### Changing The Custom Bot
+
+To use a different bot later, click on "Change Token" at the bottom of the Custom Bot tab.
 
 ## Caveats & Limitations
 
