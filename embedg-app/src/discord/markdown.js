@@ -53,7 +53,8 @@ function ansiToHTML(content, state) {
 const CHANNEL_LINK =
   /https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/channels\/([0-9]+)\/([0-9]+)(?:\/([0-9]+))?/
     .source;
-const CHANNEL_LINK_RE = new RegExp(`^${CHANNEL_LINK}(?![\\w/])`);
+// A query or fragment keeps it a link, but a ? or # that ends a sentence doesn't.
+const CHANNEL_LINK_RE = new RegExp(`^${CHANNEL_LINK}(?![\\w/]|[?#]\\S)`);
 const CHANNEL_LINK_IN_BRACKETS_RE = new RegExp(`^<${CHANNEL_LINK}>`);
 
 // The speech bubble Discord puts after the channel of a message link.

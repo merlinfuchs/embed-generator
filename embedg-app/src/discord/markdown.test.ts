@@ -164,8 +164,17 @@ describe("channel and message links", () => {
     "https://discord.com/channels/1/22abc",
     "https://discord.com/channels/1/22/333/4",
     "http://discord.com/channels/1/22",
+    "https://discord.com/channels/1/22?x=1",
+    "https://discord.com/channels/1/22/333#frag",
+    "<https://discord.com/channels/1/22?x=1>",
   ])("leaves %s a link", (text) => {
     expect(toHTML(text)).not.toContain("discord-channel-link");
+  });
+
+  it("leaves a question mark that ends a sentence as text", () => {
+    expect(toHTML("did you read https://discord.com/channels/1/22?")).toBe(
+      'did you read <span class="discord-mention discord-channel-link">#22</span>?',
+    );
   });
 
   it("isn't a mention in a title", () => {
