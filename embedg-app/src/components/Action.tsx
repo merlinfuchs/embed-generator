@@ -3,6 +3,7 @@ import {
   ChevronDownIcon,
   ChevronUpIcon,
   DocumentDuplicateIcon,
+  ExclamationCircleIcon,
   PencilSquareIcon,
   TrashIcon,
 } from "@heroicons/react/20/solid";
@@ -11,7 +12,13 @@ import { RoleSelect } from "./RoleSelect";
 import FormSelect from "./FormSelect";
 import SavedMessageSelect from "./SavedMessageSelect";
 import { Suspense, useMemo, useState } from "react";
-import type { MessageAction, ResponseMessage } from "../discord/schema";
+import {
+  ACTION_CONDITIONS_LIMIT,
+  type ActionCondition,
+  type ActionUserRef,
+  type MessageAction,
+  type ResponseMessage,
+} from "../discord/schema";
 import { actionName } from "../discord/actionNames";
 import CheckBox from "./CheckBox";
 import { RolesSelect } from "./RolesSelect";
@@ -22,6 +29,9 @@ import { useGuildChannelsQuery, useSavedMessagesQuery } from "../api/queries";
 import PremiumSuggest from "./PremiumSuggest";
 import ValidationErrorIndicator from "./ValidationErrorIndicator";
 import { lazyView } from "../util/lazyView";
+import { isRoleAction } from "../state/actionSetSlice";
+import ActionConditions from "./ActionConditions";
+import ActionMemberSelect from "./ActionMemberSelect";
 
 const ResponseMessageModal = lazyView(() => import("./ResponseMessageModal"));
 
@@ -36,11 +46,24 @@ interface Props {
   valiationPathPrefix?: string;
   /** The action belongs to a form that was submitted, which can't open a form or edit a message. */
   inForm?: boolean;
+  /**
+   * Who else the role actions can act on besides whoever used them, like the
+   * members in a command's options. Without any, the member picker is hidden.
+   */
+  userSources?: ActionUserSource[];
+  /**
+   * Whether something limits who can use the action, like a Check Conditions
+   * action before it that requires a permission or role.
+   */
+  checkedBefore?: boolean;
+  /** Whether the action belongs to a command, which has Who can use it. */
+  whoCanUseIt?: boolean;
 
   moveUp: () => void;
   moveDown: () => void;
   duplicate: () => void;
   remove: () => void;
+  addCheckBefore: () => void;
   setType(type: number): void;
   setText(text: string): void;
   setTargetId(targetId: string): void;
@@ -51,6 +74,14 @@ interface Props {
   setDisableDefaultResponse(p: boolean): void;
   setRoleIds(roleIds: string[]): void;
   setPermissions(permissions: string): void;
+  setUser(user: ActionUserRef | undefined): void;
+  setConditions(conditions: ActionCondition[]): void;
+}
+
+/** Something a role action can take the member it acts on from. */
+export interface ActionUserSource {
+  ref: ActionUserRef;
+  label: string;
 }
 
 const actionDescriptions = {
@@ -63,11 +94,19 @@ const actionDescriptions = {
   7: "Send a saved message to the user via DM.",
   8: "Edit the message with a new text message.",
   9: "Edit the message with a saved message.",
-  10: "Check if the user has the required permissions and roles.",
+  10: "Check if the user has the required permissions and roles. Check Conditions can check the same and more.",
   11: "Send a text message to another channel.",
   12: "Send a saved message to another channel.",
   13: "Open a form for the user to fill in. This has to be the last action, and no action before it can reply. The form's own actions run when it's submitted.",
   14: "Send the answers to another tool, like Zapier, n8n or your own server. Paste the webhook URL that the tool gives you.",
+  15: "Check that every condition passes. Otherwise the actions after this one don't run.",
+} as const;
+
+/** The descriptions of the role actions that act on the member picked for them. */
+const otherMemberDescriptions = {
+  2: "Toggle a role for the member picked above.",
+  3: "Add a role to the member picked above.",
+  4: "Remove a role from the member picked above.",
 } as const;
 
 const messageActionDescriptions = {
@@ -93,10 +132,14 @@ export default function Action({
   collapsableId,
   valiationPathPrefix,
   inForm,
+  userSources,
+  checkedBefore,
+  whoCanUseIt,
   moveUp,
   moveDown,
   duplicate,
   remove,
+  addCheckBefore,
   setType,
   setText,
   setTargetId,
@@ -107,7 +150,13 @@ export default function Action({
   setDisableDefaultResponse,
   setRoleIds,
   setPermissions,
+  setUser,
+  setConditions,
 }: Props) {
+  const roleAction = isRoleAction(action.type);
+  const userRef = "user" in action ? action.user : undefined;
+  const targetsOthers = !!userRef && userRef.source !== "invoker";
+
   // Until the features load the server is the one to enforce this.
   const features = usePremiumGuildFeatures(guildId);
   // Sending to other channels and responding with a message of its own.
@@ -141,6 +190,8 @@ export default function Action({
         return "remove_role";
       case 10:
         return "check_permissions";
+      case 15:
+        return "check_conditions";
       case 13:
         return "show_form";
       case 14:
@@ -169,8 +220,8 @@ export default function Action({
       case "remove_role":
         setType(4);
         break;
-      case "check_permissions":
-        setType(10);
+      case "check_conditions":
+        setType(15);
         break;
       case "show_form":
         setType(13);
@@ -295,7 +346,11 @@ export default function Action({
                   <option value="toggle_role">Toggle Role</option>
                   <option value="add_role">Add Role</option>
                   <option value="remove_role">Remove Role</option>
-                  <option value="check_permissions">Check Permissions</option>
+                  <option value="check_conditions">Check Conditions</option>
+                  {/* Only actions that already are one can stay one. */}
+                  {action.type === 10 && (
+                    <option value="check_permissions">Check Permissions</option>
+                  )}
                   {!inForm && <option value="show_form">Show Form</option>}
                   {inForm && (
                     <option value="send_answers">
@@ -327,6 +382,14 @@ export default function Action({
                     </option>
                   </select>
                 </div>
+              )}
+              {/* A member whose option or field was removed still needs the picker to change it. */}
+              {roleAction && (!!userSources?.length || targetsOthers) && (
+                <ActionMemberSelect
+                  value={userRef}
+                  onChange={setUser}
+                  userSources={userSources ?? []}
+                />
               )}
             </div>
             <div className="contents">
@@ -366,6 +429,7 @@ export default function Action({
                 action.type === 3 ||
                 action.type === 4 ||
                 action.type === 10 ||
+                action.type === 15 ||
                 action.type === 11 ||
                 action.type === 12 ||
                 action.type === 14) &&
@@ -513,12 +577,68 @@ export default function Action({
               )}
             </>
           ) : null}
+          {action.type === 15 ? (
+            <>
+              <div className="flex-none">
+                <div className="mb-1.5 flex items-baseline gap-2">
+                  <div className="uppercase text-mist-300 text-sm font-medium">
+                    Conditions
+                  </div>
+                  {!!action.conditions?.length && (
+                    <div className="text-sm italic font-light text-mist-400">
+                      {action.conditions.length} / {ACTION_CONDITIONS_LIMIT}
+                    </div>
+                  )}
+                </div>
+                <ActionConditions
+                  guildId={guildId}
+                  conditions={action.conditions}
+                  onChange={setConditions}
+                  userSources={userSources}
+                  advancedLocked={advancedLocked}
+                />
+              </div>
+              {action.disable_default_response && (
+                <EditorInput
+                  label="Error Response"
+                  type="textarea"
+                  value={action.text || ""}
+                  onChange={(v) => setText(v)}
+                  controls={true}
+                />
+              )}
+            </>
+          ) : null}
 
           <div className="text-mist-500 text-sm whitespace-normal">
             {"message" in action
               ? messageActionDescriptions[action.type]
-              : actionDescriptions[action.type]}
+              : targetsOthers
+                ? otherMemberDescriptions[
+                    action.type as keyof typeof otherMemberDescriptions
+                  ]
+                : actionDescriptions[action.type]}
           </div>
+          {targetsOthers && !checkedBefore && (
+            <div className="flex items-start gap-2 text-red text-sm whitespace-normal">
+              <ExclamationCircleIcon className="h-5 w-5 flex-none" />
+              <div>
+                This needs a Check Conditions action above it that requires a
+                permission or role
+                {whoCanUseIt ? ", or permissions under Who can use it" : ""}.
+                Otherwise anyone could change the role for other members.{" "}
+                {actionCount < maxActions && (
+                  <button
+                    type="button"
+                    className="text-left underline hover:text-white cursor-pointer"
+                    onClick={addCheckBefore}
+                  >
+                    Add one that requires Manage Roles
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </Collapsable>
     </div>

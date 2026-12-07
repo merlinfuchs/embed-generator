@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -315,6 +316,9 @@ const (
 	// ActionTypeForwardForm sends the answers of a submitted form to the URL in Text. Only the
 	// actions of a form can have it.
 	ActionTypeForwardForm ActionType = 14
+	// ActionTypeCheckConditions stops the actions after it unless all of its Conditions pass. It
+	// replaces ActionTypePermissionCheck, which keeps working for the actions that have it.
+	ActionTypeCheckConditions ActionType = 15
 )
 
 type Action struct {
@@ -330,6 +334,11 @@ type Action struct {
 	// Message is what the saved message types respond with when the action carries the message
 	// itself instead of naming a saved message in TargetID.
 	Message *MessageWithActions `json:"message,omitempty"`
+	// User is the member the role actions act on. Without it they act on whoever used the
+	// component, command or form.
+	User *UserRef `json:"user,omitempty"`
+	// Conditions are what a Check Conditions action checks.
+	Conditions []Condition `json:"conditions,omitempty"`
 }
 
 type ActionSet struct {
@@ -342,6 +351,19 @@ type ActionDerivedPermissions struct {
 	GuildPermissions   uint64      `json:"guild_permissions"`
 	ChannelPermissions uint64      `json:"channel_permissions"`
 	AllowedRoleIDs     []common.ID `json:"lower_role_ids"`
+}
+
+// ParsePermissions reads a permission bit set as Discord writes it. It has to name at least one
+// permission Discord knows.
+func ParsePermissions(raw string) (discord.Permissions, error) {
+	perms, err := strconv.ParseUint(raw, 10, 64)
+	if err != nil || perms == 0 {
+		return 0, errors.New("needs at least one permission")
+	}
+	if discord.Permissions(perms)&^discord.PermissionsAll != 0 {
+		return 0, errors.New("has unknown permissions")
+	}
+	return discord.Permissions(perms), nil
 }
 
 func (a *ActionDerivedPermissions) HasChannelPermission(permission discord.Permissions) bool {

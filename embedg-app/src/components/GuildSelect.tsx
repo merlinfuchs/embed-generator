@@ -4,9 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useGuildsQuery } from "../api/queries";
 import { guildIconUrl } from "../discord/cdn";
 import ClickOutsideHandler from "./ClickOutsideHandler";
+import MascotLoader from "./MascotLoader";
 import SelectDropdown from "./SelectDropdown";
 import { useToasts } from "../util/toasts";
-import { ArrowPathIcon } from "@heroicons/react/24/outline";
 import { useDefaultGuild } from "../util/guilds";
 
 interface Props {
@@ -52,8 +52,8 @@ export default function GuildSelect({ guildId, onChange }: Props) {
         >
           {!guilds ? (
             <div className="flex items-center space-x-2">
-              <ArrowPathIcon className="h-5 w-5 text-mist-300 animate-spin" />
-              <div className="text-mist-400">Loading...</div>
+              <MascotLoader muted className="h-5 w-5" />
+              <div className="text-mist-400">Loading servers</div>
             </div>
           ) : guild ? (
             <div className="flex items-center space-x-2 cursor-pointer w-full">

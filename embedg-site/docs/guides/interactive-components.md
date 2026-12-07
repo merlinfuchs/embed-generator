@@ -7,7 +7,7 @@ description: "Full guide to buttons, select menus and actions in Embed Generator
 
 Interactive Components can be added to your messages to allow users to interact with them. Right now there are two types of Interactive Components: buttons & select menus. Select menus either offer options you write, or let members [pick users, roles or channels](#user-role-and-channel-selects).
 
-Buttons with actions and select menus are only available after logging in and selecting a channel. When sending to a webhook, only link buttons work. The option can be found at the very bottom of the message editor.
+Buttons with actions and select menus are only available after logging in and selecting a channel. When sending to a webhook, only link buttons work. You can find them under "Components" at the very bottom of the message editor. Each "Action Row" holds either buttons or a select menu.
 
 ![Interactive Components](./interactive-components.webp)
 
@@ -62,9 +62,11 @@ You can add up to 3 actions to each button or select menu for free, 10 with [Emb
 
 ### Text Response
 
-This action will create a simple text response. You can select if the message should be visible to everyone in the channel (select "Public") or only to the that has interacted with the component or has ran the command.
+This action will create a simple text response. You can select if the message should be visible to everyone in the channel (select "Public") or only to the user that has interacted with the component or has ran the command.
 
-You can also select where the message should be send. By default a new message will be created in the channel where the user has interacted with the components or ran the command, but you can also select to send a direct message to the user or even edit the message.
+Check "Ping Roles" if role mentions in the response should notify the members of those roles.
+
+You can also select where the message should be sent. By default a new message will be created in the channel where the user has interacted with the components or ran the command, but you can also select to send a direct message to the user or even edit the message.
 
 With "Other Channel", which needs [Embed Generator Premium](../premium), the message is sent to a channel of your choice instead, for example to post a report in a staff channel when someone clicks a button. The bot sends this message, so it needs permission to send messages in that channel. You need the Manage Webhooks permission in your server's role settings to use it. See [Channel Permissions](./channel-permissions#actions-that-send-to-other-channels) if channels are greyed out.
 
@@ -74,7 +76,7 @@ With "Other Channel", which needs [Embed Generator Premium](../premium), the mes
 
 This action will create a response message from a saved message.
 
-You can create a saved message by creating a message in the editor and the going to your [Saved Messages](https://message.style/app/messages), setting a name and clicking on "Save Message". Make sure to select the server at the top where you want to be able to use the saved message in a response!
+You can create a saved message by creating a message in the editor and then going to your [Saved Messages](https://message.style/app/messages), setting a name and clicking on "Save Message". Make sure to select the server at the top where you want to be able to use the saved message in a response!
 
 Once you have selected the message that you want to respond with you can select if you want to create a public response and how the message should be send. This works the same as for text responses above.
 
@@ -91,6 +93,33 @@ These actions let you assign roles to the user that has interacted with the comp
 Embed Generator will only be able to assign roles that they have the necessary permissions for. Make sure that the "Embed Generator" role is above all the roles that you want Embed Generator to assign and make sure it has "Manage Roles" permissions.  
 If you have a [Custom Bot](./custom-bots) configured make sure it also has the necessary permissions.
 
-By default Embed Generator will send a text response to the user to indicate that a role has been addeed or removed. If you don't want to have custom response instead unselect the "Default Response" options.
+By default Embed Generator will send a text response to the user to indicate that a role has been added or removed. If you want to send your own response instead, uncheck the "Default Response" option.
 
 ![Actions Assign Roles](./actions-assign-roles.webp)
+
+#### Give a Role to Someone Else
+
+A role action can also act on another member. Pick who under **Member** in the action:
+
+- In a User Select or User & Role Select, pick **Who was picked** to change the role for the members picked in it. Roles picked in a User & Role Select are skipped.
+- In a [custom command](./custom-commands), pick one of its User arguments to change the role for the member given there.
+- In a [form](./forms), pick one of its User Select or User & Role Select fields. If the field isn't required and was left empty, the action is skipped.
+
+One action can change the role for up to 10 members at a time. The default response then says who got or lost the role.
+
+The role action needs a [Check Conditions](#check-conditions) action above it that requires a permission or role. Without one, anyone who can use the component, command, or form could change the role for other members. A **Ranks Below Whoever Uses It** condition on the same member counts too. In a custom command, permissions under [Who can use it](./custom-commands#who-can-use-a-command) work too.
+
+### Check Conditions
+
+This action stops the actions after it unless every one of its conditions passes. Add up to 10 under **Conditions**. Most of them check whoever used the component, command, or form, or the member you pick under **Member**, like the User argument of a custom command:
+
+- **Has Permissions**: the member has all of the permissions.
+- **Has All Roles**: the member has every one of the roles.
+- **Has None of the Roles**: the member has none of the roles, like a Verify button that only works for members without the Verified role.
+- **Isn't Whoever Uses It**: the member picked isn't the one who used it, so a /warn command can't be used on yourself.
+- **Ranks Below Whoever Uses It**: the highest role of whoever used it is above the member's. The server owner ranks above everyone. Needs Embed Generator Premium.
+- **Text Matches**: compares a text with [variables](./variables), like `{{.Channel.ID}}`, to a value. Case and spaces at either end don't matter. Needs Embed Generator Premium.
+
+When a check fails, the bot replies with why, only visible to whoever used it. Turn off **Default Response** to write your own reply instead.
+
+Check Conditions replaces the Check Permissions action. Existing Check Permissions actions keep working. Switch one to Check Conditions to add more checks, and its required permissions and roles become conditions.

@@ -13,6 +13,8 @@
 import { z } from "zod";
 import { getUniqueId } from "../util";
 import {
+  actionConditionSchema,
+  actionUserRefSchema,
   COMPONENTS_V2_FLAG,
   entitySelectTypeSchema,
   POLL_DEFAULT_DURATION,
@@ -638,6 +640,7 @@ export const messageActionSchema = z
         (d) => d ?? undefined,
         z.boolean().default(false),
       ),
+      user: z.preprocess((d) => d ?? undefined, actionUserRefSchema.optional()),
     }),
   )
   .or(
@@ -687,6 +690,21 @@ export const messageActionSchema = z
       role_ids: z.preprocess(
         (d) => d ?? undefined,
         z.array(z.string()).default([]),
+      ),
+      disable_default_response: z.preprocess(
+        (d) => d ?? undefined,
+        z.boolean().default(false),
+      ),
+      text: z.preprocess((d) => d ?? undefined, z.string().default("")),
+    }),
+  )
+  .or(
+    z.object({
+      type: z.literal(15), // condition check
+      id: uniqueIdSchema.default(() => getUniqueId()),
+      conditions: z.preprocess(
+        (d) => d ?? undefined,
+        z.array(actionConditionSchema).default([]),
       ),
       disable_default_response: z.preprocess(
         (d) => d ?? undefined,

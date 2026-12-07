@@ -1,5 +1,11 @@
 {
 	email admin@message.style
+
+	# Over HTTP/3, 0-RTT requests are handled before the client's address is
+	# verified, so a forged source IP would get past the per-IP rate limits.
+	servers {
+		0rtt off
+	}
 }
 
 www.message.style {

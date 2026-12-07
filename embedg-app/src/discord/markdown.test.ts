@@ -89,3 +89,129 @@ describe("toHTML", () => {
     expect(shown(`<t:${unix}:x>`)).toBe(formatTimestamp(unix, "f", unix));
   });
 });
+
+describe("slash command mentions", () => {
+  it("shows a command mention as /name", () => {
+    expect(toHTML("Use </ping:123456789012345678> now")).toBe(
+      'Use <span class="discord-mention discord-command-mention">/ping</span> now',
+    );
+  });
+
+  it("keeps subcommands and their groups", () => {
+    expect(toHTML("</config roles add:123456789012345678>")).toContain(
+      ">/config roles add</span>",
+    );
+  });
+
+  it("takes names in other languages", () => {
+    expect(toHTML("</ränge_2:123>")).toContain(">/ränge_2</span>");
+    expect(toHTML("</नमस्ते:123>")).toContain(">/नमस्ते</span>");
+  });
+
+  it("leaves text that isn't a command mention alone", () => {
+    for (const text of [
+      "</ping>",
+      "</ping:abc>",
+      "</a b c d:123>",
+      "</:123>",
+      "</ping :123>",
+      "</<b>:123>",
+    ]) {
+      expect(toHTML(text)).not.toContain("discord-command-mention");
+    }
+  });
+
+  it("isn't a mention in a title", () => {
+    expect(toHTML("</ping:123>", { isTitle: true })).not.toContain(
+      "discord-command-mention",
+    );
+  });
+});
+
+describe("channel and message links", () => {
+  // The text of the chip, without the icon.
+  const chip = (html: string) =>
+    /<span class="discord-mention discord-channel-link">(.*?)<\/span>$/
+      .exec(html)?.[1]
+      .replace(/<svg[\s\S]*<\/svg>/, "[icon]")
+      .replace(/<[^>]+>/g, "");
+
+  it("shows a channel link as the channel", () => {
+    expect(toHTML("see https://discord.com/channels/1/22 now")).toBe(
+      'see <span class="discord-mention discord-channel-link">#22</span> now',
+    );
+  });
+
+  it("shows a message link as its channel with a message icon", () => {
+    const html = toHTML("https://discord.com/channels/1/22/333");
+    expect(chip(html)).toBe("#22›[icon]");
+    expect(html).toContain('aria-label="Message"');
+  });
+
+  it.each([
+    "<https://discord.com/channels/1/22>",
+    "https://ptb.discord.com/channels/1/22",
+    "https://canary.discord.com/channels/1/22",
+    "https://discordapp.com/channels/1/22",
+  ])("takes %s", (text) => {
+    expect(chip(toHTML(text))).toBe("#22");
+  });
+
+  it.each([
+    "[jump](https://discord.com/channels/1/22/333)",
+    "https://discord.com/channels/@me/22",
+    "https://discord.com/channels/1",
+    "https://discord.com/channels/1/22abc",
+    "https://discord.com/channels/1/22/333/4",
+    "http://discord.com/channels/1/22",
+    "https://discord.com/channels/1/22?x=1",
+    "https://discord.com/channels/1/22/333#frag",
+    "<https://discord.com/channels/1/22?x=1>",
+  ])("leaves %s a link", (text) => {
+    expect(toHTML(text)).not.toContain("discord-channel-link");
+  });
+
+  it("leaves a question mark that ends a sentence as text", () => {
+    expect(toHTML("did you read https://discord.com/channels/1/22?")).toBe(
+      'did you read <span class="discord-mention discord-channel-link">#22</span>?',
+    );
+  });
+
+  it("isn't a mention in a title", () => {
+    expect(
+      toHTML("https://discord.com/channels/1/22", { isTitle: true }),
+    ).not.toContain("discord-channel-link");
+  });
+});
+
+describe("server navigation links", () => {
+  it.each([
+    ["<id:customize>", "Channels &amp; Roles"],
+    ["<id:browse>", "Browse Channels"],
+    ["<id:guide>", "Server Guide"],
+    ["<id:linked-roles>", "Linked Roles"],
+    ["<id:linked-roles:123456789012345678>", "Linked Roles"],
+  ])("shows %s as the tab it opens", (text, name) => {
+    expect(toHTML(`Open ${text} now`)).toBe(
+      `Open <span class="discord-mention discord-guild-navigation-mention">${name}</span> now`,
+    );
+  });
+
+  it("leaves other text alone", () => {
+    for (const text of [
+      "<id:home>",
+      "<id:browse:123>",
+      "<id:customize:123>",
+      "<id:linked-roles:abc>",
+      "<id:Browse>",
+    ]) {
+      expect(toHTML(text)).not.toContain("discord-guild-navigation-mention");
+    }
+  });
+
+  it("isn't a link in a title", () => {
+    expect(toHTML("<id:guide>", { isTitle: true })).not.toContain(
+      "discord-guild-navigation-mention",
+    );
+  });
+});

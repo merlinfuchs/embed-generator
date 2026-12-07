@@ -1,6 +1,6 @@
 import React from "react";
 import Head from "@docusaurus/Head";
-import { ArrowRightIcon, SparklesIcon } from "@heroicons/react/24/solid";
+import CtaButton from "./CtaButton";
 import HomeHeader from "./HomeHeader";
 import HomeFooter from "./HomeFooter";
 
@@ -66,15 +66,7 @@ export function LandingPage({
 }
 
 function PrimaryButton({ cta }: { cta: Link }): JSX.Element {
-  return (
-    <a
-      href={cta.href}
-      className="flex items-center gap-2 rounded-lg bg-azure-500 px-5 py-3 text-base font-semibold text-white transition-colors hover:bg-azure-400 hover:text-white hover:no-underline"
-    >
-      <SparklesIcon className="h-5 w-5" />
-      {cta.label}
-    </a>
-  );
+  return <CtaButton href={cta.href}>{cta.label}</CtaButton>;
 }
 
 export function Hero({
@@ -98,7 +90,7 @@ export function Hero({
       />
       <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 pb-20 pt-16 md:px-8 lg:grid-cols-2 lg:gap-12 lg:pb-24 lg:pt-20">
         <div>
-          <h1 className="mb-5 text-4xl font-bold leading-[1.1] tracking-tight text-mist-100 sm:text-5xl lg:text-6xl">
+          <h1 className="mb-5 font-display text-4xl font-extrabold leading-[1.05] tracking-[-0.035em] text-mist-100 sm:text-5xl lg:text-6xl">
             {title}
           </h1>
           <p className="mb-8 max-w-lg text-lg leading-relaxed text-mist-400">
@@ -106,17 +98,16 @@ export function Hero({
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <PrimaryButton cta={cta} />
-            <a
-              href="#how-it-works"
-              className="flex items-center gap-2 rounded-lg border border-solid border-white/10 px-5 py-3 text-base font-semibold text-mist-100 transition-colors hover:border-white/20 hover:bg-white/5 hover:text-white hover:no-underline"
-            >
+            <CtaButton href="#how-it-works" variant="secondary">
               How it works
-            </a>
+            </CtaButton>
           </div>
           <div className="mt-10 flex flex-wrap gap-x-10 gap-y-4">
             {stats.map((s) => (
               <div key={s.label}>
-                <div className="text-2xl font-bold text-mist-100">{s.value}</div>
+                <div className="font-display text-2xl font-extrabold tracking-tight text-mist-100">
+                  {s.value}
+                </div>
                 <div className="text-sm text-mist-500">{s.label}</div>
               </div>
             ))}
@@ -263,10 +254,6 @@ export function Callout({
   return (
     <section className="mx-auto max-w-7xl px-5 pb-20 md:px-8 lg:pb-24">
       <div className="relative grid gap-8 overflow-hidden rounded-3xl border border-solid border-white/5 bg-ink-800 px-6 py-10 md:px-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:px-16">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-32 -top-32 h-80 w-80 rounded-full bg-azure-500/15 blur-[110px]"
-        />
         <div className="relative flex gap-5">
           <Icon className="hidden h-10 w-10 flex-none text-azure-300 sm:block" />
           <div>
@@ -276,13 +263,14 @@ export function Callout({
             <p className="m-0 max-w-2xl text-mist-400">{text}</p>
           </div>
         </div>
-        <a
+        <CtaButton
           href={link.href}
-          className="relative flex items-center gap-2 justify-self-start rounded-lg border border-solid border-white/10 px-5 py-3 font-semibold text-mist-100 transition-colors hover:border-white/20 hover:bg-white/5 hover:text-white hover:no-underline"
+          variant="secondary"
+          arrow
+          className="relative justify-self-start"
         >
           {link.label}
-          <ArrowRightIcon className="h-4 w-4" />
-        </a>
+        </CtaButton>
       </div>
     </section>
   );

@@ -12,8 +12,11 @@ import type { Plugin } from "vite";
  */
 
 const ORIGIN = "https://message.style";
-// brand-500 in the site's tailwind.config.js
-const ACCENT_COLOR = 0x4e6ef2;
+// azure-400 in the site's tailwind.config.js, the site's primary color.
+const ACCENT_COLOR = 0x5a7dff;
+// Discord's media proxy caches images by URL: bump the version whenever og.png is regenerated, here,
+// in index.html and in the site's docusaurus.config.ts.
+const OG_IMAGE = `${ORIGIN}/img/og.png?v=2`;
 // Discord drops component embeds over 3,000 bytes, escape sequences counted at full length.
 const COMPONENT_EMBED_MAX_BYTES = 3000;
 
@@ -189,7 +192,7 @@ export function componentEmbedScript(
           type: 10,
           content: `## [${escapeMarkdown(page.heading)}](${url})\n${escapeMarkdown(page.description)}`,
         },
-        { type: 12, items: [{ media: { url: `${ORIGIN}/img/og.png` } }] },
+        { type: 12, items: [{ media: { url: OG_IMAGE } }] },
         { type: 14, divider: false, spacing: 1 },
         {
           type: 1,

@@ -19,7 +19,7 @@ const avatars: AvatarSpec[] = [
 ];
 
 const swatches = [
-  "#4E6EF2",
+  "#5A7DFF",
   "#57F287",
   "#FEE75C",
   "#EB459E",

@@ -5,7 +5,7 @@ import {
   Bars3Icon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
-import { SparklesIcon } from "@heroicons/react/24/solid";
+import CtaButton from "./CtaButton";
 
 const links = [
   { label: "Features", href: "/features" },
@@ -70,7 +70,7 @@ export default function HomeHeader({
           className="mr-2 flex shrink-0 items-center gap-2.5 text-mist-100 hover:no-underline"
         >
           <img src="/img/logo-tile.svg" alt="" className="h-8 w-8 rounded-lg" />
-          <span className="hidden text-base font-semibold tracking-tight min-[360px]:block">
+          <span className="hidden font-display text-base font-bold tracking-tight min-[360px]:block">
             Embed Generator
           </span>
         </a>
@@ -98,13 +98,9 @@ export default function HomeHeader({
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
-          <a
-            href="/app/editor"
-            className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-azure-500 px-3 py-1.5 text-sm font-semibold text-white shadow-[0_0_0_1px_rgba(255,255,255,0.08)_inset] transition-colors hover:bg-azure-400 hover:text-white hover:no-underline sm:px-4"
-          >
-            <SparklesIcon className="hidden h-4 w-4 sm:block" />
+          <CtaButton href="/app/editor" size="sm">
             Open App
-          </a>
+          </CtaButton>
 
           <button
             type="button"

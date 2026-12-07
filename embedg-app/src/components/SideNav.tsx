@@ -16,6 +16,7 @@ import {
   QuestionMarkCircleIcon,
   BookOpenIcon,
   EllipsisHorizontalIcon,
+  MapPinIcon,
   AdjustmentsHorizontalIcon,
 } from "@heroicons/react/24/outline";
 import clsx from "clsx";
@@ -30,6 +31,7 @@ import { useSendSettingsStore } from "../state/sendSettings";
 import { useDefaultGuild } from "../util/guilds";
 import { usePremiumGuildFeatures } from "../util/premium";
 import LoginLink from "./LoginLink";
+import MascotLoader from "./MascotLoader";
 import LogoutLink from "./LogoutLink";
 import Tooltip from "./Tooltip";
 import DiscordIcon from "./DiscordIcon";
@@ -101,7 +103,7 @@ export default function SideNav() {
               )}
             />
             {!collapsed && (
-              <span className="font-semibold tracking-tight text-mist-100 truncate">
+              <span className="font-display font-bold tracking-tight text-mist-100 truncate">
                 Embed Generator
               </span>
             )}
@@ -168,6 +170,12 @@ export default function SideNav() {
             href="/scheduled"
             label="Scheduled Messages"
             icon={CalendarDaysIcon}
+            collapsed={collapsed}
+          />
+          <NavigationItem
+            href="/sticky"
+            label="Sticky Messages"
+            icon={MapPinIcon}
             collapsed={collapsed}
           />
           <NavigationItem
@@ -374,7 +382,7 @@ function PlanCard({ collapsed }: { collapsed: boolean }) {
   return (
     <NavLink
       to="/premium"
-      className="group block rounded-xl border border-amber-400/15 bg-[linear-gradient(135deg,#2B2D31_0%,#2F2E2C_65%,#3A3222_100%)] p-3 transition-colors hover:border-amber-400/30"
+      className="group block rounded-xl border border-amber-400/15 bg-ink-800 p-3 transition-colors hover:border-amber-400/30"
     >
       <div className="flex items-center gap-2 text-[15px] font-medium text-mist-100">
         <StarIcon className="h-4 w-4 flex-none text-amber-300" />
@@ -453,7 +461,7 @@ function UserMenu({ user, collapsed }: { user: UserWire; collapsed: boolean }) {
 }
 
 function NavigationGuildSelect({ collapsed }: { collapsed: boolean }) {
-  const { data: guilds } = useGuildsQuery();
+  const { data: guilds, isLoading } = useGuildsQuery();
 
   const [guildId, setGuildId] = useSendSettingsStore(
     useShallow((state) => [state.guildId, state.setGuildId]),
@@ -491,7 +499,16 @@ function NavigationGuildSelect({ collapsed }: { collapsed: boolean }) {
         )}
         onClick={() => setOpen((prev) => !prev)}
       >
-        {guild ? (
+        {isLoading ? (
+          <div
+            className={clsx(
+              "flex-none flex items-center justify-center",
+              collapsed ? "h-10 w-10" : "h-8 w-8",
+            )}
+          >
+            <MascotLoader muted className={collapsed ? "h-6 w-6" : "h-5 w-5"} />
+          </div>
+        ) : guild ? (
           <img
             src={guildIconUrl(guild)}
             className={clsx(
@@ -508,7 +525,11 @@ function NavigationGuildSelect({ collapsed }: { collapsed: boolean }) {
         {!collapsed && (
           <>
             <div className="text-[15px] font-medium text-mist-100 truncate flex-auto">
-              {guild ? guild.name : "Select a server"}
+              {isLoading
+                ? "Loading servers"
+                : guild
+                  ? guild.name
+                  : "Select a server"}
             </div>
             <ChevronUpDownIcon className="text-mist-500 h-5 w-5 flex-none" />
           </>

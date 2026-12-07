@@ -23,6 +23,8 @@ type EmbedGeneratorConfig struct {
 	IdentifyConcurrency int
 	// ActivityName is shown as "Watching <name>". Empty identifies without a presence.
 	ActivityName string
+	// MessageFilter drops the message events nothing needs before they are decoded.
+	MessageFilter gateway.DispatchFilterFunc
 	// Shards is empty for the admin CLI, which only needs the rest client. Asking for a shard
 	// manager costs a GetGatewayBot round trip even when nothing ever opens it.
 	Shards common.Shards
@@ -50,13 +52,14 @@ func NewEmbedGenerator(config EmbedGeneratorConfig) (*EmbedGenerator, error) {
 			sharding.WithShardIDs(config.Shards.IDs...),
 			sharding.WithGatewayConfigOpts(
 				// Guilds covers the guild, channel and role events the guild table and the guild
-				// state provider are kept fresh by. Not GuildMessages: it is an intent for every
-				// message sent in every guild, which at this scale is tens of MB a second that
-				// stalls the shard read loops until they miss heartbeats and reconnect. The only
-				// thing it bought was deleting action sets for deleted messages, which can be a
-				// sweep instead. GuildWebhooks is one event per webhook change, which the webhook
-				// tracker records who created each webhook from.
-				gateway.WithIntents(gateway.IntentGuilds, gateway.IntentGuildWebhooks),
+				// state provider are kept fresh by. GuildWebhooks is one event per webhook change,
+				// which the webhook tracker records who created each webhook from. GuildMessages is
+				// every message sent in every guild, which at this scale is tens of MB a second.
+				// Decoding all of that stalled the shard read loops until they missed heartbeats, so
+				// MessageFilter drops the ones nothing needs before they are decoded: new messages
+				// outside sticky channels and all edits. Deletes are kept for cleaning up action sets.
+				gateway.WithIntents(gateway.IntentGuilds, gateway.IntentGuildWebhooks, gateway.IntentGuildMessages),
+				gateway.WithDispatchFilter(config.MessageFilter),
 			),
 		}
 

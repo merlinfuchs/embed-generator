@@ -137,7 +137,7 @@ export interface AuditLogEntryWire {
    */
   user_id: null | string;
   /**
-   * Entity is what the entry is about: "message", "saved_message", "scheduled_message", "form",
+   * Entity is what the entry is about: "message", "saved_message", "scheduled_message", "sticky_message", "form",
    * "custom_bot", "custom_command", "access" or "webhook".
    */
   entity: string;
@@ -233,6 +233,11 @@ export interface CustomCommandWire {
   enabled: boolean;
   parameters: CustomCommandParameterWire[];
   actions: Record<string, any> | null;
+  /**
+   * DefaultMemberPermissions is who can use the command, as a permission bit set. Null lets
+   * everyone use it.
+   */
+  default_member_permissions: null | string;
   created_at: string /* RFC3339 */;
   updated_at: string /* RFC3339 */;
   deployed_at: null | string /* RFC3339 */;
@@ -250,6 +255,11 @@ export interface CustomCommandCreateRequestWire {
   description: string;
   parameters: CustomCommandParameterWire[];
   actions: Record<string, any> | null;
+  /**
+   * DefaultMemberPermissions is who can use the command, as a permission bit set. Null lets
+   * everyone use it.
+   */
+  default_member_permissions: null | string;
 }
 export type CustomCommandCreateResponseWire = APIResponse<CustomCommandWire>;
 export interface CustomCommandUpdateRequestWire {
@@ -258,6 +268,11 @@ export interface CustomCommandUpdateRequestWire {
   enabled: boolean;
   parameters: CustomCommandParameterWire[];
   actions: Record<string, any> | null;
+  /**
+   * DefaultMemberPermissions is who can use the command, as a permission bit set. Null lets
+   * everyone use it.
+   */
+  default_member_permissions: null | string;
 }
 export type CustomCommandUpdateResponseWire = APIResponse<CustomCommandWire>;
 export type CustomCommandDeleteResponseWire = APIResponse<{
@@ -325,6 +340,7 @@ export interface FormFieldWire {
   max_values?: number /* int */;
   options?: FormFieldOptionWire[];
   default?: boolean;
+  content?: string;
 }
 export interface FormWire {
   id: string;
@@ -575,6 +591,11 @@ export interface MessageSendToWebhookRequestWire {
   message_id: null | string;
   data: Record<string, any> | null;
   attachments: (MessageAttachmentWire | undefined)[];
+  /**
+   * KeepAttachmentIDs are the files of the edited message to leave on it, next to the attachments
+   * that are uploaded. The others are removed. Only used when editing.
+   */
+  keep_attachment_ids: string[];
 }
 export interface MessageSendToChannelRequestWire {
   guild_id: string;
@@ -583,6 +604,11 @@ export interface MessageSendToChannelRequestWire {
   message_id: null | string;
   data: Record<string, any> | null;
   attachments: (MessageAttachmentWire | undefined)[];
+  /**
+   * KeepAttachmentIDs are the files of the edited message to leave on it, next to the attachments
+   * that are uploaded. The others are removed. Only used when editing.
+   */
+  keep_attachment_ids: string[];
 }
 export interface MessageAttachmentWire {
   name: string;
@@ -607,9 +633,19 @@ export interface MessageRestoreFromChannelRequestWire {
   channel_id: string;
   message_id: string;
 }
+/**
+ * MessageKeptAttachmentWire is a file of a restored message that wasn't downloaded, because it's
+ * too large for the editor or the download failed. It stays on the message when it's edited.
+ */
+export interface MessageKeptAttachmentWire {
+  id: string;
+  name: string;
+  size: number /* int */;
+}
 export interface MessageRestoreResponseDataWire {
   data: Record<string, any> | null;
   attachments: (MessageAttachmentWire | undefined)[];
+  kept_attachments: (MessageKeptAttachmentWire | undefined)[];
 }
 export type MessageRestoreResponseWire = APIResponse<MessageRestoreResponseDataWire>;
 
@@ -632,6 +668,7 @@ export interface GetPremiumPlanFeaturesResponseDataWire {
   max_image_upload_size: number /* int */;
   max_scheduled_messages: number /* int */;
   max_periodic_scheduled_messages: number /* int */;
+  max_sticky_messages: number /* int */;
   max_forms: number /* int */;
   max_template_ops: number /* int */;
   max_kv_keys: number /* int */;
@@ -901,6 +938,48 @@ export interface SharedMessageCreateRequestWire {
 }
 export type SharedMessageCreateResponseWire = APIResponse<SharedMessageWire>;
 export type SharedMessageGetResponseWire = APIResponse<SharedMessageWire>;
+
+//////////
+// source: sticky_message.go
+
+/**
+ * MinStickyCooldownSeconds and MaxStickyCooldownSeconds bound the time between two posts of
+ * a sticky message.
+ */
+export const MinStickyCooldownSeconds = 5;
+export const MaxStickyCooldownSeconds = 900;
+export interface StickyMessageWire {
+  id: string;
+  creator_id: string;
+  guild_id: string;
+  channel_id: string;
+  saved_message_id: string;
+  name: string;
+  /**
+   * CooldownSeconds is the least time between two posts.
+   */
+  cooldown_seconds: number /* int */;
+  enabled: boolean;
+  created_at: string /* RFC3339 */;
+  updated_at: string /* RFC3339 */;
+  last_posted_at: null | string /* RFC3339 */;
+  /**
+   * LastError is why it was stopped.
+   */
+  last_error: null | string;
+  last_error_at: null | string /* RFC3339 */;
+}
+export type StickyMessageListResponseWire = APIResponse<StickyMessageWire[]>;
+export interface StickyMessageSaveRequestWire {
+  channel_id: string;
+  saved_message_id: string;
+  name: string;
+  cooldown_seconds: number /* int */;
+  enabled: boolean;
+}
+export type StickyMessageSaveResponseWire = APIResponse<StickyMessageWire>;
+export type StickyMessageDeleteResponseWire = APIResponse<{
+  }>;
 
 //////////
 // source: user.go

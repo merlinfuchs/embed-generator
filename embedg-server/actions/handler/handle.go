@@ -130,6 +130,8 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 	// submittedForm and answers are the form and what was entered when one was submitted.
 	var submittedForm *model.Form
 	var answers []formAnswer
+	// users are the members the interaction names, which role actions can act on.
+	var users inputUsers
 
 	if interaction.Type() == discord.InteractionTypeComponent {
 		compInteraction := interaction.(discord.ComponentInteraction)
@@ -150,6 +152,7 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 			}
 
 			selected = pickedSelection(data)
+			users = selectInputUsers(data)
 			// Like a string select, one that is submitted empty runs nothing.
 			if selected == nil {
 				return nil
@@ -235,6 +238,7 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 		}
 		actionSet = col.Actions
 		derivedPerms = col.DerivedPermissions
+		users = commandInputUsers(slashData)
 	} else if interaction.Type() == discord.InteractionTypeModalSubmit {
 		modalInteraction := interaction.(discord.ModalSubmitInteraction)
 
@@ -253,6 +257,7 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 		submittedForm = form
 		answers = formAnswers(form.Fields, modalInteraction.Data)
 		formValues, formIDs = submittedFormValues(answers)
+		users = formInputUsers(form.Fields, modalInteraction.Data)
 	} else {
 		return fmt.Errorf("invalid interaciont type")
 	}
@@ -304,62 +309,9 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 				Flags:           flags,
 				AllowedMentions: actionAllowedMentions(action, nil),
 			})
-		case actions.ActionTypeToggleRole:
-			member, roleID, err := roleTarget(interaction, action, derivedPerms, "toggle")
-			if err != nil {
+		case actions.ActionTypeToggleRole, actions.ActionTypeAddRole, actions.ActionTypeRemoveRole:
+			if err := runRoleAction(restClient, i, action, derivedPerms, users); err != nil {
 				return err
-			}
-
-			if slices.Contains(member.RoleIDs, roleID) {
-				if err := restClient.RemoveMemberRole(*interaction.GuildID(), member.User.ID, roleID); err != nil {
-					return roleErr(err, roleID)
-				}
-				if !action.DisableDefaultResponse {
-					i.Respond(discord.MessageCreate{
-						Content: fmt.Sprintf("Removed role <@&%s>", roleID),
-						Flags:   discord.MessageFlagEphemeral,
-					})
-				}
-			} else {
-				if err := restClient.AddMemberRole(*interaction.GuildID(), member.User.ID, roleID); err != nil {
-					return roleErr(err, roleID)
-				}
-				if !action.DisableDefaultResponse {
-					i.Respond(discord.MessageCreate{
-						Content: fmt.Sprintf("Added role <@&%s>", roleID),
-						Flags:   discord.MessageFlagEphemeral,
-					})
-				}
-			}
-		case actions.ActionTypeAddRole:
-			member, roleID, err := roleTarget(interaction, action, derivedPerms, "assign")
-			if err != nil {
-				return err
-			}
-
-			if err := restClient.AddMemberRole(*interaction.GuildID(), member.User.ID, roleID); err != nil {
-				return roleErr(err, roleID)
-			}
-			if !action.DisableDefaultResponse {
-				i.Respond(discord.MessageCreate{
-					Content: fmt.Sprintf("Added role <@&%s>", roleID),
-					Flags:   discord.MessageFlagEphemeral,
-				})
-			}
-		case actions.ActionTypeRemoveRole:
-			member, roleID, err := roleTarget(interaction, action, derivedPerms, "remove")
-			if err != nil {
-				return err
-			}
-
-			if err := restClient.RemoveMemberRole(*interaction.GuildID(), member.User.ID, roleID); err != nil {
-				return roleErr(err, roleID)
-			}
-			if !action.DisableDefaultResponse {
-				i.Respond(discord.MessageCreate{
-					Content: fmt.Sprintf("Removed role <@&%s>", roleID),
-					Flags:   discord.MessageFlagEphemeral,
-				})
 			}
 		case actions.ActionTypeSavedMessageResponse:
 			if interaction.GuildID() == nil {
@@ -613,47 +565,26 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 					Flags:   discord.MessageFlagEphemeral,
 				})
 			}
-		case actions.ActionTypePermissionCheck:
-			rawPerms, _ := strconv.ParseInt(action.Permissions, 10, 64)
-			perms := discord.Permissions(rawPerms)
-
-			member := interaction.Member()
-			if member == nil {
-				return userErr("This can only be used in a server.")
+		case actions.ActionTypePermissionCheck, actions.ActionTypeCheckConditions:
+			var failure string
+			var err error
+			if action.Type == actions.ActionTypePermissionCheck {
+				failure, err = permissionCheckFailure(interaction, action)
+			} else {
+				failure, err = m.checkConditionsFailure(interaction, action, users, templates)
 			}
-
-			if !member.Permissions.Has(discord.PermissionAdministrator) && !member.Permissions.Has(perms) {
-				responseText := "You don't have the required permissions to use this component or command."
+			if err != nil {
+				return err
+			}
+			if failure != "" {
 				if action.DisableDefaultResponse {
-					responseText = action.Text
+					failure = action.Text
 				}
-
 				i.Respond(discord.MessageCreate{
-					Content: responseText,
+					Content: failure,
 					Flags:   discord.MessageFlagEphemeral,
 				})
 				return nil
-			}
-
-			responseText := "You don't have the required roles to use this component or command."
-			if action.DisableDefaultResponse {
-				responseText = action.Text
-			}
-
-			if len(action.RoleIDs) != 0 {
-				for _, roleID := range action.RoleIDs {
-					roleIDSnowflake, err := snowflake.Parse(roleID)
-					if err != nil {
-						continue
-					}
-					if !slices.Contains(member.RoleIDs, roleIDSnowflake) {
-						i.Respond(discord.MessageCreate{
-							Content: responseText,
-							Flags:   discord.MessageFlagEphemeral,
-						})
-						return nil
-					}
-				}
 			}
 		}
 	}
@@ -735,28 +666,19 @@ func (m *ActionHandler) savedMessage(guildID common.ID, id string) (*actions.Mes
 	return data, nil
 }
 
-// roleTarget resolves the member and role for a role action and checks that the message creator may manage the role.
-func roleTarget(
-	interaction discord.Interaction,
-	action actions.Action,
-	derivedPerms *actions.ActionDerivedPermissions,
-	verb string,
-) (*discord.ResolvedMember, snowflake.ID, error) {
-	member := interaction.Member()
-	if member == nil {
-		return nil, 0, userErr("Roles can only be assigned in a server.")
-	}
-
+// actionRole is the role of a role action, after checking that the creator of the action may
+// manage it.
+func actionRole(action actions.Action, derivedPerms *actions.ActionDerivedPermissions, verb string) (snowflake.ID, error) {
 	roleID, err := snowflake.Parse(action.TargetID)
 	if err != nil {
-		return nil, 0, userErr("This action has an invalid role configured.")
+		return 0, userErr("This action has an invalid role configured.")
 	}
 
 	// For messages created before the permission context was added we don't run permission checks here
 	if derivedPerms != nil && !derivedPerms.CanManageRole(roleID) {
-		return nil, 0, userErr("The user that has created this message doesn't have permissions to %s the role <@&%s>.", verb, roleID)
+		return 0, userErr("The user that has created this message doesn't have permissions to %s the role <@&%s>.", verb, roleID)
 	}
-	return member, roleID, nil
+	return roleID, nil
 }
 
 // channelTarget resolves the channel a message action sends to and checks that the message creator

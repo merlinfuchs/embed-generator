@@ -1,4 +1,9 @@
-import { useCustomCmmandsQuery, useUserQuery } from "../api/queries";
+import {
+  useCustomCmmandsQuery,
+  useGuildsQuery,
+  useUserQuery,
+} from "../api/queries";
+import { MascotLoadingState } from "../components/MascotLoader";
 import LogginSuggest from "../components/LoginSuggest";
 import { useSendSettingsStore } from "../state/sendSettings";
 import { usePremiumGuildFeatures } from "../util/premium";
@@ -24,6 +29,7 @@ export default function CommandsView() {
   const guildId = useSendSettingsStore((s) => s.guildId);
   const features = usePremiumGuildFeatures();
 
+  const guildsQuery = useGuildsQuery();
   const commandsQuery = useCustomCmmandsQuery(guildId);
   const commandCount = commandsQuery.data?.success
     ? commandsQuery.data.data.length
@@ -80,7 +86,9 @@ export default function CommandsView() {
           available to servers with premium in Server Settings.
         </PageHeader>
         {user?.success ? (
-          features?.max_custom_commands ? (
+          guildsQuery.isLoading || commandsQuery.isLoading ? (
+            <MascotLoadingState label="Loading commands" />
+          ) : features?.max_custom_commands ? (
             <div className="space-y-5 mb-8">
               <AutoAnimate className="space-y-5 overflow-y-auto">
                 {commands.map((cmd) => (

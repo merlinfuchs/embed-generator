@@ -17,6 +17,65 @@ export interface ChangeDay {
 
 export const changelog: ChangeDay[] = [
   {
+    date: "2026-12-07",
+    changes: [
+      {
+        title: "Sticky messages",
+        text: "Keep a saved message at the bottom of a channel. When something else is sent there, the old copy is deleted and a new one is posted. Set how long it waits between posts, and pause it whenever you want.",
+        href: "/docs/guides/sticky-messages",
+      },
+      {
+        title: "Text displays in forms",
+        text: "A form can show text between its questions, like instructions or rules. Add a Text Display field and write it in Markdown. Members don't answer it.",
+        href: "/docs/guides/forms#field-settings",
+      },
+      {
+        title:
+          "Editing a message no longer doubles its files, and files removed in the editor are removed from the message",
+      },
+      {
+        title:
+          "Restoring a message keeps the order of its files, and files too large for the editor stay on the message when you edit it",
+      },
+    ],
+  },
+  {
+    date: "2026-12-06",
+    changes: [
+      {
+        title:
+          "Mark image attachments as spoilers, and see spoilers blurred in the preview",
+      },
+    ],
+  },
+  {
+    date: "2026-12-04",
+    changes: [
+      {
+        title: "Check Conditions action",
+        text: "The new Check Conditions action stops the actions after it unless every condition passes. Check that a member has or lacks roles or permissions, that a command isn't used on yourself, or, with Premium, that the member ranks below you or that a text matches. It replaces Check Permissions, and existing Check Permissions actions keep working.",
+        href: "/docs/guides/interactive-components#check-conditions",
+      },
+      {
+        title: "Give roles to other members",
+        text: "Role actions can add, remove, or toggle a role for someone other than whoever used them. Pick a User argument of a custom command, a User Select field of a form, or the members picked in a User Select. A Check Conditions action above it has to require a permission or role.",
+        href: "/docs/guides/interactive-components#give-a-role-to-someone-else",
+      },
+      {
+        title: "Pick who can use a custom command",
+        text: "Each custom command has a Who can use it setting. Pick permissions like Manage Roles, and only members with them see and use the command. Without any, everyone can still use it.",
+        href: "/docs/guides/custom-commands#who-can-use-a-command",
+      },
+      {
+        title:
+          "Pages show the animated logo while they load, instead of an empty form",
+      },
+      {
+        title: "The website and editor use new colors to match the logo",
+      },
+    ],
+  },
+  {
     date: "2026-12-03",
     changes: [
       {

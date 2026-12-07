@@ -2,7 +2,6 @@ import { type ReactNode, Suspense } from "react";
 import { Route, Routes, Navigate } from "react-router-dom";
 import { ToastContainer } from "./util/toasts";
 import EditorView from "./views/editor/editor";
-import RequestLoadingIndicator from "./components/RequestLoadingIndicator";
 import MessageSettingsView from "./views/editor/messageSettings";
 import ShareView from "./views/editor/share";
 import EditorSideNav from "./components/SideNav";
@@ -29,6 +28,7 @@ const LazyAppSettingsView = lazyView(() => import("./views/appSettings"));
 const LazyCommandsView = lazyView(() => import("./views/commands"));
 const LazyFormsView = lazyView(() => import("./views/forms"));
 const LazyScheduledMessagesView = lazyView(() => import("./views/scheduled"));
+const LazyStickyMessagesView = lazyView(() => import("./views/sticky"));
 const LazyToolsView = lazyView(() => import("./views/tools"));
 const LazyColoredTextToolView = lazyView(
   () => import("./views/tools/coloredText"),
@@ -51,7 +51,6 @@ function SuspendedView({ children }: { children: ReactNode }) {
 function App() {
   return (
     <div className="h-[100dvh] w-[100dvw] overflow-y-auto">
-      <RequestLoadingIndicator />
       <UpsellPopup />
       <ConfirmOnExit />
       <LoginErrorHandler />
@@ -134,6 +133,14 @@ function App() {
             element={
               <SuspendedView>
                 <LazyScheduledMessagesView />
+              </SuspendedView>
+            }
+          />
+          <Route
+            path="/sticky"
+            element={
+              <SuspendedView>
+                <LazyStickyMessagesView />
               </SuspendedView>
             }
           />

@@ -5,7 +5,10 @@ import { ChannelSelect } from "./ChannelSelect";
 import GuildSelect from "./GuildSelect";
 import LoginSuggest from "./LoginSuggest";
 import { useValidationErrorStore } from "../state/validationError";
-import { useCurrentAttachmentsStore } from "../state/attachments";
+import {
+  keepAttachmentIds,
+  useCurrentAttachmentsStore,
+} from "../state/attachments";
 import { useSendSettingsStore } from "../state/sendSettings";
 import { isThreadOnlyChannel, parseMessageId } from "../discord/util";
 import MessageRestoreButton from "./MessageRestoreButton";
@@ -73,6 +76,7 @@ export default function SendMenuChannel() {
         message_id: edit ? messageId : null,
         data: getCurrentMessage(),
         attachments: useCurrentAttachmentsStore.getState().attachments,
+        keep_attachment_ids: edit ? keepAttachmentIds(messageId) : [],
       },
       {
         onSuccess: (resp) => {

@@ -13,8 +13,10 @@ import EditorInput from "./EditorInput";
 const MAX_FORM_FIELDS = 5;
 const MAX_SELECT_VALUES = 25;
 const MAX_KEY_LENGTH = 32;
+// Discord counts the text displays of a form together.
+const MAX_TEXT_DISPLAY_LENGTH = 4000;
 
-type FieldKind = "text" | "entity" | "options" | "checkbox";
+type FieldKind = "text" | "entity" | "options" | "checkbox" | "display";
 
 interface FieldType {
   value: string;
@@ -112,6 +114,15 @@ export const FIELD_TYPES: FieldType[] = [
     pickerPlaceholder: "Select a channel",
     placeholder: true,
     maxValues: true,
+  },
+  {
+    // Text the form shows, which members don't answer, so it has no label or variable name.
+    value: "text_display",
+    label: "Text Display",
+    kind: "display",
+    defaultLabel: "",
+    placeholder: false,
+    maxValues: false,
   },
 ];
 
@@ -396,6 +407,7 @@ function FormFieldCard({
   const field = fields[index];
   const type = fieldType(field);
   const text = type.kind === "text";
+  const display = type.kind === "display";
   const otherKeys = fields.filter((_, i) => i !== index).map((f) => f.key);
 
   function move(offset: number) {
@@ -408,10 +420,12 @@ function FormFieldCard({
     const next = [...fields];
     next.splice(index + 1, 0, {
       ...field,
-      key: uniqueKey(
-        field.key,
-        fields.map((f) => f.key),
-      ),
+      key: display
+        ? ""
+        : uniqueKey(
+            field.key,
+            fields.map((f) => f.key),
+          ),
     });
     setFields(next);
   }
@@ -444,10 +458,23 @@ function FormFieldCard({
   function setType(value: string) {
     const newType =
       FIELD_TYPES.find((t) => t.value === value) ?? FIELD_TYPES[0];
+    if (newType.kind === "display") {
+      const copy = [...fields];
+      copy[index] = {
+        key: "",
+        label: "",
+        required: false,
+        type: newType.value,
+        content: "",
+      };
+      setFields(copy);
+      return;
+    }
     const next: FormFieldWire = {
       key: field.key,
       label: field.label,
-      required: field.required,
+      // A text display is never required, so a field that was one starts over like a new field.
+      required: type.kind === "display" ? true : field.required,
       placeholder: field.placeholder,
     };
 
@@ -533,10 +560,12 @@ function FormFieldCard({
           </div>
         }
         extra={
-          field.label ? (
+          (display ? field.content : field.label) ? (
             <div className="text-mist-500 truncate flex space-x-2 pl-2">
               <div>-</div>
-              <div className="truncate">{field.label}</div>
+              <div className="truncate">
+                {display ? field.content : field.label}
+              </div>
             </div>
           ) : null
         }
@@ -582,7 +611,7 @@ function FormFieldCard({
                 </select>
               </div>
             )}
-            {type.kind === "checkbox" ? (
+            {display ? null : type.kind === "checkbox" ? (
               <div className="flex-none">
                 <div className="mb-1.5 flex">
                   <div className="uppercase text-mist-300 text-sm font-medium">
@@ -610,21 +639,42 @@ function FormFieldCard({
               </div>
             )}
           </div>
-          <EditorInput
-            label="Label"
-            type="text"
-            maxLength={45}
-            value={field.label}
-            onChange={setLabel}
-          />
-          <EditorInput
-            label="Variable Name"
-            type="text"
-            maxLength={MAX_KEY_LENGTH}
-            description={variableDescription(field)}
-            value={field.key}
-            onChange={(key) => update({ key: key.toLowerCase() })}
-          />
+          {display ? (
+            <EditorInput
+              label="Content"
+              type="textarea"
+              maxLength={Math.max(
+                0,
+                MAX_TEXT_DISPLAY_LENGTH -
+                  fields.reduce(
+                    (n, f, i) =>
+                      i === index ? n : n + (f.content?.length ?? 0),
+                    0,
+                  ),
+              )}
+              description="Text the form shows here, in Markdown. All text displays of a form share 4000 characters."
+              value={field.content ?? ""}
+              onChange={(content) => update({ content })}
+            />
+          ) : (
+            <>
+              <EditorInput
+                label="Label"
+                type="text"
+                maxLength={45}
+                value={field.label}
+                onChange={setLabel}
+              />
+              <EditorInput
+                label="Variable Name"
+                type="text"
+                maxLength={MAX_KEY_LENGTH}
+                description={variableDescription(field)}
+                value={field.key}
+                onChange={(key) => update({ key: key.toLowerCase() })}
+              />
+            </>
+          )}
           {type.placeholder && (
             <EditorInput
               label="Placeholder"

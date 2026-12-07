@@ -785,6 +785,63 @@ const channelActionFields = {
   disable_default_response: z.boolean().default(false),
 };
 
+/**
+ * The member a role action acts on. Without one it's whoever used the component,
+ * command or form.
+ */
+export const actionUserRefSchema = z.object({
+  source: z.enum(["invoker", "option", "form_field", "selected"]),
+  /** The name of the command option or the key of the form field. */
+  name: z.string().optional(),
+});
+
+export type ActionUserRef = z.infer<typeof actionUserRefSchema>;
+
+export const ACTION_CONDITIONS_LIMIT = 10;
+export const ACTION_CONDITION_ROLES_LIMIT = 25;
+export const ACTION_CONDITION_TEXT_LIMIT = 2000;
+
+/**
+ * Something a Check Conditions action checks. Without a user, it checks
+ * whoever used it.
+ */
+export const actionConditionSchema = z.union([
+  z.object({
+    type: z.literal("has_permissions"),
+    user: actionUserRefSchema.optional(),
+    permissions: z
+      .string()
+      .refine((p) => p !== "0", "Pick at least one permission"),
+  }),
+  z.object({
+    type: z.literal("has_roles").or(z.literal("lacks_roles")),
+    user: actionUserRefSchema.optional(),
+    role_ids: z
+      .array(z.string())
+      .min(1, "Pick at least one role")
+      .max(ACTION_CONDITION_ROLES_LIMIT),
+  }),
+  z.object({
+    type: z.literal("not_self").or(z.literal("outranks")),
+    user: actionUserRefSchema,
+  }),
+  z
+    .object({
+      type: z.literal("compare"),
+      text: z.string().min(1).max(ACTION_CONDITION_TEXT_LIMIT),
+      operator: z.enum(["equals", "not_equals", "contains"]),
+      // The server leaves an empty value out.
+      value: z.string().max(ACTION_CONDITION_TEXT_LIMIT).default(""),
+    })
+    .refine((c) => c.operator !== "contains" || c.value !== "", {
+      // Every text contains an empty one, so the condition would always pass.
+      message: "Enter the text to look for",
+      path: ["value"],
+    }),
+]);
+
+export type ActionCondition = z.infer<typeof actionConditionSchema>;
+
 export const messageActionSchema = z
   .object({
     type: z.literal(1).or(z.literal(6)).or(z.literal(8)), // text response
@@ -819,6 +876,7 @@ export const messageActionSchema = z
       public: z.boolean().default(false),
       allow_role_mentions: z.boolean().default(false),
       disable_default_response: z.boolean().default(false),
+      user: actionUserRefSchema.optional(),
     }),
   )
   .or(
@@ -875,6 +933,29 @@ export const messageActionSchema = z
       id: uniqueIdSchema.default(() => getUniqueId()),
       permissions: z.string().default("0"),
       role_ids: z.array(z.string()),
+      disable_default_response: z.literal(true),
+      text: z.string().min(1).max(2000),
+    }),
+  )
+  .or(
+    z.object({
+      type: z.literal(15), // condition check with default response
+      id: uniqueIdSchema.default(() => getUniqueId()),
+      conditions: z
+        .array(actionConditionSchema)
+        .min(1, "Add at least one condition")
+        .max(ACTION_CONDITIONS_LIMIT),
+      disable_default_response: z.literal(false),
+    }),
+  )
+  .or(
+    z.object({
+      type: z.literal(15), // condition check with custom response
+      id: uniqueIdSchema.default(() => getUniqueId()),
+      conditions: z
+        .array(actionConditionSchema)
+        .min(1, "Add at least one condition")
+        .max(ACTION_CONDITIONS_LIMIT),
       disable_default_response: z.literal(true),
       text: z.string().min(1).max(2000),
     }),

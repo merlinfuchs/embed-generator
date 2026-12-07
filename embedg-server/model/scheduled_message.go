@@ -38,6 +38,9 @@ type ScheduledMessage struct {
 	// LastError explains to the user why the last run failed or why the message was stopped.
 	LastError   null.String
 	LastErrorAt null.Time
+	// NoPoll rejects a saved message with a poll. It isn't stored: sticky messages set it, as
+	// posting a poll again starts it over without its votes.
+	NoPoll bool
 	// LastCrosspostError is why the message of the last run wasn't published.
 	LastCrosspostError null.String
 }

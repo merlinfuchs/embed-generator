@@ -159,3 +159,40 @@ func TestValidateFormOptionFields(t *testing.T) {
 		}
 	}
 }
+
+func TestValidateFormTextDisplay(t *testing.T) {
+	display := FormField{Type: FormFieldTypeTextDisplay, Content: "Read the rules first."}
+	reason := FormField{Key: "reason", Label: "Reason"}
+
+	if err := ValidateForm("Report", "Report a user", []FormField{display, reason}); err != nil {
+		t.Fatal(err)
+	}
+	// A text display has no answer, so its variable name and label aren't checked.
+	if err := ValidateForm("Report", "Report a user", []FormField{{Type: FormFieldTypeTextDisplay, Key: "Bad Key", Content: "Hi"}, reason}); err != nil {
+		t.Fatal(err)
+	}
+
+	longest := FormField{Type: FormFieldTypeTextDisplay, Content: strings.Repeat("a", 4000)}
+	if err := ValidateForm("Report", "Report a user", []FormField{reason, longest}); err != nil {
+		t.Fatal(err)
+	}
+
+	cases := map[string][]FormField{
+		"no content":  {{Type: FormFieldTypeTextDisplay}, reason},
+		"only spaces": {{Type: FormFieldTypeTextDisplay, Content: " \n "}, reason},
+		"too long":    {{Type: FormFieldTypeTextDisplay, Content: strings.Repeat("a", 4001)}, reason},
+		// Discord counts the text displays of a modal together.
+		"too long together": {
+			{Type: FormFieldTypeTextDisplay, Content: strings.Repeat("a", 2000)},
+			{Type: FormFieldTypeTextDisplay, Content: strings.Repeat("a", 2001)},
+			reason,
+		},
+		"content on an input": {{Key: "reason", Label: "Reason", Content: "Hi"}},
+		"no inputs":           {display},
+	}
+	for name, fields := range cases {
+		if err := ValidateForm("Report", "Report a user", fields); err == nil {
+			t.Fatalf("%s: expected an error", name)
+		}
+	}
+}

@@ -6,6 +6,7 @@ import { useGuildWebhooksQuery } from "../api/queries";
 import type { GuildWebhookAppWire, GuildWebhookWire } from "../api/wire";
 import { useSendSettingsStore } from "../state/sendSettings";
 import CheckBox from "./CheckBox";
+import { MascotLoadingState } from "./MascotLoader";
 import {
   Channel,
   type GuildRefs,
@@ -62,7 +63,7 @@ export default function SettingsWebhooks() {
   } else if (query.data && !query.data.success) {
     body = <Notice tone="error">{query.data.error.message}</Notice>;
   } else if (!data) {
-    body = <div className="text-mist-500 text-sm py-10">Loading...</div>;
+    body = <MascotLoadingState label="Loading webhooks" />;
   } else if (groups.length === 0) {
     body = (
       <div className="text-mist-500 text-sm text-center py-10">

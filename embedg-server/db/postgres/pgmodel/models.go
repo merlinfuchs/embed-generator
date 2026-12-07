@@ -58,18 +58,19 @@ type CustomBot struct {
 }
 
 type CustomCommand struct {
-	ID                 string
-	GuildID            string
-	Name               string
-	Description        string
-	Enabled            bool
-	Parameters         []byte
-	Actions            []byte
-	CreatedAt          pgtype.Timestamp
-	UpdatedAt          pgtype.Timestamp
-	DeployedAt         pgtype.Timestamp
-	DerivedPermissions []byte
-	LastUsedAt         pgtype.Timestamp
+	ID                       string
+	GuildID                  string
+	Name                     string
+	Description              string
+	Enabled                  bool
+	Parameters               []byte
+	Actions                  []byte
+	CreatedAt                pgtype.Timestamp
+	UpdatedAt                pgtype.Timestamp
+	DeployedAt               pgtype.Timestamp
+	DerivedPermissions       []byte
+	LastUsedAt               pgtype.Timestamp
+	DefaultMemberPermissions pgtype.Int8
 }
 
 type EmbedLink struct {
@@ -269,6 +270,26 @@ type SharedMessage struct {
 	CreatedAt pgtype.Timestamp
 	ExpiresAt pgtype.Timestamp
 	Data      []byte
+}
+
+type StickyMessage struct {
+	ID               string
+	CreatorID        string
+	GuildID          string
+	ChannelID        string
+	SavedMessageID   string
+	Name             string
+	CooldownSeconds  int32
+	Enabled          bool
+	RepostPending    bool
+	MessageID        pgtype.Text
+	MessageChannelID pgtype.Text
+	MessageWebhookID pgtype.Text
+	LastPostedAt     pgtype.Timestamp
+	LastError        pgtype.Text
+	LastErrorAt      pgtype.Timestamp
+	CreatedAt        pgtype.Timestamp
+	UpdatedAt        pgtype.Timestamp
 }
 
 type Subscription struct {

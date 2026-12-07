@@ -5,6 +5,7 @@ import EditorInput from "./EditorInput";
 import FormFields, { answersText } from "./FormFields";
 import FormPreview from "./FormPreview";
 import FormSigningSecret from "./FormSigningSecret";
+import { formUserSources } from "./actionUserSources";
 
 interface Props {
   formId: string;
@@ -54,6 +55,7 @@ export default function FormEditor({
           store={useFormActionsStore}
           inForm
           answersText={answersText(fields)}
+          userSources={formUserSources(fields)}
         />
         <FormSigningSecret formId={formId} secret={signingSecret} />
       </div>

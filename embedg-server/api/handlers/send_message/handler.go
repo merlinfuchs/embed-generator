@@ -124,6 +124,9 @@ func (h *SendMessageHandler) HandleSendMessageToChannel(c *fiber.Ctx, req wire.M
 		return pollWithAttachmentsError
 	}
 
+	if err := checkAttachmentCount(req.Attachments, req.KeepAttachmentIDs, req.MessageID.Valid); err != nil {
+		return err
+	}
 	params.Files, err = decodeAttachments(req.Attachments)
 	if err != nil {
 		return err
@@ -152,6 +155,7 @@ func (h *SendMessageHandler) HandleSendMessageToChannel(c *fiber.Ctx, req wire.M
 			Embeds:          &params.Embeds,
 			Components:      &params.Components,
 			AllowedMentions: params.AllowedMentions,
+			Attachments:     editAttachments(req.KeepAttachmentIDs, params.Files),
 			Files:           params.Files,
 			Flags:           data.EditFlags(),
 		})
@@ -225,6 +229,9 @@ func (h *SendMessageHandler) HandleSendMessageToWebhook(c *fiber.Ctx, req wire.M
 		return handlers.BadRequest("invalid_components", err.Error())
 	}
 
+	if err := checkAttachmentCount(req.Attachments, req.KeepAttachmentIDs, req.MessageID.Valid); err != nil {
+		return err
+	}
 	params.Files, err = decodeAttachments(req.Attachments)
 	if err != nil {
 		return err
@@ -241,6 +248,7 @@ func (h *SendMessageHandler) HandleSendMessageToWebhook(c *fiber.Ctx, req wire.M
 				Embeds:          &params.Embeds,
 				Components:      &params.Components,
 				AllowedMentions: params.AllowedMentions,
+				Attachments:     editAttachments(req.KeepAttachmentIDs, params.Files),
 				Files:           params.Files,
 				Flags:           data.EditFlags(),
 			},
@@ -297,6 +305,43 @@ func decodeAttachments(attachments []*wire.MessageAttachmentWire) ([]*discord.Fi
 	return files, nil
 }
 
+// editAttachments lists every file the edited message ends up with: the kept ones by their ID and
+// the uploaded ones by their index. Without the list Discord keeps all files the message had and
+// adds the uploaded ones, so restoring and editing a message doubled its files and a file removed
+// in the editor stayed on the message. An empty list removes them all.
+//
+// disgo adds the files that have a description or are spoilers to the list itself, which the
+// editor's attachments never are.
+func editAttachments(keep []common.ID, files []*discord.File) *[]discord.AttachmentUpdate {
+	attachments := make([]discord.AttachmentUpdate, 0, len(keep)+len(files))
+	for _, id := range keep {
+		attachments = append(attachments, discord.NewAttachmentKeep(id))
+	}
+	for i := range files {
+		attachments = append(attachments, discord.NewAttachmentCreate(i))
+	}
+	return &attachments
+}
+
+// maxAttachments is the most files Discord allows on a message.
+const maxAttachments = 10
+
+// checkAttachmentCount fails when the message would end up with more files than Discord allows.
+// The kept files only stay on an edit.
+func checkAttachmentCount(attachments []*wire.MessageAttachmentWire, keep []common.ID, editing bool) error {
+	count := len(attachments)
+	if editing {
+		count += len(keep)
+	}
+	if count > maxAttachments {
+		return handlers.BadRequest(
+			"too_many_attachments",
+			fmt.Sprintf("A message can have at most %d attachments, and this one would have %d. Remove some in the editor and try again.", maxAttachments, count),
+		)
+	}
+	return nil
+}
+
 // Discord rejects any file on a message with a poll, with INVALID_POLL_ATTACHMENTS.
 var pollWithAttachmentsError = handlers.BadRequest(
 	"invalid_poll",
@@ -324,7 +369,7 @@ func checkMessageLimits(data *actions.MessageWithActions, features model.PlanFea
 		}
 	}
 
-	return nil
+	return handlers.CheckMessageUserTargets(data.Actions, data.Components)
 }
 
 // invalidMessage turns a message that doesn't decode into a 400 that says why.

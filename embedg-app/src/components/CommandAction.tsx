@@ -1,8 +1,9 @@
+import { hasCheckBefore } from "../state/actionSetSlice";
 import { useShallow } from "zustand/react/shallow";
 import type { useCommandActionsStore } from "../state/actions";
 import { useSendSettingsStore } from "../state/sendSettings";
 import { usePremiumGuildFeatures } from "../util/premium";
-import Action from "./Action";
+import Action, { type ActionUserSource } from "./Action";
 
 interface Props {
   cmdId: string;
@@ -11,6 +12,9 @@ interface Props {
   store: typeof useCommandActionsStore;
   /** The action runs when a form is submitted, so it can't open a form or edit a message. */
   inForm?: boolean;
+  userSources?: ActionUserSource[];
+  /** Only members with certain permissions can run the action. */
+  restricted?: boolean;
 }
 
 export default function EditorAction({
@@ -18,6 +22,8 @@ export default function EditorAction({
   actionIndex,
   store: useStore,
   inForm,
+  userSources,
+  restricted,
 }: Props) {
   const features = usePremiumGuildFeatures();
   const maxActions = features?.max_actions_per_component || 0;
@@ -31,12 +37,17 @@ export default function EditorAction({
     (state) => state.actions[cmdId]?.actions?.length || 0,
   );
 
-  const [moveUp, moveDown, duplicate, remove] = useStore(
+  const checkedBefore = useStore((state) =>
+    hasCheckBefore(state.actions[cmdId], actionIndex),
+  );
+
+  const [moveUp, moveDown, duplicate, remove, addCheckBefore] = useStore(
     useShallow((state) => [
       state.moveActionUp,
       state.moveActionDown,
       state.duplicateAction,
       state.deleteAction,
+      state.addCheckBefore,
     ]),
   );
 
@@ -51,6 +62,8 @@ export default function EditorAction({
     setDisableDefaultResponse,
     setRoleIds,
     setPermissions,
+    setUser,
+    setConditions,
   ] = useStore(
     useShallow((state) => [
       state.setActionType,
@@ -63,6 +76,8 @@ export default function EditorAction({
       state.setActionDisableDefaultResponse,
       state.setActionRoleIds,
       state.setActionPermissions,
+      state.setActionUser,
+      state.setActionConditions,
     ]),
   );
 
@@ -75,10 +90,14 @@ export default function EditorAction({
       action={action}
       collapsableId={`actions.${cmdId}.actions.${action.id}`}
       inForm={inForm}
+      userSources={userSources}
+      checkedBefore={checkedBefore || restricted}
+      whoCanUseIt={!inForm}
       moveUp={() => moveUp(cmdId, actionIndex)}
       moveDown={() => moveDown(cmdId, actionIndex)}
       duplicate={() => duplicate(cmdId, actionIndex)}
       remove={() => remove(cmdId, actionIndex)}
+      addCheckBefore={() => addCheckBefore(cmdId, actionIndex)}
       setText={(text) => setText(cmdId, actionIndex, text)}
       setType={(type) => setType(cmdId, actionIndex, type)}
       setTargetId={(id) => setTargetId(cmdId, actionIndex, id)}
@@ -94,6 +113,10 @@ export default function EditorAction({
       setRoleIds={(roleIds) => setRoleIds(cmdId, actionIndex, roleIds)}
       setPermissions={(permissions) =>
         setPermissions(cmdId, actionIndex, permissions)
+      }
+      setUser={(user) => setUser(cmdId, actionIndex, user)}
+      setConditions={(conditions) =>
+        setConditions(cmdId, actionIndex, conditions)
       }
     />
   );

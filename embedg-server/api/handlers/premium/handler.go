@@ -121,6 +121,7 @@ func planFeaturesToWire(plan string, features model.PlanFeatures) wire.GetPremiu
 		MaxImageUploadSize:           features.MaxImageUploadSize,
 		MaxScheduledMessages:         features.MaxScheduledMessages,
 		MaxPeriodicScheduledMessages: features.MaxPeriodicScheduledMessages,
+		MaxStickyMessages:            features.MaxStickyMessages,
 		MaxForms:                     features.MaxForms,
 		MaxTemplateOps:               features.MaxTemplateOps,
 		MaxKVKeys:                    features.MaxKVKeys,

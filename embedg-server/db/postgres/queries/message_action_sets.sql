@@ -9,3 +9,6 @@ SELECT * FROM message_action_sets WHERE message_id = $1;
 
 -- name: DeleteMessageActionSetsForMessage :exec
 DELETE FROM message_action_sets WHERE message_id = $1;
+
+-- name: DeleteMessageActionSetsForMessages :exec
+DELETE FROM message_action_sets WHERE message_id = ANY(sqlc.arg(message_ids)::text[]);

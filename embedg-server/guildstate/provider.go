@@ -49,6 +49,27 @@ func (s *State) Role(roleID common.ID) (discord.Role, bool) {
 	return discord.Role{}, false
 }
 
+// HighestRole is the highest of the roles, or @everyone, which has the guild's id, without any.
+// A member's roles come in no particular order.
+func (s *State) HighestRole(roleIDs []common.ID) discord.Role {
+	highest, _ := s.Role(s.Guild.ID)
+	for _, roleID := range roleIDs {
+		if role, ok := s.Role(roleID); ok && RoleBelow(highest, role) {
+			highest = role
+		}
+	}
+	return highest
+}
+
+// RoleBelow orders roles the way Discord does: by position, and on equal positions the role with
+// the higher id is the lower one.
+func RoleBelow(a, b discord.Role) bool {
+	if a.Position != b.Position {
+		return a.Position < b.Position
+	}
+	return a.ID > b.ID
+}
+
 type Provider struct {
 	rest rest.Rest
 

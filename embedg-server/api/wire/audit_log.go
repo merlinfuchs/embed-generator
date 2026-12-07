@@ -19,7 +19,7 @@ type AuditLogGrantWire struct {
 type AuditLogEntryWire struct {
 	// UserID is who did it, null when nobody is known, like for a deleted webhook.
 	UserID common.NullID `json:"user_id"`
-	// Entity is what the entry is about: "message", "saved_message", "scheduled_message", "form",
+	// Entity is what the entry is about: "message", "saved_message", "scheduled_message", "sticky_message", "form",
 	// "custom_bot", "custom_command", "access" or "webhook".
 	Entity string `json:"entity"`
 	// Action is what happened to it, like "sent" or "created".
