@@ -829,23 +829,20 @@ export function usePollWithAttachments() {
 export const useSilent = () =>
   useDocument((state) => selectHasFlag(state, SUPPRESS_NOTIFICATIONS_FLAG));
 
+function selectHasEmbeds(state: DocumentData) {
+  const root = state.nodes[state.rootId];
+  return root?.type === "message" && childIds(root, "embeds").length > 0;
+}
+
 /** Whether the message has embeds of its own. */
-export const useHasEmbeds = () =>
-  useDocument((state) => {
-    const root = state.nodes[state.rootId];
-    return root?.type === "message" && childIds(root, "embeds").length > 0;
-  });
+export const useHasEmbeds = () => useDocument(selectHasEmbeds);
 
 /**
  * Whether the message is sent with its link previews hidden. The server drops the flag from a
  * message with embeds, which Discord would hide too.
  */
 export const useHidesLinkPreviews = () =>
-  useDocument((state) => {
-    const root = state.nodes[state.rootId];
-    return (
-      selectHasFlag(state, SUPPRESS_EMBEDS_FLAG) &&
-      root?.type === "message" &&
-      childIds(root, "embeds").length === 0
-    );
-  });
+  useDocument(
+    (state) =>
+      selectHasFlag(state, SUPPRESS_EMBEDS_FLAG) && !selectHasEmbeds(state),
+  );
