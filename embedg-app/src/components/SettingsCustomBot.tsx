@@ -18,6 +18,14 @@ import ConfirmModal from "./ConfirmModal";
 import PremiumSuggest from "./PremiumSuggest";
 import clsx from "clsx";
 
+// The dot on the bot's avatar for each status it can have.
+const statusDotColors = {
+  online: "bg-green",
+  idle: "bg-yellow",
+  dnd: "bg-red",
+  invisible: "bg-mist-500",
+};
+
 export default function SettingsCustomBot() {
   const guildId = useSendSettingsStore((s) => s.guildId);
   const createToast = useToasts((s) => s.create);
@@ -30,9 +38,7 @@ export default function SettingsCustomBot() {
 
   const [token, setToken] = useState("");
 
-  const [status, setStatus] = useState<"online" | "idle" | "dnd" | "invisible">(
-    "online",
-  );
+  const [status, setStatus] = useState<keyof typeof statusDotColors>("online");
   const [customStatus, setCustomStatus] = useState<string | null>(null);
 
   useEffect(() => {
@@ -187,13 +193,7 @@ export default function SettingsCustomBot() {
                     <div
                       className={clsx(
                         "h-3 w-3 rounded-full",
-                        status === "online"
-                          ? "bg-green"
-                          : status === "idle"
-                            ? "bg-yellow"
-                            : status === "dnd"
-                              ? "bg-red"
-                              : "bg-mist-500",
+                        statusDotColors[status] ?? "bg-mist-500",
                       )}
                     ></div>
                   </div>
