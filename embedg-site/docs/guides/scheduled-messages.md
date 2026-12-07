@@ -41,6 +41,10 @@ The **Calendar** tab shows the upcoming sends of all scheduled messages of the s
 
 When the channel is an announcement channel, check **Publish** to publish every message to the servers following the channel, like the Publish button in Discord does. Embed Generator needs the **Manage Messages** permission in the channel for it. Discord allows publishing 10 messages per hour in a channel. When a message can't be published, it's still sent and the scheduled message shows why it wasn't published.
 
+## Buttons That Give Roles
+
+Role actions on the buttons and select menus of a scheduled message, and actions that send to another channel, need everyone who shaped them to be allowed to do them. That's the member who created the schedule and the member who last saved it. It's also whoever last changed the [saved message's actions](./interactive-components#permissions-of-saved-message-actions). If the schedule or its saved message was last saved before this check was added, someone with the permission has to save it again. A schedule stops when the member who last saved it leaves the server.
+
 ## Checks and Errors
 
 When you save, the saved message is checked for errors, so a broken message is caught before its first send. **Send test** sends it to the channel right away.

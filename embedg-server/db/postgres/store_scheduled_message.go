@@ -77,6 +77,7 @@ func (c *Client) CreateScheduledMessage(ctx context.Context, msg model.Scheduled
 	row, err := c.Q.InsertScheduledMessage(ctx, pgmodel.InsertScheduledMessageParams{
 		ID:               msg.ID,
 		CreatorID:        msg.CreatorID.String(),
+		EditorID:         nullIDText(msg.EditorID),
 		GuildID:          msg.GuildID.String(),
 		ChannelID:        msg.ChannelID.String(),
 		MessageID:        pgtype.Text{String: msg.MessageID.ID.String(), Valid: msg.MessageID.Valid},
@@ -124,6 +125,7 @@ func (c *Client) UpdateScheduledMessage(ctx context.Context, msg model.Scheduled
 		CronTimezone:     pgtype.Text{String: msg.CronTimezone.String, Valid: msg.CronTimezone.Valid},
 		CronInterval:     int16(msg.CronInterval),
 		Crosspost:        msg.Crosspost,
+		EditorID:         nullIDText(msg.EditorID),
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -198,6 +200,7 @@ func rowToScheduledMessage(row pgmodel.ScheduledMessage) *model.ScheduledMessage
 	return &model.ScheduledMessage{
 		ID:                 row.ID,
 		CreatorID:          common.DefinitelyID(row.CreatorID),
+		EditorID:           nullID(row.EditorID),
 		GuildID:            common.DefinitelyID(row.GuildID),
 		ChannelID:          common.DefinitelyID(row.ChannelID),
 		MessageID:          nullID(row.MessageID),

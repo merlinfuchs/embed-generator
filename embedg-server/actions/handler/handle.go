@@ -318,7 +318,7 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 				continue
 			}
 
-			data, err := m.responseMessage(*interaction.GuildID(), action)
+			data, messagePerms, err := m.responseMessage(*interaction.GuildID(), action, derivedPerms)
 			if err != nil {
 				return err
 			}
@@ -355,7 +355,7 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 				AllowedMentions: actionAllowedMentions(action, data.AllowedMentions),
 			})
 			if newMsg != nil && !legacyPermissions {
-				err = m.parser.CreateActionsForMessage(context.TODO(), data.Actions, *derivedPerms, newMsg.ID, !action.Public)
+				err = m.parser.CreateActionsForMessage(context.TODO(), data.Actions, *messagePerms, newMsg.ID, !action.Public)
 				if err != nil {
 					return fmt.Errorf("failed to create actions for message: %w", err)
 				}
@@ -378,7 +378,8 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 				continue
 			}
 
-			data, err := m.responseMessage(*interaction.GuildID(), action)
+			// Components in DMs run nothing, so there are no permissions to carry on.
+			data, _, err := m.responseMessage(*interaction.GuildID(), action, derivedPerms)
 			if err != nil {
 				return err
 			}
@@ -424,7 +425,7 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 				continue
 			}
 
-			data, err := m.responseMessage(*interaction.GuildID(), action)
+			data, messagePerms, err := m.responseMessage(*interaction.GuildID(), action, derivedPerms)
 			if err != nil {
 				return err
 			}
@@ -462,7 +463,7 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 
 			if !legacyPermissions && newMsg != nil {
 				ephemeral := newMsg.Flags&discord.MessageFlagEphemeral != 0
-				err = m.parser.CreateActionsForMessage(context.TODO(), data.Actions, *derivedPerms, newMsg.ID, ephemeral)
+				err = m.parser.CreateActionsForMessage(context.TODO(), data.Actions, *messagePerms, newMsg.ID, ephemeral)
 				if err != nil {
 					return fmt.Errorf("failed to create actions for message: %w", err)
 				}
@@ -479,6 +480,7 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 
 			var msg discord.MessageCreate
 			var msgActions map[string]actions.ActionSet
+			var msgPerms *actions.ActionDerivedPermissions
 			if action.Type == actions.ActionTypeTextChannel {
 				content, err := templates.ParseAndExecute(action.Text)
 				if err != nil {
@@ -489,7 +491,7 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 					AllowedMentions: actionAllowedMentions(action, nil),
 				}
 			} else {
-				data, err := m.responseMessage(*interaction.GuildID(), action)
+				data, messagePerms, err := m.responseMessage(*interaction.GuildID(), action, derivedPerms)
 				if err != nil {
 					return err
 				}
@@ -511,6 +513,7 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 					AllowedMentions: actionAllowedMentions(action, data.AllowedMentions),
 				}
 				msgActions = data.Actions
+				msgPerms = messagePerms
 			}
 
 			newMsg, err := sendToChannel(restClient, channelID, msg)
@@ -519,7 +522,7 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 			}
 
 			if len(msgActions) != 0 {
-				err = m.parser.CreateActionsForMessage(context.TODO(), msgActions, *derivedPerms, newMsg.ID, false)
+				err = m.parser.CreateActionsForMessage(context.TODO(), msgActions, *msgPerms, newMsg.ID, false)
 				if err != nil {
 					return fmt.Errorf("failed to create actions for message: %w", err)
 				}
@@ -642,28 +645,41 @@ func templateErr(err error) error {
 }
 
 // responseMessage is the message an action responds with: the one it carries itself, or the saved
-// message it names.
-func (m *ActionHandler) responseMessage(guildID common.ID, action actions.Action) (*actions.MessageWithActions, error) {
+// message it names. It also returns the permissions the actions of that message run with. A message
+// the action carries was saved with the action. A saved message can have been changed since, so it
+// gets no more than its last editor may do. The permissions are nil when derivedPerms is.
+func (m *ActionHandler) responseMessage(
+	guildID common.ID,
+	action actions.Action,
+	derivedPerms *actions.ActionDerivedPermissions,
+) (*actions.MessageWithActions, *actions.ActionDerivedPermissions, error) {
 	if action.Message != nil {
-		return action.Message, nil
+		return action.Message, derivedPerms, nil
 	}
-	return m.savedMessage(guildID, action.TargetID)
+
+	data, editorPerms, err := m.savedMessage(guildID, action.TargetID)
+	if err != nil || derivedPerms == nil {
+		return data, nil, err
+	}
+	limited := derivedPerms.LimitedBy(editorPerms)
+	return data, &limited, nil
 }
 
-func (m *ActionHandler) savedMessage(guildID common.ID, id string) (*actions.MessageWithActions, error) {
+// savedMessage loads a saved message and what its last editor may do, nil when that isn't known.
+func (m *ActionHandler) savedMessage(guildID common.ID, id string) (*actions.MessageWithActions, *actions.ActionDerivedPermissions, error) {
 	msg, err := m.savedMessageStore.GetSavedMessageForGuild(context.TODO(), guildID, id)
 	if err != nil {
 		if errors.Is(err, store.ErrNotFound) {
-			return nil, userErr("The saved message used by this action doesn't exist anymore.")
+			return nil, nil, userErr("The saved message used by this action doesn't exist anymore.")
 		}
-		return nil, fmt.Errorf("failed to get saved message: %w", err)
+		return nil, nil, fmt.Errorf("failed to get saved message: %w", err)
 	}
 
 	data := &actions.MessageWithActions{}
 	if err := json.Unmarshal(msg.Data, data); err != nil {
-		return nil, fmt.Errorf("failed to unmarshal saved message: %w", err)
+		return nil, nil, fmt.Errorf("failed to unmarshal saved message: %w", err)
 	}
-	return data, nil
+	return data, msg.EditorPermissions, nil
 }
 
 // actionRole is the role of a role action, after checking that the creator of the action may
@@ -676,6 +692,12 @@ func actionRole(action actions.Action, derivedPerms *actions.ActionDerivedPermis
 
 	// For messages created before the permission context was added we don't run permission checks here
 	if derivedPerms != nil && !derivedPerms.CanManageRole(roleID) {
+		switch {
+		case derivedPerms.EditorUnrecorded:
+			return 0, userErr("This message comes from a saved or scheduled message that has to be saved again before it can %s the role <@&%s>. Someone who may manage the role has to save it, then send this message again.", verb, roleID)
+		case derivedPerms.Limited:
+			return 0, userErr("The user that has created this message and whoever last saved the saved or scheduled message it comes from both need permissions to %s the role <@&%s>.", verb, roleID)
+		}
 		return 0, userErr("The user that has created this message doesn't have permissions to %s the role <@&%s>.", verb, roleID)
 	}
 	return roleID, nil
@@ -693,6 +715,12 @@ func (m *ActionHandler) channelTarget(
 		return 0, userErr("This message is too old to send messages to other channels. Send it again to use this action.")
 	}
 	if !derivedPerms.CanSendToOtherChannels() {
+		switch {
+		case derivedPerms.EditorUnrecorded:
+			return 0, userErr("This message comes from a saved or scheduled message that has to be saved again before it can send messages to other channels. Someone with the Manage Webhooks permission has to save it, then send this message again.")
+		case derivedPerms.Limited:
+			return 0, userErr("The user that has created this message and whoever last saved the saved or scheduled message it comes from both need the Manage Webhooks permission in the server settings to send messages to other channels.")
+		}
 		return 0, userErr("The user that has created this message needs the Manage Webhooks permission in the server settings to send messages to other channels.")
 	}
 

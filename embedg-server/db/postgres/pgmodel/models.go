@@ -208,13 +208,14 @@ type Purchase struct {
 }
 
 type SavedMessage struct {
-	ID          string
-	CreatorID   string
-	GuildID     pgtype.Text
-	UpdatedAt   pgtype.Timestamp
-	Name        string
-	Description pgtype.Text
-	Data        []byte
+	ID                string
+	CreatorID         string
+	GuildID           pgtype.Text
+	UpdatedAt         pgtype.Timestamp
+	Name              string
+	Description       pgtype.Text
+	Data              []byte
+	EditorPermissions []byte
 }
 
 type SavedMessageVersion struct {
@@ -251,6 +252,7 @@ type ScheduledMessage struct {
 	RunTimes           []pgtype.Timestamp
 	Crosspost          bool
 	LastCrosspostError pgtype.Text
+	EditorID           pgtype.Text
 }
 
 type Session struct {

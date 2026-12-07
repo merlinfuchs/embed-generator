@@ -48,7 +48,7 @@ func (q *Queries) DeleteSavedMessageForCreator(ctx context.Context, arg DeleteSa
 }
 
 const deleteSavedMessageForGuild = `-- name: DeleteSavedMessageForGuild :one
-DELETE FROM saved_messages WHERE id = $1 AND guild_id = $2 RETURNING id, creator_id, guild_id, updated_at, name, description, data
+DELETE FROM saved_messages WHERE id = $1 AND guild_id = $2 RETURNING id, creator_id, guild_id, updated_at, name, description, data, editor_permissions
 `
 
 type DeleteSavedMessageForGuildParams struct {
@@ -67,12 +67,13 @@ func (q *Queries) DeleteSavedMessageForGuild(ctx context.Context, arg DeleteSave
 		&i.Name,
 		&i.Description,
 		&i.Data,
+		&i.EditorPermissions,
 	)
 	return i, err
 }
 
 const getSavedMessageForGuild = `-- name: GetSavedMessageForGuild :one
-SELECT id, creator_id, guild_id, updated_at, name, description, data FROM saved_messages WHERE guild_id = $1 AND id = $2
+SELECT id, creator_id, guild_id, updated_at, name, description, data, editor_permissions FROM saved_messages WHERE guild_id = $1 AND id = $2
 `
 
 type GetSavedMessageForGuildParams struct {
@@ -91,6 +92,7 @@ func (q *Queries) GetSavedMessageForGuild(ctx context.Context, arg GetSavedMessa
 		&i.Name,
 		&i.Description,
 		&i.Data,
+		&i.EditorPermissions,
 	)
 	return i, err
 }
@@ -130,7 +132,7 @@ func (q *Queries) GetSavedMessageNamesForGuild(ctx context.Context, arg GetSaved
 }
 
 const getSavedMessagesForCreator = `-- name: GetSavedMessagesForCreator :many
-SELECT id, creator_id, guild_id, updated_at, name, description, data FROM saved_messages WHERE creator_id = $1 AND guild_id IS NULL ORDER BY updated_at DESC
+SELECT id, creator_id, guild_id, updated_at, name, description, data, editor_permissions FROM saved_messages WHERE creator_id = $1 AND guild_id IS NULL ORDER BY updated_at DESC
 `
 
 func (q *Queries) GetSavedMessagesForCreator(ctx context.Context, creatorID string) ([]SavedMessage, error) {
@@ -150,6 +152,7 @@ func (q *Queries) GetSavedMessagesForCreator(ctx context.Context, creatorID stri
 			&i.Name,
 			&i.Description,
 			&i.Data,
+			&i.EditorPermissions,
 		); err != nil {
 			return nil, err
 		}
@@ -162,7 +165,7 @@ func (q *Queries) GetSavedMessagesForCreator(ctx context.Context, creatorID stri
 }
 
 const getSavedMessagesForGuild = `-- name: GetSavedMessagesForGuild :many
-SELECT id, creator_id, guild_id, updated_at, name, description, data FROM saved_messages WHERE guild_id = $1 ORDER BY updated_at DESC
+SELECT id, creator_id, guild_id, updated_at, name, description, data, editor_permissions FROM saved_messages WHERE guild_id = $1 ORDER BY updated_at DESC
 `
 
 func (q *Queries) GetSavedMessagesForGuild(ctx context.Context, guildID pgtype.Text) ([]SavedMessage, error) {
@@ -182,6 +185,7 @@ func (q *Queries) GetSavedMessagesForGuild(ctx context.Context, guildID pgtype.T
 			&i.Name,
 			&i.Description,
 			&i.Data,
+			&i.EditorPermissions,
 		); err != nil {
 			return nil, err
 		}
@@ -194,17 +198,18 @@ func (q *Queries) GetSavedMessagesForGuild(ctx context.Context, guildID pgtype.T
 }
 
 const insertSavedMessage = `-- name: InsertSavedMessage :one
-INSERT INTO saved_messages (id, creator_id, guild_id, updated_at, name, description, data) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, creator_id, guild_id, updated_at, name, description, data
+INSERT INTO saved_messages (id, creator_id, guild_id, updated_at, name, description, data, editor_permissions) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, creator_id, guild_id, updated_at, name, description, data, editor_permissions
 `
 
 type InsertSavedMessageParams struct {
-	ID          string
-	CreatorID   string
-	GuildID     pgtype.Text
-	UpdatedAt   pgtype.Timestamp
-	Name        string
-	Description pgtype.Text
-	Data        []byte
+	ID                string
+	CreatorID         string
+	GuildID           pgtype.Text
+	UpdatedAt         pgtype.Timestamp
+	Name              string
+	Description       pgtype.Text
+	Data              []byte
+	EditorPermissions []byte
 }
 
 func (q *Queries) InsertSavedMessage(ctx context.Context, arg InsertSavedMessageParams) (SavedMessage, error) {
@@ -216,6 +221,7 @@ func (q *Queries) InsertSavedMessage(ctx context.Context, arg InsertSavedMessage
 		arg.Name,
 		arg.Description,
 		arg.Data,
+		arg.EditorPermissions,
 	)
 	var i SavedMessage
 	err := row.Scan(
@@ -226,21 +232,24 @@ func (q *Queries) InsertSavedMessage(ctx context.Context, arg InsertSavedMessage
 		&i.Name,
 		&i.Description,
 		&i.Data,
+		&i.EditorPermissions,
 	)
 	return i, err
 }
 
 const updateSavedMessageForCreator = `-- name: UpdateSavedMessageForCreator :one
-UPDATE saved_messages SET updated_at = $3, name = $4, description = $5, data = COALESCE($6, data) WHERE id = $1 AND creator_id = $2 AND guild_id IS NULL RETURNING id, creator_id, guild_id, updated_at, name, description, data
+UPDATE saved_messages SET updated_at = $3, name = $4, description = $5, data = COALESCE($6, data), editor_permissions = CASE WHEN $7::boolean THEN $8::jsonb ELSE editor_permissions END WHERE id = $1 AND creator_id = $2 AND guild_id IS NULL RETURNING id, creator_id, guild_id, updated_at, name, description, data, editor_permissions
 `
 
 type UpdateSavedMessageForCreatorParams struct {
-	ID          string
-	CreatorID   string
-	UpdatedAt   pgtype.Timestamp
-	Name        string
-	Description pgtype.Text
-	Data        []byte
+	ID                string
+	CreatorID         string
+	UpdatedAt         pgtype.Timestamp
+	Name              string
+	Description       pgtype.Text
+	Data              []byte
+	ReplaceEditor     bool
+	EditorPermissions []byte
 }
 
 func (q *Queries) UpdateSavedMessageForCreator(ctx context.Context, arg UpdateSavedMessageForCreatorParams) (SavedMessage, error) {
@@ -251,6 +260,8 @@ func (q *Queries) UpdateSavedMessageForCreator(ctx context.Context, arg UpdateSa
 		arg.Name,
 		arg.Description,
 		arg.Data,
+		arg.ReplaceEditor,
+		arg.EditorPermissions,
 	)
 	var i SavedMessage
 	err := row.Scan(
@@ -261,21 +272,24 @@ func (q *Queries) UpdateSavedMessageForCreator(ctx context.Context, arg UpdateSa
 		&i.Name,
 		&i.Description,
 		&i.Data,
+		&i.EditorPermissions,
 	)
 	return i, err
 }
 
 const updateSavedMessageForGuild = `-- name: UpdateSavedMessageForGuild :one
-UPDATE saved_messages SET updated_at = $3, name = $4, description = $5, data = COALESCE($6, data) WHERE id = $1 AND guild_id = $2 RETURNING id, creator_id, guild_id, updated_at, name, description, data
+UPDATE saved_messages SET updated_at = $3, name = $4, description = $5, data = COALESCE($6, data), editor_permissions = CASE WHEN $7::boolean THEN $8::jsonb ELSE editor_permissions END WHERE id = $1 AND guild_id = $2 RETURNING id, creator_id, guild_id, updated_at, name, description, data, editor_permissions
 `
 
 type UpdateSavedMessageForGuildParams struct {
-	ID          string
-	GuildID     pgtype.Text
-	UpdatedAt   pgtype.Timestamp
-	Name        string
-	Description pgtype.Text
-	Data        []byte
+	ID                string
+	GuildID           pgtype.Text
+	UpdatedAt         pgtype.Timestamp
+	Name              string
+	Description       pgtype.Text
+	Data              []byte
+	ReplaceEditor     bool
+	EditorPermissions []byte
 }
 
 func (q *Queries) UpdateSavedMessageForGuild(ctx context.Context, arg UpdateSavedMessageForGuildParams) (SavedMessage, error) {
@@ -286,6 +300,8 @@ func (q *Queries) UpdateSavedMessageForGuild(ctx context.Context, arg UpdateSave
 		arg.Name,
 		arg.Description,
 		arg.Data,
+		arg.ReplaceEditor,
+		arg.EditorPermissions,
 	)
 	var i SavedMessage
 	err := row.Scan(
@@ -296,6 +312,7 @@ func (q *Queries) UpdateSavedMessageForGuild(ctx context.Context, arg UpdateSave
 		&i.Name,
 		&i.Description,
 		&i.Data,
+		&i.EditorPermissions,
 	)
 	return i, err
 }

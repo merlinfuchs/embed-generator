@@ -252,9 +252,15 @@ func (m *ScheduledMessageManager) channelGone(ctx context.Context, channelID com
 	)
 }
 
+// loadedMessage is the saved message of a scheduled message, with what its last editor may do.
+type loadedMessage struct {
+	*actions.MessageWithActions
+	editorPermissions *actions.ActionDerivedPermissions
+}
+
 // loadMessage reads the saved message of a scheduled message and the templates it can use, whose
 // lookups report failures on our side to templateSource.
-func (m *ScheduledMessageManager) loadMessage(ctx context.Context, scheduledMessage model.ScheduledMessage, features model.PlanFeatures, templateSource template.Source) (*actions.MessageWithActions, *template.TemplateContext, error) {
+func (m *ScheduledMessageManager) loadMessage(ctx context.Context, scheduledMessage model.ScheduledMessage, features model.PlanFeatures, templateSource template.Source) (*loadedMessage, *template.TemplateContext, error) {
 	savedMsg, err := m.savedMessageStore.GetSavedMessageForGuild(ctx, scheduledMessage.GuildID, scheduledMessage.SavedMessageID)
 	if err != nil {
 		if errors.Is(err, store.ErrNotFound) {
@@ -282,17 +288,18 @@ func (m *ScheduledMessageManager) loadMessage(ctx context.Context, scheduledMess
 			return nil, nil, skipWith(fmt.Sprintf("Your plan allows up to %d actions per component.", features.MaxActionsPerComponent), nil)
 		}
 	}
-	return data, templates, nil
+	return &loadedMessage{MessageWithActions: data, editorPermissions: savedMsg.EditorPermissions}, templates, nil
 }
 
 // CheckScheduledMessage checks that the saved message of a scheduled message can be sent, as far
 // as that works without sending it. Its templates are only parsed, running them can change KV
 // entries.
 func (m *ScheduledMessageManager) CheckScheduledMessage(ctx context.Context, scheduledMessage model.ScheduledMessage, features model.PlanFeatures) error {
-	data, templates, err := m.loadMessage(ctx, scheduledMessage, features, template.NewSource(ctx, m.guildState))
+	loaded, templates, err := m.loadMessage(ctx, scheduledMessage, features, template.NewSource(ctx, m.guildState))
 	if err != nil {
 		return err
 	}
+	data := loaded.MessageWithActions
 	if err := templates.CheckMessage(data); err != nil {
 		return skipWith("Template error: "+err.Error(), err)
 	}
@@ -309,10 +316,11 @@ func (m *ScheduledMessageManager) SendScheduledMessage(ctx context.Context, sche
 	}
 
 	templateSource := template.NewSource(ctx, m.guildState)
-	data, templates, err := m.loadMessage(ctx, scheduledMessage, features, templateSource)
+	loaded, templates, err := m.loadMessage(ctx, scheduledMessage, features, templateSource)
 	if err != nil {
 		return 0, err
 	}
+	data := loaded.MessageWithActions
 
 	if err := templates.ParseAndExecuteMessage(data); err != nil {
 		// Unless a lookup behind the template failed, it fails the same way on the next try.
@@ -346,23 +354,26 @@ func (m *ScheduledMessageManager) SendScheduledMessage(ctx context.Context, sche
 		return 0, skipWith("Invalid poll: "+err.Error(), err)
 	}
 
-	// Actions carry the creator's authority, so resolve the creator before sending. Without a member
-	// the message would go out with empty permissions attached to its actions.
+	// Actions carry the authority of the creator and the last editor, so resolve both before sending.
+	// Without the members the message would go out with empty permissions attached to its actions.
 	hasActions := len(data.Actions) != 0
 
-	var creator *discord.Member
+	var creator, editor *discord.Member
 	if hasActions {
-		creator, err = m.rest.GetMember(scheduledMessage.GuildID, scheduledMessage.CreatorID, rest.WithCtx(ctx))
+		creator, err = m.author(ctx, scheduledMessage.GuildID, scheduledMessage.CreatorID, "The member who created it left the server.")
 		if err != nil {
-			if common.IsDiscordRestErrorCode(
-				err,
-				rest.JSONErrorCodeUnknownMember,
-				rest.JSONErrorCodeUnknownGuild,
-				rest.JSONErrorCodeMissingAccess,
-			) {
-				return 0, stopWith("The member who created it left the server.")
+			return 0, err
+		}
+
+		// Without a recorded editor the actions get no permissions.
+		switch editorID := scheduledMessage.EditorID; {
+		case editorID.Valid && editorID.ID == scheduledMessage.CreatorID:
+			editor = creator
+		case editorID.Valid:
+			editor, err = m.author(ctx, scheduledMessage.GuildID, editorID.ID, "The member who last saved it left the server. Save it again to resume it.")
+			if err != nil {
+				return 0, err
 			}
-			return 0, fmt.Errorf("failed to get scheduled message creator: %w", err)
 		}
 	}
 
@@ -433,7 +444,7 @@ func (m *ScheduledMessageManager) SendScheduledMessage(ctx context.Context, sche
 		return msg.ID, nil
 	}
 
-	permContext, err := m.actionParser.DerivePermissionsForActions(ctx, *creator, scheduledMessage.GuildID, scheduledMessage.ChannelID)
+	permContext, err := m.actionPermissions(ctx, scheduledMessage, creator, editor, loaded.editorPermissions)
 	if err != nil {
 		slog.Error(
 			"Failed to create permission context for scheduled message actions",
@@ -453,6 +464,54 @@ func (m *ScheduledMessageManager) SendScheduledMessage(ctx context.Context, sche
 	}
 
 	return msg.ID, nil
+}
+
+// author resolves a member whose authority the actions of a scheduled message need, and stops the
+// scheduled message with leftReason when they're gone.
+func (m *ScheduledMessageManager) author(ctx context.Context, guildID common.ID, userID common.ID, leftReason string) (*discord.Member, error) {
+	member, err := m.rest.GetMember(guildID, userID, rest.WithCtx(ctx))
+	if err != nil {
+		if common.IsDiscordRestErrorCode(
+			err,
+			rest.JSONErrorCodeUnknownMember,
+			rest.JSONErrorCodeUnknownGuild,
+			rest.JSONErrorCodeMissingAccess,
+		) {
+			return nil, stopWith(leftReason)
+		}
+		return nil, fmt.Errorf("failed to get member of scheduled message: %w", err)
+	}
+	return member, nil
+}
+
+// actionPermissions is what the actions of a sent scheduled message may do: only what its creator,
+// whoever last saved it and whoever last saved the actions of its saved message all may. editor is
+// nil when the scheduled message has none recorded.
+func (m *ScheduledMessageManager) actionPermissions(
+	ctx context.Context,
+	scheduledMessage model.ScheduledMessage,
+	creator *discord.Member,
+	editor *discord.Member,
+	savedMessageEditor *actions.ActionDerivedPermissions,
+) (actions.ActionDerivedPermissions, error) {
+	perms, err := m.actionParser.DerivePermissionsForActions(ctx, *creator, scheduledMessage.GuildID, scheduledMessage.ChannelID)
+	if err != nil {
+		return actions.ActionDerivedPermissions{}, err
+	}
+
+	var editorPerms *actions.ActionDerivedPermissions
+	switch {
+	case editor == creator:
+		editorPerms = &perms
+	case editor != nil:
+		derived, err := m.actionParser.DerivePermissionsForActions(ctx, *editor, scheduledMessage.GuildID, scheduledMessage.ChannelID)
+		if err != nil {
+			return actions.ActionDerivedPermissions{}, err
+		}
+		editorPerms = &derived
+	}
+
+	return perms.LimitedBy(editorPerms).LimitedBy(savedMessageEditor), nil
 }
 
 // How long publishing a sent message may take. Past Discord's limit of 10 per hour in a channel the

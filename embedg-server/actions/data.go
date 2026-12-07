@@ -351,6 +351,12 @@ type ActionDerivedPermissions struct {
 	GuildPermissions   uint64      `json:"guild_permissions"`
 	ChannelPermissions uint64      `json:"channel_permissions"`
 	AllowedRoleIDs     []common.ID `json:"lower_role_ids"`
+	// Limited is set once the permissions were narrowed down to what the editor of a saved or
+	// scheduled message may do too.
+	Limited bool `json:"limited,omitempty"`
+	// EditorUnrecorded is set when that editor isn't known, which allows nothing until the saved or
+	// scheduled message is saved again.
+	EditorUnrecorded bool `json:"editor_unrecorded,omitempty"`
 }
 
 // ParsePermissions reads a permission bit set as Discord writes it. It has to name at least one

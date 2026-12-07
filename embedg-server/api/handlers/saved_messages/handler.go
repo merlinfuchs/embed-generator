@@ -11,6 +11,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/merlinfuchs/embed-generator/embedg-server/access"
 	"github.com/merlinfuchs/embed-generator/embedg-server/actions"
+	"github.com/merlinfuchs/embed-generator/embedg-server/actions/parser"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/session"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/wire"
@@ -22,14 +23,16 @@ import (
 
 type SavedMessagesHandler struct {
 	savedMessageStore store.SavedMessageStore
+	actionParser      *parser.ActionParser
 	am                *access.AccessManager
 	planStore         store.PlanStore
 	auditLog          *audit.Logger
 }
 
-func New(savedMessageStore store.SavedMessageStore, am *access.AccessManager, planStore store.PlanStore, auditLog *audit.Logger) *SavedMessagesHandler {
+func New(savedMessageStore store.SavedMessageStore, actionParser *parser.ActionParser, am *access.AccessManager, planStore store.PlanStore, auditLog *audit.Logger) *SavedMessagesHandler {
 	return &SavedMessagesHandler{
 		savedMessageStore: savedMessageStore,
+		actionParser:      actionParser,
 		am:                am,
 		planStore:         planStore,
 		auditLog:          auditLog,
@@ -102,6 +105,10 @@ func (h *SavedMessagesHandler) HandleCreateSavedMessage(c *fiber.Ctx, req wire.S
 	if err := checkActionMessages(features, req.Data); err != nil {
 		return err
 	}
+	editorPerms, err := h.saverPermissions(c, session, guildID, req.Data)
+	if err != nil {
+		return err
+	}
 
 	message, err := h.savedMessageStore.CreateSavedMessage(c.UserContext(), model.SavedMessage{
 		ID:          common.InternalID(),
@@ -111,6 +118,8 @@ func (h *SavedMessagesHandler) HandleCreateSavedMessage(c *fiber.Ctx, req wire.S
 		Name:        req.Name,
 		Description: req.Description,
 		Data:        req.Data,
+
+		EditorPermissions: editorPerms,
 	})
 	if err != nil {
 		slog.Error("Failed to create saved message", slog.Any("error", err))
@@ -159,6 +168,11 @@ func (h *SavedMessagesHandler) HandleUpdateSavedMessage(c *fiber.Ctx, req wire.S
 			return err
 		}
 		keepVersions = features.MaxSavedMessageVersions
+
+		update.EditorPermissions, err = h.updatedEditorPermissions(c, session, guildID, messageID, req.Data)
+		if err != nil {
+			return err
+		}
 	}
 
 	var message *model.SavedMessage
@@ -239,8 +253,13 @@ func (h *SavedMessagesHandler) HandleImportSavedMessages(c *fiber.Ctx, req wire.
 	if err := h.checkSavedMessageLimit(c.UserContext(), features, session.UserID, guildID, len(req.Messages)); err != nil {
 		return err
 	}
-	for _, msg := range req.Messages {
+	editorPerms := make([]*actions.ActionDerivedPermissions, len(req.Messages))
+	for i, msg := range req.Messages {
 		if err := checkActionMessages(features, msg.Data); err != nil {
+			return err
+		}
+		// Resolved before anything is created, so a failure doesn't leave half an import.
+		if editorPerms[i], err = h.saverPermissions(c, session, guildID, msg.Data); err != nil {
 			return err
 		}
 	}
@@ -256,6 +275,8 @@ func (h *SavedMessagesHandler) HandleImportSavedMessages(c *fiber.Ctx, req wire.
 			Name:        msg.Name,
 			Description: msg.Description,
 			Data:        msg.Data,
+
+			EditorPermissions: editorPerms[i],
 		})
 		if err != nil {
 			slog.Error("Failed to create saved message", slog.Any("error", err))
