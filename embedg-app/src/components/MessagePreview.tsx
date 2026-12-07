@@ -89,7 +89,7 @@ export default function MessagePreview({ msg, unfurledComponent }: Props) {
                 <>
                   {!!msg.content && (
                     <div className="discord-message-body">
-                      <Markup content={msg.content} />
+                      <Markup content={msg.content} jumboEmoji />
                     </div>
                   )}
 
