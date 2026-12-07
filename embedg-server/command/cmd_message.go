@@ -199,14 +199,16 @@ func (g *CommandHandler) dumpMessage(ctx context.Context, message *discord.Messa
 		return nil, fmt.Errorf("failed to retrieve actions for message: %w", err)
 	}
 
-	return json.MarshalIndent(actions.MessageWithActions{
+	data := actions.MessageWithActions{
 		Username:   message.Author.Username,
 		AvatarURL:  message.Author.EffectiveAvatarURL(discord.WithSize(1024)),
 		Content:    message.Content,
 		Embeds:     actions.EmbedsFromDiscord(message.Embeds),
 		Components: components,
 		Actions:    actionSets,
-		// The other flags describe the message as it is now, like embeds hidden in Discord.
-		Flags: message.Flags & discord.MessageFlagIsComponentsV2,
-	}, "", "  ")
+		// The other flags describe the message as it is now, like it being silent.
+		Flags: message.Flags & (discord.MessageFlagIsComponentsV2 | discord.MessageFlagSuppressEmbeds),
+	}
+	data.ShowEmbeds()
+	return json.MarshalIndent(data, "", "  ")
 }

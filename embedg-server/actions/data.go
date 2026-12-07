@@ -52,8 +52,8 @@ func EmbedsFromDiscord(embeds []discord.Embed) []Embed {
 // "timestamp": "" for an embed without one, which time.Time rejects; anything else that
 // isn't a date is still an error.
 //
-// It also drops the suppress embeds flag, which hides every embed in the message. Drafts restored
-// from a message whose link preview was hidden in Discord carry it without the user knowing.
+// It also drops the suppress embeds flag from a message with embeds, as Discord would hide them
+// too. Imported and older saved messages can carry it without the user knowing.
 func (m *MessageWithActions) UnmarshalJSON(data []byte) error {
 	type message MessageWithActions
 	// Without its UnmarshalJSON, which would otherwise be promoted and decode the whole embed.
@@ -73,7 +73,6 @@ func (m *MessageWithActions) UnmarshalJSON(data []byte) error {
 	}
 
 	*m = MessageWithActions(raw.message)
-	m.Flags &^= discord.MessageFlagSuppressEmbeds
 	m.Embeds = nil
 	if raw.Embeds != nil {
 		m.Embeds = make([]Embed, 0, len(raw.Embeds))
@@ -89,7 +88,16 @@ func (m *MessageWithActions) UnmarshalJSON(data []byte) error {
 		}
 		m.Embeds = append(m.Embeds, Embed{Embed: embed, TimestampNow: e.TimestampNow})
 	}
+	m.ShowEmbeds()
 	return nil
+}
+
+// ShowEmbeds drops the suppress embeds flag from a message with embeds, which it would hide. Only a
+// message without embeds can hide its link previews.
+func (m *MessageWithActions) ShowEmbeds() {
+	if len(m.Embeds) > 0 {
+		m.Flags &^= discord.MessageFlagSuppressEmbeds
+	}
 }
 
 // SendTime is the time of sending for a message: now for a new one, or the time the edited message
@@ -161,10 +169,11 @@ func (m MessageWithActions) ComponentsV2Enabled() bool {
 }
 
 // EditFlags are the flags to edit a message with. They turn it into a Components V2 one, which
-// Discord needs to be told on edits too. Sending them either way also shows embeds that were hidden
-// in Discord, which an edit without flags leaves hidden.
+// Discord needs to be told on edits too, and hide its link previews when the message says so.
+// Sending them either way also shows embeds that were hidden in Discord, which an edit without
+// flags leaves hidden.
 func (m MessageWithActions) EditFlags() *discord.MessageFlags {
-	flags := m.Flags & discord.MessageFlagIsComponentsV2
+	flags := m.Flags & (discord.MessageFlagIsComponentsV2 | discord.MessageFlagSuppressEmbeds)
 	return &flags
 }
 

@@ -40,6 +40,10 @@ export const changelog: ChangeDay[] = [
       {
         title: "Copy or paste an embed link as JSON in the Embed Links tool",
       },
+      {
+        title:
+          "Hide the link previews of a message without embeds in Message Settings",
+      },
     ],
   },
   {

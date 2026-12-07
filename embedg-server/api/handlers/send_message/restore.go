@@ -110,9 +110,10 @@ func (h *SendMessageHandler) HandleRestoreMessageFromWebhook(c *fiber.Ctx, req w
 // them. Fluxer's edits leave the files as they are, so its messages keep their URLs and there is
 // nothing to keep.
 func restoreResponse(c *fiber.Ctx, data *actions.MessageWithActions, attachments []discord.Attachment, editReplacesFiles bool) error {
-	// The other flags describe the message as it is now, like embeds the user hid in Discord. Kept,
-	// they would go out with every message sent from the draft and hide its embeds too.
-	data.Flags &= discord.MessageFlagIsComponentsV2
+	// The other flags describe the message as it is now, like it being silent. Hidden link previews
+	// are kept so an edit doesn't show them again, but not on a message with embeds.
+	data.Flags &= discord.MessageFlagIsComponentsV2 | discord.MessageFlagSuppressEmbeds
+	data.ShowEmbeds()
 
 	files, kept := downloadMessageAttachments(c.UserContext(), attachmentClient, attachments)
 	if editReplacesFiles {

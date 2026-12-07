@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import EditorAllowedMentions from "../../components/EditorAllowedMentions";
 import EditorSilentSetting from "../../components/EditorSilentSetting";
+import EditorSuppressEmbedsSetting from "../../components/EditorSuppressEmbedsSetting";
 import Modal from "../../components/Modal";
 
 export default function MessageSettingsView() {
@@ -13,6 +14,9 @@ export default function MessageSettingsView() {
         <EditorAllowedMentions />
         <div className="mt-5">
           <EditorSilentSetting />
+        </div>
+        <div className="mt-5">
+          <EditorSuppressEmbedsSetting />
         </div>
         <div className="flex justify-end mt-5">
           <button

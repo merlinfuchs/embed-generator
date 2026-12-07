@@ -11,6 +11,7 @@ import {
   ACTION_ROWS_LIMIT,
   COMPONENTS_V2_FLAG,
   COMPONENTS_V2_LIMIT,
+  SUPPRESS_EMBEDS_FLAG,
   SUPPRESS_NOTIFICATIONS_FLAG,
 } from "../discord/schema";
 import type {
@@ -275,7 +276,11 @@ export interface DocumentStore extends DocumentData, ActionSetActions {
   setComponentsV2(enabled: boolean): void;
 }
 
-export { COMPONENTS_V2_FLAG, SUPPRESS_NOTIFICATIONS_FLAG };
+export {
+  COMPONENTS_V2_FLAG,
+  SUPPRESS_EMBEDS_FLAG,
+  SUPPRESS_NOTIFICATIONS_FLAG,
+};
 
 /**
  * How many children a slot holds, as the message schema enforces it. Kept here
@@ -554,7 +559,8 @@ export const createDocumentStore = (
             // The two modes cannot hold each other's content, so the toggle
             // replaces the message rather than editing it. Components valid
             // in the new mode carry over with their actions, as do who
-            // gets pinged and whether it's silent.
+            // gets pinged, whether it's silent and whether link previews
+            // are hidden.
             setComponentsV2: (enabled) => {
               const { message } = toMessage(get());
               // Everything is valid in components v2, only action rows outside of it.
@@ -571,10 +577,12 @@ export const createDocumentStore = (
               set(
                 fromMessage({
                   ...template,
-                  // Silent is about sending, not about the content.
+                  // Silent and hidden link previews are about sending, not
+                  // about the content.
                   flags:
                     (template.flags ?? 0) |
-                    ((message.flags ?? 0) & SUPPRESS_NOTIFICATIONS_FLAG),
+                    ((message.flags ?? 0) &
+                      (SUPPRESS_NOTIFICATIONS_FLAG | SUPPRESS_EMBEDS_FLAG)),
                   allowed_mentions: message.allowed_mentions,
                   components,
                   actions: Object.fromEntries(
@@ -820,3 +828,21 @@ export function usePollWithAttachments() {
 /** Whether the message is sent without notifying anyone. */
 export const useSilent = () =>
   useDocument((state) => selectHasFlag(state, SUPPRESS_NOTIFICATIONS_FLAG));
+
+function selectHasEmbeds(state: DocumentData) {
+  const root = state.nodes[state.rootId];
+  return root?.type === "message" && childIds(root, "embeds").length > 0;
+}
+
+/** Whether the message has embeds of its own. */
+export const useHasEmbeds = () => useDocument(selectHasEmbeds);
+
+/**
+ * Whether the message is sent with its link previews hidden. The server drops the flag from a
+ * message with embeds, which Discord would hide too.
+ */
+export const useHidesLinkPreviews = () =>
+  useDocument(
+    (state) =>
+      selectHasFlag(state, SUPPRESS_EMBEDS_FLAG) && !selectHasEmbeds(state),
+  );
