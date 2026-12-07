@@ -37,10 +37,6 @@ export const changelog: ChangeDay[] = [
         title:
           "Restoring a message keeps the order of its files, and files too large for the editor stay on the message when you edit it",
       },
-      {
-        title:
-          "The browser tab shows which page you're on, like Saved Messages or Server Settings",
-      },
     ],
   },
   {
