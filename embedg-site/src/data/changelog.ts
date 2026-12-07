@@ -1,7 +1,8 @@
 // What changed in Embed Generator, newest first. Shown on /changelog.
 //
-// A PR that users would notice adds a change under the day it's merged, newest day first. Bigger
-// changes get a text and a link. Small ones only get a title and show as a list under the day.
+// A PR with a new feature or a big change adds a change under the day it's merged, newest day
+// first. Polish, small tweaks and small fixes don't get one. Bigger changes get a text and a link.
+// Smaller ones only get a title and show as a list under the day.
 
 export interface Change {
   title: string;
