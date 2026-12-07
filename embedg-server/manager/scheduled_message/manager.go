@@ -275,6 +275,10 @@ func (m *ScheduledMessageManager) loadMessage(ctx context.Context, scheduledMess
 	if err != nil {
 		return nil, nil, skipWith("The saved message is invalid: "+err.Error(), err)
 	}
+	// Components V2 messages are sent without their poll, see PollForSend.
+	if scheduledMessage.NoPoll && data.Poll != nil && !data.ComponentsV2Enabled() {
+		return nil, nil, stopWith("A message with a poll can't be sticky. Posting it again would lose the votes.")
+	}
 
 	// The plan may have shrunk since the message was saved.
 	for _, actionSet := range data.Actions {
@@ -319,10 +323,6 @@ func (m *ScheduledMessageManager) SendScheduledMessage(ctx context.Context, sche
 
 	return msg.ID, nil
 }
-
-// CreatorLeftReason is why a message with actions stops when the member whose permissions they
-// use left the server.
-const CreatorLeftReason = "The member who created it left the server."
 
 // DeliverMessage sends or edits the saved message like a scheduled message does, with its
 // templates and actions, but leaves it out of the audit log. Sticky messages post through it,
@@ -385,7 +385,7 @@ func (m *ScheduledMessageManager) DeliverMessage(ctx context.Context, scheduledM
 				rest.JSONErrorCodeUnknownGuild,
 				rest.JSONErrorCodeMissingAccess,
 			) {
-				return nil, stopWith(CreatorLeftReason)
+				return nil, stopWith("The member whose permissions its actions use left the server.")
 			}
 			return nil, fmt.Errorf("failed to get scheduled message creator: %w", err)
 		}

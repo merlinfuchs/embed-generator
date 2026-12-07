@@ -1,7 +1,6 @@
 import type { StickyMessageWire } from "../api/wire";
 
 export function formatCooldown(seconds: number) {
-  if (seconds % 3600 === 0) return plural(seconds / 3600, "hour");
   if (seconds % 60 === 0) return plural(seconds / 60, "minute");
   return plural(seconds, "second");
 }

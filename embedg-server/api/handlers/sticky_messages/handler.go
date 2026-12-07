@@ -67,9 +67,6 @@ func (h *StickyMessageHandler) checkRequest(c *fiber.Ctx, features model.PlanFea
 	}
 
 	err = h.manager.Check(c.UserContext(), sticky, features)
-	if errors.Is(err, sticky_messages.ErrPoll) {
-		return handlers.BadRequest("invalid_saved_message", sticky_messages.ErrPoll.Message)
-	}
 	if err != nil {
 		if reason, ok := scheduled_messages.UserFailure(err); ok {
 			return handlers.BadRequest("invalid_saved_message", reason)
@@ -85,8 +82,9 @@ func (h *StickyMessageHandler) checkRequest(c *fiber.Ctx, features model.PlanFea
 // keep the sticky message from being deleted.
 func (h *StickyMessageHandler) checkCurrentChannels(c *fiber.Ctx, sticky model.StickyMessage) error {
 	session := c.Locals("session").(*session.Session)
-	for _, channelID := range []common.ID{sticky.ChannelID, sticky.MessageChannelID.ID} {
-		if channelID == 0 {
+	for i, channelID := range []common.ID{sticky.ChannelID, sticky.MessageChannelID.ID} {
+		// The posted message is usually in the channel it's for.
+		if channelID == 0 || (i == 1 && channelID == sticky.ChannelID) {
 			continue
 		}
 		access, err := h.am.GetChannelAccessForSession(c.UserContext(), session, channelID)
@@ -118,10 +116,14 @@ func checkChannelType(channelType discord.ChannelType) error {
 	return handlers.BadRequest("invalid_channel", "Sticky messages only work in channels and threads you can chat in. For a forum, pick one of its posts.")
 }
 
+func planLimitError(features model.PlanFeatures) error {
+	return handlers.Forbidden("insufficient_plan", sticky_messages.PlanLimitReason(features.MaxStickyMessages))
+}
+
 // checkLimit rejects another sticky message past the plan's limit.
 func checkLimit(features model.PlanFeatures, existing []model.StickyMessage) error {
 	if len(existing) >= features.MaxStickyMessages {
-		return handlers.Forbidden("insufficient_plan", sticky_messages.PlanLimitReason(features.MaxStickyMessages))
+		return planLimitError(features)
 	}
 	return nil
 }
@@ -229,14 +231,14 @@ func (h *StickyMessageHandler) HandleUpdateStickyMessage(c *fiber.Ctx, req wire.
 
 	// After a downgrade there can be more than the plan allows. The oldest ones keep running,
 	// the others can't be enabled but can still be disabled or deleted. Turning on a paused one
-	// also needs room next to the ones running, or it would stop a newer one.
+	// needs room next to all the ones running, or it would stop a newer one.
 	if req.Enabled {
-		allowed := sticky_messages.WithinPlan(existing, stickyID, features.MaxStickyMessages)
-		if !existing[i].Enabled {
-			allowed = allowed && sticky_messages.CanEnable(existing, stickyID, features.MaxStickyMessages)
+		allowed := sticky_messages.CanEnable(existing, stickyID, features.MaxStickyMessages)
+		if existing[i].Enabled {
+			allowed = sticky_messages.WithinPlan(existing, stickyID, features.MaxStickyMessages)
 		}
 		if !allowed {
-			return handlers.Forbidden("insufficient_plan", sticky_messages.PlanLimitReason(features.MaxStickyMessages))
+			return planLimitError(features)
 		}
 	}
 

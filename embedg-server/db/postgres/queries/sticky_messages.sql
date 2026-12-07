@@ -1,5 +1,8 @@
 -- name: GetEnabledStickyMessages :many
-SELECT * FROM sticky_messages WHERE enabled = true;
+-- Only those of guilds on the given shards, see sharding.ShardIDByGuild.
+SELECT * FROM sticky_messages
+WHERE enabled = true
+  AND (guild_id::bigint >> 22) % sqlc.arg(shard_count)::bigint = ANY(sqlc.arg(shard_ids)::bigint[]);
 
 -- name: GetStickyMessages :many
 SELECT * FROM sticky_messages WHERE guild_id = $1 ORDER BY created_at, id;

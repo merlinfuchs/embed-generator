@@ -491,7 +491,7 @@ const stateBadges: Record<MessageState, [string, string]> = {
   stopped: ["Stopped", "bg-red/15 text-red"],
 };
 
-function StateBadge({ state }: { state: MessageState }) {
+export function StateBadge({ state }: { state: MessageState }) {
   const [label, className] = stateBadges[state];
   return (
     <div

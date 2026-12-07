@@ -47,8 +47,6 @@ func NewEmbedGenerator(config EmbedGeneratorConfig) (*EmbedGenerator, error) {
 	}
 
 	if config.Shards.Count > 0 {
-		intents := []gateway.Intents{gateway.IntentGuilds, gateway.IntentGuildWebhooks, gateway.IntentGuildMessages}
-
 		shardOpts := []sharding.ConfigOpt{
 			sharding.WithShardCount(config.Shards.Count),
 			sharding.WithShardIDs(config.Shards.IDs...),
@@ -60,7 +58,7 @@ func NewEmbedGenerator(config EmbedGeneratorConfig) (*EmbedGenerator, error) {
 				// Decoding all of that stalled the shard read loops until they missed heartbeats, so
 				// MessageFilter drops the ones nothing needs before they are decoded. Sticky messages
 				// are the only thing that needs them.
-				gateway.WithIntents(intents...),
+				gateway.WithIntents(gateway.IntentGuilds, gateway.IntentGuildWebhooks, gateway.IntentGuildMessages),
 				gateway.WithDispatchFilter(config.MessageFilter),
 			),
 		}

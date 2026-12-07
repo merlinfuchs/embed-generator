@@ -7,7 +7,6 @@ package sticky_messages
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -19,7 +18,6 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/events"
 	"github.com/disgoorg/disgo/rest"
-	"github.com/merlinfuchs/embed-generator/embedg-server/actions"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	scheduled_messages "github.com/merlinfuchs/embed-generator/embedg-server/manager/scheduled_message"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
@@ -83,14 +81,13 @@ type state struct {
 }
 
 type StickyMessageManager struct {
-	stickyStore       store.StickyMessageStore
-	savedMessageStore store.SavedMessageStore
-	messages          deliverer
-	webhooks          deleter
-	actions           actionDeleter
-	rest              channelClient
-	planStore         planProvider
-	shards            common.Shards
+	stickyStore store.StickyMessageStore
+	messages    deliverer
+	webhooks    deleter
+	actions     actionDeleter
+	rest        channelClient
+	planStore   planProvider
+	shards      common.Shards
 	// channels is told which channels have a sticky message, so their message events get through.
 	channels *ChannelFilter
 
@@ -102,7 +99,6 @@ type StickyMessageManager struct {
 
 func NewStickyMessageManager(
 	stickyStore store.StickyMessageStore,
-	savedMessageStore store.SavedMessageStore,
 	messages deliverer,
 	webhooks deleter,
 	actions actionDeleter,
@@ -112,17 +108,16 @@ func NewStickyMessageManager(
 	channels *ChannelFilter,
 ) *StickyMessageManager {
 	return &StickyMessageManager{
-		stickyStore:       stickyStore,
-		savedMessageStore: savedMessageStore,
-		messages:          messages,
-		webhooks:          webhooks,
-		actions:           actions,
-		rest:              rest,
-		planStore:         planStore,
-		shards:            shards,
-		channels:          channels,
-		states:            make(map[common.ID]*state),
-		wake:              make(chan struct{}, 1),
+		stickyStore: stickyStore,
+		messages:    messages,
+		webhooks:    webhooks,
+		actions:     actions,
+		rest:        rest,
+		planStore:   planStore,
+		shards:      shards,
+		channels:    channels,
+		states:      make(map[common.ID]*state),
+		wake:        make(chan struct{}, 1),
 	}
 }
 
@@ -157,6 +152,9 @@ func (m *StickyMessageManager) Run(ctx context.Context) {
 			refreshedAt = now
 		}
 
+		if budget <= 0 || len(slots) == cap(slots) {
+			continue
+		}
 		taken := m.takeDue(now, slots, budget)
 		budget -= len(taken)
 
@@ -176,7 +174,7 @@ func (m *StickyMessageManager) Run(ctx context.Context) {
 
 // refresh reads which sticky messages this instance looks after.
 func (m *StickyMessageManager) refresh(ctx context.Context, now time.Time) error {
-	messages, err := m.stickyStore.GetEnabledStickyMessages(ctx)
+	messages, err := m.stickyStore.GetEnabledStickyMessages(ctx, m.shards)
 	if err != nil {
 		return err
 	}
@@ -185,6 +183,7 @@ func (m *StickyMessageManager) refresh(ctx context.Context, now time.Time) error
 	defer m.mu.Unlock()
 
 	states := make(map[common.ID]*state, len(messages))
+	channels := make(map[common.ID]struct{}, len(messages))
 	for _, msg := range messages {
 		if !m.shards.Owns(msg.GuildID) {
 			continue
@@ -202,13 +201,9 @@ func (m *StickyMessageManager) refresh(ctx context.Context, now time.Time) error
 			s.saved = s.saved || s.busy
 		}
 		states[msg.ChannelID] = s
+		channels[msg.ChannelID] = struct{}{}
 	}
 	m.states = states
-
-	channels := make(map[common.ID]struct{}, len(states))
-	for id := range states {
-		channels[id] = struct{}{}
-	}
 	m.channels.set(channels)
 	return nil
 }
@@ -303,15 +298,16 @@ func (m *StickyMessageManager) notify(channelID common.ID, now time.Time) {
 	s, ok := m.states[channelID]
 	if ok {
 		s.notified = true
-		// A check that's waiting out a cooldown or a failure is already scheduled for the
-		// right time, it only gets pulled forward when it was waiting for a message.
-		if s.nextCheck.IsZero() {
-			s.nextCheck = now
-		}
+	}
+	// A check that's waiting out a cooldown or a failure is already scheduled for the right
+	// time, it only gets pulled forward when it was waiting for a message.
+	wake := ok && !s.busy && s.nextCheck.IsZero()
+	if wake {
+		s.nextCheck = now
 	}
 	m.mu.Unlock()
 
-	if ok {
+	if wake {
 		select {
 		case m.wake <- struct{}{}:
 		default:
@@ -387,11 +383,6 @@ func (m *StickyMessageManager) post(ctx context.Context, sticky model.StickyMess
 		return checkResult{}, m.stop(ctx, sticky, PlanLimitReason(features.MaxStickyMessages), now)
 	}
 
-	// The saved message may have gained a poll since the sticky message was saved.
-	if err := m.checkNoPoll(ctx, sticky); err != nil {
-		return m.failed(ctx, sticky, err, now)
-	}
-
 	msg, err := m.messages.DeliverMessage(ctx, asScheduledMessage(sticky))
 	if err != nil {
 		return m.failed(ctx, sticky, err, now)
@@ -440,14 +431,7 @@ func (m *StickyMessageManager) recordedPost(ctx context.Context, sticky model.St
 // failed stops a sticky message that can't be posted until someone fixes it, and has the others
 // tried again later.
 func (m *StickyMessageManager) failed(ctx context.Context, sticky model.StickyMessage, err error, now time.Time) (checkResult, error) {
-	if errors.Is(err, ErrPoll) {
-		return checkResult{}, m.stop(ctx, sticky, ErrPoll.Message, now)
-	}
 	if reason, ok := scheduled_messages.UserFailure(err); ok {
-		// Its actions use the permissions of whoever saved it last, not of whoever created it.
-		if reason == scheduled_messages.CreatorLeftReason {
-			reason = "The member who last saved it left the server."
-		}
 		return checkResult{}, m.stop(ctx, sticky, reason, now)
 	}
 	return checkResult{}, fmt.Errorf("failed to post sticky message: %w", err)
@@ -552,38 +536,9 @@ func (m *StickyMessageManager) remove(ctx context.Context, stickyID string, chan
 // without posting it. UserFailure of the scheduled messages says whether the user can fix an
 // error.
 func (m *StickyMessageManager) Check(ctx context.Context, sticky model.StickyMessage, features model.PlanFeatures) error {
-	if err := m.messages.CheckScheduledMessage(ctx, asScheduledMessage(sticky), features); err != nil {
-		return err
-	}
-	return m.checkNoPoll(ctx, sticky)
+	return m.messages.CheckScheduledMessage(ctx, asScheduledMessage(sticky), features)
 }
 
-// ErrPoll rejects saved messages with a poll, posting one again would start it over without its
-// votes.
-var ErrPoll = common.NewUserError("A message with a poll can't be sticky, posting it again would lose the votes.")
-
-func (m *StickyMessageManager) checkNoPoll(ctx context.Context, sticky model.StickyMessage) error {
-	saved, err := m.savedMessageStore.GetSavedMessageForGuild(ctx, sticky.GuildID, sticky.SavedMessageID)
-	if err != nil {
-		// A deleted saved message is reported by the send, with a better reason.
-		if errors.Is(err, store.ErrNotFound) {
-			return nil
-		}
-		return fmt.Errorf("failed to get saved message: %w", err)
-	}
-
-	data := actions.MessageWithActions{}
-	// An invalid saved message is reported by the send too.
-	if err := json.Unmarshal([]byte(saved.Data), &data); err != nil {
-		return nil
-	}
-	if data.Poll != nil {
-		return ErrPoll
-	}
-	return nil
-}
-
-// asScheduledMessage is a sticky message the way the scheduled messages send it.
 func asScheduledMessage(sticky model.StickyMessage) model.ScheduledMessage {
 	return model.ScheduledMessage{
 		ID:             sticky.ID,
@@ -591,6 +546,7 @@ func asScheduledMessage(sticky model.StickyMessage) model.ScheduledMessage {
 		GuildID:        sticky.GuildID,
 		ChannelID:      sticky.ChannelID,
 		SavedMessageID: sticky.SavedMessageID,
+		NoPoll:         true,
 	}
 }
 

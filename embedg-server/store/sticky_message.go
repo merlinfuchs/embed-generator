@@ -9,7 +9,8 @@ import (
 )
 
 type StickyMessageStore interface {
-	GetEnabledStickyMessages(ctx context.Context) ([]model.StickyMessage, error)
+	// GetEnabledStickyMessages returns the enabled sticky messages of guilds on the shards.
+	GetEnabledStickyMessages(ctx context.Context, shards common.Shards) ([]model.StickyMessage, error)
 	// GetStickyMessages returns the guild's sticky messages, oldest first.
 	GetStickyMessages(ctx context.Context, guildID common.ID) ([]model.StickyMessage, error)
 	GetStickyMessage(ctx context.Context, guildID common.ID, id string) (*model.StickyMessage, error)

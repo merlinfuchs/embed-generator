@@ -29,7 +29,8 @@ func (f *ChannelFilter) Keep(eventType gateway.EventType, data []byte) bool {
 	switch eventType {
 	case gateway.EventTypeMessageCreate:
 		channels := f.channels.Load()
-		if channels == nil {
+		// Most instances own no sticky message at all.
+		if channels == nil || len(*channels) == 0 {
 			return false
 		}
 		id, err := snowflake.Parse(gjson.GetBytes(data, "channel_id").String())

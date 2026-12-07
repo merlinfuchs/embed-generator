@@ -17,8 +17,18 @@ import (
 
 var _ store.StickyMessageStore = (*Client)(nil)
 
-func (c *Client) GetEnabledStickyMessages(ctx context.Context) ([]model.StickyMessage, error) {
-	rows, err := c.Q.GetEnabledStickyMessages(ctx)
+func (c *Client) GetEnabledStickyMessages(ctx context.Context, shards common.Shards) ([]model.StickyMessage, error) {
+	if shards.Count <= 0 || len(shards.IDs) == 0 {
+		return nil, nil
+	}
+	ids := make([]int64, len(shards.IDs))
+	for i, id := range shards.IDs {
+		ids[i] = int64(id)
+	}
+	rows, err := c.Q.GetEnabledStickyMessages(ctx, pgmodel.GetEnabledStickyMessagesParams{
+		ShardCount: int64(shards.Count),
+		ShardIds:   ids,
+	})
 	if err != nil {
 		return nil, err
 	}

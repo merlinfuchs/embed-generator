@@ -37,7 +37,7 @@ func (f *fakeStickies) GetStickyMessage(context.Context, common.ID, string) (*mo
 	return &sticky, nil
 }
 
-func (f *fakeStickies) GetEnabledStickyMessages(context.Context) ([]model.StickyMessage, error) {
+func (f *fakeStickies) GetEnabledStickyMessages(context.Context, common.Shards) ([]model.StickyMessage, error) {
 	return []model.StickyMessage{f.sticky}, nil
 }
 
@@ -59,15 +59,6 @@ func (f *fakeStickies) RecordStickyMessagePost(_ context.Context, _ model.Sticky
 func (f *fakeStickies) StopStickyMessage(_ context.Context, _ model.StickyMessage, reason string, _ time.Time) error {
 	f.stopped = reason
 	return nil
-}
-
-type fakeSaved struct {
-	store.SavedMessageStore
-	data string
-}
-
-func (f fakeSaved) GetSavedMessageForGuild(context.Context, common.ID, string) (*model.SavedMessage, error) {
-	return &model.SavedMessage{Data: []byte(f.data)}, nil
 }
 
 type fakeDiscord struct {
@@ -129,7 +120,6 @@ func TestCheck(t *testing.T) {
 	tests := []struct {
 		name        string
 		change      func(*model.StickyMessage, *fakeStickies, *fakeDiscord)
-		data        string
 		plan        int
 		wantSent    int
 		wantDeleted []common.ID
@@ -179,7 +169,6 @@ func TestCheck(t *testing.T) {
 			change:  func(_ *model.StickyMessage, _ *fakeStickies, d *fakeDiscord) { d.sendErr = errors.New("timeout") },
 			wantErr: true,
 		},
-		{name: "poll", data: `{"poll":{}}`, wantStopped: true},
 		{name: "over the plan", plan: -1, wantStopped: true},
 	}
 
@@ -193,14 +182,11 @@ func TestCheck(t *testing.T) {
 			}
 			stickies.sticky = sticky
 
-			data, plan := tt.data, 1
-			if data == "" {
-				data = `{"content":"hi"}`
-			}
+			plan := 1
 			if tt.plan < 0 {
 				plan = 0
 			}
-			m := NewStickyMessageManager(stickies, fakeSaved{data: data}, dc, dc, dc, dc, fakePlan(plan), common.NewShards(1, nil), NewChannelFilter())
+			m := NewStickyMessageManager(stickies, dc, dc, dc, dc, fakePlan(plan), common.NewShards(1, nil), NewChannelFilter())
 
 			result, err := m.check(context.Background(), testGuild, "sticky", now)
 			if (err != nil) != tt.wantErr {
@@ -251,7 +237,7 @@ func TestChecksWaitForMessages(t *testing.T) {
 func TestSavedWhileCheckingIsCheckedAgain(t *testing.T) {
 	now := time.Now()
 	stickies := &fakeStickies{sticky: postedSticky(now)}
-	m := NewStickyMessageManager(stickies, nil, nil, nil, nil, nil, nil, common.NewShards(1, nil), NewChannelFilter())
+	m := NewStickyMessageManager(stickies, nil, nil, nil, nil, nil, common.NewShards(1, nil), NewChannelFilter())
 	if err := m.refresh(context.Background(), now); err != nil {
 		t.Fatal(err)
 	}

@@ -13,13 +13,8 @@ import { useSendSettingsStore } from "../state/sendSettings";
 import { formatCooldown, stickyState } from "../util/sticky";
 import { useToasts } from "../util/toasts";
 import ConfirmModal from "./ConfirmModal";
+import { StateBadge } from "./ScheduledMessage";
 import StickyMessageForm from "./StickyMessageForm";
-
-const stateBadges = {
-  active: ["Active", "bg-green/15 text-green"],
-  paused: ["Paused", "bg-ink-600 text-mist-300"],
-  stopped: ["Stopped", "bg-red/15 text-red"],
-} as const;
 
 export default function StickyMessage({ msg }: { msg: StickyMessageWire }) {
   const guildId = useSendSettingsStore((s) => s.guildId);
@@ -61,9 +56,6 @@ export default function StickyMessage({ msg }: { msg: StickyMessageWire }) {
     );
   }
 
-  const state = stickyState(msg);
-  const [label, badge] = stateBadges[state];
-
   return (
     <div
       className={clsx(
@@ -75,14 +67,7 @@ export default function StickyMessage({ msg }: { msg: StickyMessageWire }) {
         <div className="flex items-center space-x-2 text-lg mb-1">
           <MapPinIcon className="text-mist-500 h-6 w-6 flex-none" />
           <div className="text-white truncate">{msg.name}</div>
-          <div
-            className={clsx(
-              "flex-none rounded-full px-2 py-0.5 text-xs font-medium",
-              badge,
-            )}
-          >
-            {label}
-          </div>
+          <StateBadge state={stickyState(msg)} />
         </div>
         <div className="text-mist-400 text-sm font-light">
           {channel ? `#${channel.name}` : "Unknown channel"}, at most every{" "}

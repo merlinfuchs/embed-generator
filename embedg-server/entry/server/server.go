@@ -182,7 +182,6 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 
 	stickyMessageManager := sticky_messages.NewStickyMessageManager(
 		pg,
-		pg,
 		scheduledMessageManager,
 		webhookManager,
 		actionParser,

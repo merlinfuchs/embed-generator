@@ -46,11 +46,19 @@ func (q *Queries) DeleteStickyMessage(ctx context.Context, arg DeleteStickyMessa
 }
 
 const getEnabledStickyMessages = `-- name: GetEnabledStickyMessages :many
-SELECT id, creator_id, guild_id, channel_id, saved_message_id, name, cooldown_seconds, enabled, repost_pending, message_id, message_channel_id, message_webhook_id, last_posted_at, last_error, last_error_at, created_at, updated_at FROM sticky_messages WHERE enabled = true
+SELECT id, creator_id, guild_id, channel_id, saved_message_id, name, cooldown_seconds, enabled, repost_pending, message_id, message_channel_id, message_webhook_id, last_posted_at, last_error, last_error_at, created_at, updated_at FROM sticky_messages
+WHERE enabled = true
+  AND (guild_id::bigint >> 22) % $1::bigint = ANY($2::bigint[])
 `
 
-func (q *Queries) GetEnabledStickyMessages(ctx context.Context) ([]StickyMessage, error) {
-	rows, err := q.db.Query(ctx, getEnabledStickyMessages)
+type GetEnabledStickyMessagesParams struct {
+	ShardCount int64
+	ShardIds   []int64
+}
+
+// Only those of guilds on the given shards, see sharding.ShardIDByGuild.
+func (q *Queries) GetEnabledStickyMessages(ctx context.Context, arg GetEnabledStickyMessagesParams) ([]StickyMessage, error) {
+	rows, err := q.db.Query(ctx, getEnabledStickyMessages, arg.ShardCount, arg.ShardIds)
 	if err != nil {
 		return nil, err
 	}

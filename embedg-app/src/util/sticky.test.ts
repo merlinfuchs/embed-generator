@@ -6,7 +6,6 @@ test("formats waits", () => {
   expect(formatCooldown(15)).toBe("15 seconds");
   expect(formatCooldown(60)).toBe("minute");
   expect(formatCooldown(300)).toBe("5 minutes");
-  expect(formatCooldown(3600)).toBe("hour");
   expect(formatCooldown(90)).toBe("90 seconds");
 });
 
