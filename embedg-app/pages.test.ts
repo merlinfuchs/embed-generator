@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import {
   componentEmbedScript,
@@ -91,4 +92,18 @@ test("component embed text is escaped", () => {
   expect(JSON.parse(json).component.components[1].content).toBe(
     "## [\\[a\\](b)](https://message.style/app/x)\n\\# not a heading \\</script\\>",
   );
+});
+
+test("the component embed shows the same og image as index.html", () => {
+  const index = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  const ogImage = index.match(
+    /<meta property="og:image" content="([^"]+)"/,
+  )?.[1];
+  if (!ogImage) throw new Error("no og:image in index.html");
+  expect(index).toContain(`<meta name="twitter:image" content="${ogImage}" />`);
+
+  const page = pages.find((p) => p.preview);
+  if (!page?.path || !page.preview) throw new Error("no page with a preview");
+  const script = componentEmbedScript(page, page.preview, page.path);
+  expect(script).toContain(`"url":"${ogImage}"`);
 });
