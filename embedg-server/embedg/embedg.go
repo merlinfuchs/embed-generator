@@ -23,10 +23,7 @@ type EmbedGeneratorConfig struct {
 	IdentifyConcurrency int
 	// ActivityName is shown as "Watching <name>". Empty identifies without a presence.
 	ActivityName string
-	// MessageEvents adds the GUILD_MESSAGES intent, see config.DiscordConfig.
-	MessageEvents bool
-	// MessageFilter drops the message events nothing needs before they are decoded. Required with
-	// MessageEvents.
+	// MessageFilter drops the message events nothing needs before they are decoded.
 	MessageFilter gateway.DispatchFilterFunc
 	// Shards is empty for the admin CLI, which only needs the rest client. Asking for a shard
 	// manager costs a GetGatewayBot round trip even when nothing ever opens it.
@@ -50,29 +47,22 @@ func NewEmbedGenerator(config EmbedGeneratorConfig) (*EmbedGenerator, error) {
 	}
 
 	if config.Shards.Count > 0 {
-		intents := []gateway.Intents{gateway.IntentGuilds, gateway.IntentGuildWebhooks}
-		var filter []gateway.ConfigOpt
-		if config.MessageEvents {
-			intents = append(intents, gateway.IntentGuildMessages)
-			filter = append(filter, gateway.WithDispatchFilter(config.MessageFilter))
-		}
+		intents := []gateway.Intents{gateway.IntentGuilds, gateway.IntentGuildWebhooks, gateway.IntentGuildMessages}
 
 		shardOpts := []sharding.ConfigOpt{
 			sharding.WithShardCount(config.Shards.Count),
 			sharding.WithShardIDs(config.Shards.IDs...),
 			sharding.WithGatewayConfigOpts(
 				// Guilds covers the guild, channel and role events the guild table and the guild
-				// state provider are kept fresh by. Not GuildMessages: it is an intent for every
-				// message sent in every guild, which at this scale is tens of MB a second that
-				// stalls the shard read loops until they miss heartbeats and reconnect. The only
-				// thing it bought was deleting action sets for deleted messages, which can be a
-				// sweep instead. GuildWebhooks is one event per webhook change, which the webhook
-				// tracker records who created each webhook from. GuildMessages can be turned on with
-				// config.DiscordConfig.MessageEvents, and then MessageFilter drops the events of
-				// channels nothing needs before they are decoded.
+				// state provider are kept fresh by. GuildWebhooks is one event per webhook change,
+				// which the webhook tracker records who created each webhook from. GuildMessages is
+				// every message sent in every guild, which at this scale is tens of MB a second.
+				// Decoding all of that stalled the shard read loops until they missed heartbeats, so
+				// MessageFilter drops the ones nothing needs before they are decoded. Sticky messages
+				// are the only thing that needs them.
 				gateway.WithIntents(intents...),
+				gateway.WithDispatchFilter(config.MessageFilter),
 			),
-			sharding.WithGatewayConfigOpts(filter...),
 		}
 
 		if config.ActivityName != "" {

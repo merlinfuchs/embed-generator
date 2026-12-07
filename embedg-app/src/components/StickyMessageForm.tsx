@@ -194,8 +194,7 @@ export default function StickyMessageForm({ msg, onDone, cancelable }: Props) {
           />
           <div className="mt-2 text-mist-400 text-sm font-light">
             In a busy channel the message moves to the bottom at most this
-            often. It can take up to 30 seconds to notice a new message in a
-            quiet channel.
+            often.
           </div>
         </div>
       </div>

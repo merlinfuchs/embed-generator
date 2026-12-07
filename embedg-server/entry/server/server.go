@@ -61,7 +61,6 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		Shards:              shards,
 		IdentifyConcurrency: discordCfg.IdentifyConcurrency,
 		ActivityName:        discordCfg.ActivityName,
-		MessageEvents:       discordCfg.MessageEvents,
 		MessageFilter:       stickyChannels.Keep,
 	})
 	if err != nil {
@@ -190,7 +189,6 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		embedg.Rest(),
 		premiumManager,
 		shards,
-		discordCfg.MessageEvents,
 		stickyChannels,
 	)
 	embedg.Client().AddEventListeners(stickyMessageManager)

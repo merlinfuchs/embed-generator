@@ -19,7 +19,7 @@ It's posted the same way as a scheduled message, so [buttons and select menus](.
 
 ## Wait Between Posts
 
-In a busy channel, moving the message after every single message would be noisy. **Wait between posts** is the least time between two posts, from 5 seconds to 15 minutes. It can take up to 30 seconds to notice a new message in a channel that's been quiet.
+In a busy channel, moving the message after every single message would be noisy. **Wait between posts** is the least time between two posts, from 5 seconds to 15 minutes.
 
 ## Pause or Delete
 

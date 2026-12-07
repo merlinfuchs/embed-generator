@@ -79,11 +79,6 @@ type DiscordConfig struct {
 	// ActivityName is what the bot shows as "Watching <name>". Empty leaves it without a
 	// presence.
 	ActivityName string `toml:"activity_name"`
-	// MessageEvents subscribes to the GUILD_MESSAGES intent, so sticky messages are posted again
-	// right away instead of when their channel is next checked. Events of channels without one are
-	// dropped before they are decoded, see sticky_messages.ChannelFilter, but Discord still sends
-	// every message, so it's off by default.
-	MessageEvents bool `toml:"message_events"`
 	// ShardCount is 0 to use the count Discord recommends for this bot, which is what a self
 	// hoster wants and what keeps a growing bot from outgrowing a hardcoded number. Every
 	// instance of a deployment has to agree on it, so pin it once you run more than one.

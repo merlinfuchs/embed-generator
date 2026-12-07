@@ -10,8 +10,8 @@ import (
 )
 
 // ChannelFilter drops the message events of channels without a sticky message before they are
-// decoded. With discord.message_events on, every message sent in every guild of our shards
-// arrives, and decoding all of them is what stalls the shard read loops.
+// decoded. Every message sent in every guild of our shards arrives, and decoding all of them is
+// what stalls the shard read loops.
 type ChannelFilter struct {
 	channels atomic.Pointer[map[common.ID]struct{}]
 }

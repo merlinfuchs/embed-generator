@@ -179,7 +179,7 @@ func TestCheck(t *testing.T) {
 			if tt.plan < 0 {
 				plan = 0
 			}
-			m := NewStickyMessageManager(stickies, fakeSaved{data: data}, dc, dc, dc, dc, fakePlan(plan), common.NewShards(1, nil), false, NewChannelFilter())
+			m := NewStickyMessageManager(stickies, fakeSaved{data: data}, dc, dc, dc, dc, fakePlan(plan), common.NewShards(1, nil), NewChannelFilter())
 
 			result, err := m.check(context.Background(), testGuild, "sticky", now)
 			if (err != nil) != tt.wantErr {
@@ -201,30 +201,36 @@ func TestCheck(t *testing.T) {
 	}
 }
 
-func TestQuietChannelsAreCheckedLessOften(t *testing.T) {
-	m := &StickyMessageManager{}
-	s := &state{}
+func TestChecksWaitForMessages(t *testing.T) {
 	now := time.Now()
+	m := &StickyMessageManager{states: map[common.ID]*state{1: {}}, wake: make(chan struct{}, 1)}
+	s := m.states[1]
 
-	var got []time.Duration
-	for range 6 {
-		m.finish(s, checkResult{}, nil, now)
-		got = append(got, s.interval)
+	m.finish(s, checkResult{}, nil, now)
+	if !s.nextCheck.IsZero() {
+		t.Fatalf("checked again in %v without a message", s.nextCheck.Sub(now))
 	}
-	if got[0] != minCheckInterval || got[1] <= got[0] || got[5] != maxCheckInterval {
-		t.Errorf("intervals %v, want from %v up to %v", got, minCheckInterval, maxCheckInterval)
+	if got := len(m.takeDue(now.Add(time.Hour), make(chan struct{}, 1), 1)); got != 0 {
+		t.Errorf("took %d without a message, want 0", got)
 	}
 
-	m.finish(s, checkResult{active: true}, nil, now)
-	if s.interval != minCheckInterval {
-		t.Errorf("interval after posting = %v, want %v", s.interval, minCheckInterval)
+	m.notify(1, now)
+	if got := len(m.takeDue(now, make(chan struct{}, 1), 1)); got != 1 {
+		t.Errorf("took %d after a message, want 1", got)
+	}
+
+	// A message during the wait between posts doesn't pull the post forward.
+	m.finish(s, checkResult{wait: time.Minute}, nil, now)
+	m.notify(1, now)
+	if want := now.Add(time.Minute); !s.nextCheck.Equal(want) {
+		t.Errorf("next check in %v, want a minute", s.nextCheck.Sub(now))
 	}
 }
 
 func TestSavedWhileCheckingIsCheckedAgain(t *testing.T) {
 	now := time.Now()
 	stickies := &fakeStickies{sticky: postedSticky(now)}
-	m := NewStickyMessageManager(stickies, nil, nil, nil, nil, nil, nil, common.NewShards(1, nil), true, NewChannelFilter())
+	m := NewStickyMessageManager(stickies, nil, nil, nil, nil, nil, nil, common.NewShards(1, nil), NewChannelFilter())
 	if err := m.refresh(context.Background(), now); err != nil {
 		t.Fatal(err)
 	}
@@ -234,7 +240,7 @@ func TestSavedWhileCheckingIsCheckedAgain(t *testing.T) {
 	if err := m.refresh(context.Background(), now); err != nil {
 		t.Fatal(err)
 	}
-	m.finish(s, checkResult{active: true}, nil, now)
+	m.finish(s, checkResult{}, nil, now)
 
 	if want := now.Add(tickInterval); !s.nextCheck.Equal(want) {
 		t.Errorf("next check in %v, want %v", s.nextCheck.Sub(now), tickInterval)
@@ -243,7 +249,7 @@ func TestSavedWhileCheckingIsCheckedAgain(t *testing.T) {
 
 func TestTakeDueStopsAtTheLimit(t *testing.T) {
 	now := time.Now()
-	m := &StickyMessageManager{states: map[common.ID]*state{1: {}, 2: {}, 3: {}}}
+	m := &StickyMessageManager{states: map[common.ID]*state{1: {nextCheck: now}, 2: {nextCheck: now}, 3: {nextCheck: now}}}
 
 	if got := len(m.takeDue(now, make(chan struct{}, 8), 2)); got != 2 {
 		t.Errorf("took %d, want 2", got)

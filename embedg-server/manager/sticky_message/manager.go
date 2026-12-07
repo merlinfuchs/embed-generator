@@ -1,9 +1,8 @@
 // Package sticky_messages keeps sticky messages at the bottom of their channels.
 //
-// The bot doesn't receive message events by default, see embedg.NewEmbedGenerator, so the
-// channel of every sticky message is checked every few seconds for something newer than it. A
-// channel that stays quiet is checked less often. With discord.message_events on, a message event
-// checks the channel right away and the regular checks are only a fallback.
+// A message sent in the channel of a sticky message checks the channel, which posts it again if it
+// isn't the last message anymore. It's also checked when it's loaded or saved, so one buried while
+// no instance was looking after it moves too.
 package sticky_messages
 
 import (
@@ -33,12 +32,6 @@ const (
 	// instance serves the request, so this is how long the one posting them takes to notice.
 	refreshInterval = 5 * time.Second
 
-	// A channel is checked this often after something happened in it, and less and less often
-	// while nothing does.
-	minCheckInterval = 5 * time.Second
-	maxCheckInterval = 30 * time.Second
-	// How often channels are checked when message events say when something happens in them.
-	fallbackCheckInterval = 5 * time.Minute
 	// How long after a temporary failure it's tried again.
 	retryInterval = time.Minute
 
@@ -79,8 +72,8 @@ type state struct {
 	guildID   common.ID
 	updatedAt time.Time
 
+	// nextCheck is zero while it waits for a message in its channel.
 	nextCheck time.Time
-	interval  time.Duration
 	busy      bool
 	// notified is set by a message event that arrived while a check was running, which may have
 	// read the channel before the message was in it.
@@ -96,7 +89,6 @@ type StickyMessageManager struct {
 	rest              channelClient
 	planStore         planProvider
 	shards            common.Shards
-	messageEvents     bool
 	// channels is told which channels have a sticky message, so their message events get through.
 	channels *ChannelFilter
 
@@ -115,7 +107,6 @@ func NewStickyMessageManager(
 	rest channelClient,
 	planStore planProvider,
 	shards common.Shards,
-	messageEvents bool,
 	channels *ChannelFilter,
 ) *StickyMessageManager {
 	return &StickyMessageManager{
@@ -127,7 +118,6 @@ func NewStickyMessageManager(
 		rest:              rest,
 		planStore:         planStore,
 		shards:            shards,
-		messageEvents:     messageEvents,
 		channels:          channels,
 		states:            make(map[common.ID]*state),
 		wake:              make(chan struct{}, 1),
@@ -200,14 +190,13 @@ func (m *StickyMessageManager) refresh(ctx context.Context, now time.Time) error
 
 		s, ok := m.states[msg.ChannelID]
 		if !ok || s.id != msg.ID {
-			s = &state{id: msg.ID, guildID: msg.GuildID}
+			s = &state{id: msg.ID, guildID: msg.GuildID, nextCheck: now}
 		}
 		// New or saved again, so it's looked at right away. A check that's running may have read
 		// it before the save, so it's looked at again once that's done.
 		if !s.updatedAt.Equal(msg.UpdatedAt) {
 			s.updatedAt = msg.UpdatedAt
 			s.nextCheck = now
-			s.interval = 0
 			s.notified = s.notified || s.busy
 		}
 		states[msg.ChannelID] = s
@@ -237,7 +226,7 @@ func (m *StickyMessageManager) takeDue(now time.Time, slots chan struct{}, limit
 
 	var waiting []*state
 	for _, s := range m.states {
-		if !s.busy && !s.nextCheck.After(now) {
+		if !s.busy && !s.nextCheck.IsZero() && !s.nextCheck.After(now) {
 			waiting = append(waiting, s)
 		}
 	}
@@ -283,30 +272,18 @@ func (m *StickyMessageManager) finish(s *state, result checkResult, err error, n
 	s.busy = false
 	switch {
 	case err != nil:
-		s.interval = 0
 		s.nextCheck = now.Add(retryInterval)
-		return
 	case result.wait > 0:
-		s.interval = 0
 		s.nextCheck = now.Add(result.wait)
-		return
-	case result.active:
-		s.interval = minCheckInterval
-	default:
-		s.interval = min(max(s.interval*3/2, minCheckInterval), maxCheckInterval)
-	}
-	if m.messageEvents {
-		s.interval = fallbackCheckInterval
-	}
-
-	s.nextCheck = now.Add(s.interval)
-	if s.notified {
+	case s.notified:
+		// The check may have read the channel before the message that came in during it.
 		s.nextCheck = now.Add(tickInterval)
+	default:
+		s.nextCheck = time.Time{}
 	}
 }
 
-// OnEvent checks a channel right away when something is sent in it, which only arrives with
-// discord.message_events on.
+// OnEvent checks a channel right away when something is sent in it.
 func (m *StickyMessageManager) OnEvent(event bot.Event) {
 	e, ok := event.(*events.GuildMessageCreate)
 	if !ok {
@@ -321,9 +298,8 @@ func (m *StickyMessageManager) notify(channelID common.ID, now time.Time) {
 	if ok {
 		s.notified = true
 		// A check that's waiting out a cooldown or a failure is already scheduled for the
-		// right time, it only gets pulled forward when it was waiting for activity.
-		if s.interval != 0 {
-			s.interval = 0
+		// right time, it only gets pulled forward when it was waiting for a message.
+		if s.nextCheck.IsZero() {
 			s.nextCheck = now
 		}
 	}
@@ -339,8 +315,6 @@ func (m *StickyMessageManager) notify(channelID common.ID, now time.Time) {
 
 // checkResult is what a check found, for deciding when to look again.
 type checkResult struct {
-	// active is set when the message was just posted.
-	active bool
 	// wait is how long is left of the cooldown before it can be posted again.
 	wait time.Duration
 }
@@ -434,12 +408,12 @@ func (m *StickyMessageManager) post(ctx context.Context, sticky model.StickyMess
 		if err != nil {
 			return checkResult{}, fmt.Errorf("failed to record posted sticky message: %w", err)
 		}
-		return checkResult{active: true}, nil
+		return checkResult{}, nil
 	}
 
 	// Only after the new one is out, a failed send leaves the old one in place.
 	m.RemovePosted(ctx, sticky)
-	return checkResult{active: true}, nil
+	return checkResult{}, nil
 }
 
 // failed stops a sticky message that can't be posted until someone fixes it, and has the others
