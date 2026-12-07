@@ -301,6 +301,17 @@ I don't think this is used anywhere, but I'm keeping it here just in case.
   height: 1.375rem;
   vertical-align: bottom;
 }
+
+/* Discord shows the emojis of a message that has nothing else at 48px. */
+.discord-jumbo-emoji .discord-twemoji,
+.discord-jumbo-emoji .discord-custom-emoji .discord-custom-emoji-image {
+  width: 3rem;
+  height: 3rem;
+}
+
+.discord-jumbo-emoji .discord-custom-emoji {
+  margin-bottom: 0;
+}
 .discord-embed {
   color: #dcddde;
   display: flex;

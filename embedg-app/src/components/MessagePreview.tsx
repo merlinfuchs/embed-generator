@@ -1,4 +1,5 @@
 import { BellSlashIcon } from "@heroicons/react/20/solid";
+import clsx from "clsx";
 import "./MessagePreview.css";
 import { format } from "date-fns";
 import { useState } from "react";
@@ -8,6 +9,7 @@ import {
   type Message,
   type MessageComponent,
 } from "../discord/schema";
+import { isJumboEmojiContent } from "../discord/jumboEmoji";
 import { useSendSettingsStore } from "../state/sendSettings";
 import Twemoji from "./Twemoji";
 import { useGuildBrandingQuery } from "../api/queries";
@@ -88,7 +90,13 @@ export default function MessagePreview({ msg, unfurledComponent }: Props) {
               ) : (
                 <>
                   {!!msg.content && (
-                    <div className="discord-message-body">
+                    <div
+                      className={clsx(
+                        "discord-message-body",
+                        isJumboEmojiContent(msg.content) &&
+                          "discord-jumbo-emoji",
+                      )}
+                    >
                       <Markup content={msg.content} />
                     </div>
                   )}
