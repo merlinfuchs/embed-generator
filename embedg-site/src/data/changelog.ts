@@ -20,6 +20,11 @@ export const changelog: ChangeDay[] = [
     date: "2026-12-07",
     changes: [
       {
+        title: "Sticky messages",
+        text: "Keep a saved message at the bottom of a channel. When something else is sent there, the old copy is deleted and a new one is posted. Set how long it waits between posts, and pause it whenever you want.",
+        href: "/docs/guides/sticky-messages",
+      },
+      {
         title: "Text displays in forms",
         text: "A form can show text between its questions, like instructions or rules. Add a Text Display field and write it in Markdown. Members don't answer it.",
         href: "/docs/guides/forms#field-settings",

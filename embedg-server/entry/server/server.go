@@ -29,6 +29,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/premium"
 	scheduled_messages "github.com/merlinfuchs/embed-generator/embedg-server/manager/scheduled_message"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/shared_message"
+	sticky_messages "github.com/merlinfuchs/embed-generator/embedg-server/manager/sticky_message"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/webhook"
 	"github.com/merlinfuchs/embed-generator/embedg-server/paddle"
 	"github.com/merlinfuchs/embed-generator/embedg-server/store"
@@ -53,11 +54,14 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 	}
 	shards := discordCfg.Shards()
 
+	// Filled in by the sticky message manager, which is the only one that needs message events.
+	stickyChannels := sticky_messages.NewChannelFilter()
 	embedg, err := embedg.NewEmbedGenerator(embedg.EmbedGeneratorConfig{
 		Token:               discordCfg.Token,
 		Shards:              shards,
 		IdentifyConcurrency: discordCfg.IdentifyConcurrency,
 		ActivityName:        discordCfg.ActivityName,
+		MessageFilter:       stickyChannels.Keep,
 	})
 	if err != nil {
 		return fmt.Errorf("failed to create embedg: %w", err)
@@ -177,6 +181,28 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		<-schedulerDone
 	}()
 
+	stickyMessageManager := sticky_messages.NewStickyMessageManager(
+		pg,
+		scheduledMessageManager,
+		webhookManager,
+		actionParser,
+		premiumManager,
+		shards,
+		stickyChannels,
+	)
+	embedg.Client().AddEventListeners(stickyMessageManager)
+	// Like scheduled messages, a post that is going out at shutdown still gets recorded.
+	stickyCtx, stopStickies := context.WithCancel(ctx)
+	stickiesDone := make(chan struct{})
+	go func() {
+		stickyMessageManager.Run(stickyCtx)
+		close(stickiesDone)
+	}()
+	defer func() {
+		stopStickies()
+		<-stickiesDone
+	}()
+
 	sharedMessageCleaner := shared_message.NewCleaner(pg, shards)
 	go sharedMessageCleaner.Run(ctx)
 
@@ -238,6 +264,8 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		MessageActionSetStore:   pg,
 		ScheduledMessageStore:   pg,
 		ScheduledMessageManager: scheduledMessageManager,
+		StickyMessageStore:      pg,
+		StickyMessageManager:    stickyMessageManager,
 		CustomBotStore:          pg,
 		GuildStore:              pg,
 		GuildState:              guildState,

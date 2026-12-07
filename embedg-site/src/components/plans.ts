@@ -15,6 +15,7 @@ export interface PlanLimits {
   max_image_upload_size: number;
   max_scheduled_messages: number;
   max_periodic_scheduled_messages: number;
+  max_sticky_messages: number;
   max_forms: number;
   embed_link_attribution: boolean;
   audit_log_days: number;

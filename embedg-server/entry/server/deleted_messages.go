@@ -19,9 +19,8 @@ const (
 	deletedMessagesTimeout = 10 * time.Second
 )
 
-// deletedMessages removes the action sets of deleted messages in batches. Message deletes only
-// arrive with discord.message_events on, and then they come from every guild of our shards, so a
-// query for each one would add up. Almost none of them have action sets.
+// deletedMessages removes the action sets of deleted messages in batches. Deletes come from every
+// guild of our shards, so a query for each one would add up. Almost none of them have action sets.
 type deletedMessages struct {
 	store store.MessageActionSetStore
 

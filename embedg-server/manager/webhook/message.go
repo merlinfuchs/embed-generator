@@ -214,6 +214,37 @@ func (m *WebhookManager) updateAsSender(ctx context.Context, channel discord.Gui
 	return newMessage, nil
 }
 
+// DeleteMessage deletes a message Embed Generator sent. With the webhook that sent it that needs
+// no permission in the channel. Otherwise, or if the webhook is gone, the bot deletes it itself.
+func (m *WebhookManager) DeleteMessage(ctx context.Context, channelID common.ID, messageID common.ID, webhookID common.NullID) error {
+	channel, restClient, _, err := m.editContext(ctx, channelID)
+	if err != nil {
+		return err
+	}
+
+	if webhookID.Valid {
+		webhookChannel, err := m.webhookChannel(ctx, channel)
+		if err != nil {
+			return fmt.Errorf("Failed to get the webhook that was used to create the message: %w", err)
+		}
+
+		_, err = m.withCachedWebhook(editWebhookKey(webhookChannel.ID(), webhookID.ID), func() (*discord.IncomingWebhook, error) {
+			return m.fetchWebhook(ctx, webhookChannel, webhookID.ID)
+		}, func(webhook *discord.IncomingWebhook) (*discord.Message, error) {
+			return nil, restClient.DeleteWebhookMessage(webhook.ID(), webhook.Token, messageID, threadID(webhook, channel), rest.WithCtx(ctx))
+		})
+		if err == nil || common.IsDiscordRestErrorCode(err, rest.JSONErrorCodeUnknownMessage) {
+			return nil
+		}
+	}
+
+	err = restClient.DeleteMessage(channel.ID(), messageID, rest.WithCtx(ctx))
+	if err != nil && !common.IsDiscordRestErrorCode(err, rest.JSONErrorCodeUnknownMessage) {
+		return fmt.Errorf("Failed to delete message: %w", err)
+	}
+	return nil
+}
+
 var errWebhookMoved = errors.New("webhook was moved to another channel")
 
 // sendWithWebhook sends through the channel's webhook of the sending application, creating one if

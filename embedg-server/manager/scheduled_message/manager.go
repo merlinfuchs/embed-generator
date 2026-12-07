@@ -275,6 +275,10 @@ func (m *ScheduledMessageManager) loadMessage(ctx context.Context, scheduledMess
 	if err != nil {
 		return nil, nil, skipWith("The saved message is invalid: "+err.Error(), err)
 	}
+	// Components V2 messages are sent without their poll, see PollForSend.
+	if scheduledMessage.NoPoll && data.Poll != nil && !data.ComponentsV2Enabled() {
+		return nil, nil, stopWith("A message with a poll can't be sticky. Posting it again would lose the votes.")
+	}
 
 	// The plan may have shrunk since the message was saved.
 	for _, actionSet := range data.Actions {
@@ -303,23 +307,44 @@ func (m *ScheduledMessageManager) CheckScheduledMessage(ctx context.Context, sch
 }
 
 func (m *ScheduledMessageManager) SendScheduledMessage(ctx context.Context, scheduledMessage model.ScheduledMessage) (common.ID, error) {
+	msg, err := m.DeliverMessage(ctx, scheduledMessage)
+	if err != nil {
+		return 0, err
+	}
+
+	// Test sends from the editor have no scheduled message yet.
+	source := model.MessageSourceScheduledTest
+	if scheduledMessage.ID != "" {
+		source = model.MessageSourceScheduledMessage
+	}
+	entry := audit.MessageEntry(scheduledMessage.GuildID, scheduledMessage.CreatorID, scheduledMessage.MessageID.Valid, msg, source)
+	entry.TargetID = null.NewString(scheduledMessage.ID, scheduledMessage.ID != "")
+	m.auditLog.Log(ctx, entry)
+
+	return msg.ID, nil
+}
+
+// DeliverMessage sends or edits the saved message like a scheduled message does, with its
+// templates and actions, but leaves it out of the audit log. Sticky messages post through it,
+// which happens far too often to log. UserFailure says what its errors mean.
+func (m *ScheduledMessageManager) DeliverMessage(ctx context.Context, scheduledMessage model.ScheduledMessage) (*discord.Message, error) {
 	features, err := m.planStore.GetPlanFeaturesForGuild(ctx, scheduledMessage.GuildID)
 	if err != nil {
-		return 0, fmt.Errorf("could not get plan features: %w", err)
+		return nil, fmt.Errorf("could not get plan features: %w", err)
 	}
 
 	templateSource := template.NewSource(ctx, m.guildState)
 	data, templates, err := m.loadMessage(ctx, scheduledMessage, features, templateSource)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	if err := templates.ParseAndExecuteMessage(data); err != nil {
 		// Unless a lookup behind the template failed, it fails the same way on the next try.
 		if internalErr := templateSource.Err(); internalErr != nil {
-			return 0, fmt.Errorf("failed to parse and execute message template: %w", internalErr)
+			return nil, fmt.Errorf("failed to parse and execute message template: %w", internalErr)
 		}
-		return 0, skipWith("Template error: "+err.Error(), err)
+		return nil, skipWith("Template error: "+err.Error(), err)
 	}
 
 	params := discord.WebhookMessageCreate{
@@ -338,12 +363,12 @@ func (m *ScheduledMessageManager) SendScheduledMessage(ctx context.Context, sche
 
 	params.Components, err = m.actionParser.ParseMessageComponents(data.Components, true)
 	if err != nil {
-		return 0, skipWith("Invalid components: "+err.Error(), err)
+		return nil, skipWith("Invalid components: "+err.Error(), err)
 	}
 
 	params.Poll, err = data.PollForSend(scheduledMessage.MessageID.Valid)
 	if err != nil {
-		return 0, skipWith("Invalid poll: "+err.Error(), err)
+		return nil, skipWith("Invalid poll: "+err.Error(), err)
 	}
 
 	// Actions carry the creator's authority, so resolve the creator before sending. Without a member
@@ -360,9 +385,9 @@ func (m *ScheduledMessageManager) SendScheduledMessage(ctx context.Context, sche
 				rest.JSONErrorCodeUnknownGuild,
 				rest.JSONErrorCodeMissingAccess,
 			) {
-				return 0, stopWith("The member who created it left the server.")
+				return nil, stopWith("The member whose permissions its actions use left the server.")
 			}
-			return 0, fmt.Errorf("failed to get scheduled message creator: %w", err)
+			return nil, fmt.Errorf("failed to get scheduled message creator: %w", err)
 		}
 	}
 
@@ -382,9 +407,9 @@ func (m *ScheduledMessageManager) SendScheduledMessage(ctx context.Context, sche
 	if err != nil {
 		if errors.Is(err, webhook.ErrChannelNotFound) {
 			if m.channelGone(ctx, scheduledMessage.ChannelID) {
-				return 0, stopWith("The channel was deleted.")
+				return nil, stopWith("The channel was deleted.")
 			}
-			return 0, fmt.Errorf("channel not in cache: %w", err)
+			return nil, fmt.Errorf("channel not in cache: %w", err)
 		}
 
 		// Another user's message is one the custom bot sent before it was replaced by another bot.
@@ -393,7 +418,7 @@ func (m *ScheduledMessageManager) SendScheduledMessage(ctx context.Context, sche
 			rest.JSONErrorCodeUnknownMessage,
 			rest.JSONErrorCodeCannotEditMessageAuthoredByAnotherUser,
 		) {
-			return 0, stopWith("The message it edits was deleted or can't be edited anymore.")
+			return nil, stopWith("The message it edits was deleted or can't be edited anymore.")
 		}
 
 		if common.IsDiscordRestErrorCode(
@@ -403,22 +428,13 @@ func (m *ScheduledMessageManager) SendScheduledMessage(ctx context.Context, sche
 			rest.JSONErrorCodeMissingAccess,
 			rest.JSONErrorCodeLackPermissionsToPerformAction,
 		) {
-			return 0, stopWith("Embed Generator can't access the channel anymore.")
+			return nil, stopWith("Embed Generator can't access the channel anymore.")
 		}
 
-		return 0, fmt.Errorf("failed to send or edit message: %w", err)
+		return nil, fmt.Errorf("failed to send or edit message: %w", err)
 	}
 
 	// The message is out at this point, failures below must not trigger a resend.
-	// Test sends from the editor have no scheduled message yet.
-	source := model.MessageSourceScheduledTest
-	if scheduledMessage.ID != "" {
-		source = model.MessageSourceScheduledMessage
-	}
-	entry := audit.MessageEntry(scheduledMessage.GuildID, scheduledMessage.CreatorID, scheduledMessage.MessageID.Valid, msg, source)
-	entry.TargetID = null.NewString(scheduledMessage.ID, scheduledMessage.ID != "")
-	m.auditLog.Log(ctx, entry)
-
 	if !hasActions {
 		// An edited message may still have the action sets of what it was before.
 		if scheduledMessage.MessageID.Valid {
@@ -430,7 +446,7 @@ func (m *ScheduledMessageManager) SendScheduledMessage(ctx context.Context, sche
 				)
 			}
 		}
-		return msg.ID, nil
+		return msg, nil
 	}
 
 	permContext, err := m.actionParser.DerivePermissionsForActions(ctx, *creator, scheduledMessage.GuildID, scheduledMessage.ChannelID)
@@ -440,7 +456,7 @@ func (m *ScheduledMessageManager) SendScheduledMessage(ctx context.Context, sche
 			slog.Any("error", err),
 			slog.String("scheduled_message_id", scheduledMessage.ID),
 		)
-		return msg.ID, nil
+		return msg, nil
 	}
 
 	err = m.actionParser.CreateActionsForMessage(ctx, data.Actions, permContext, msg.ID, false)
@@ -452,7 +468,7 @@ func (m *ScheduledMessageManager) SendScheduledMessage(ctx context.Context, sche
 		)
 	}
 
-	return msg.ID, nil
+	return msg, nil
 }
 
 // How long publishing a sent message may take. Past Discord's limit of 10 per hour in a channel the

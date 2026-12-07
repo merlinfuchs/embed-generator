@@ -27,6 +27,7 @@ const LazyAppSettingsView = lazyView(() => import("./views/appSettings"));
 const LazyCommandsView = lazyView(() => import("./views/commands"));
 const LazyFormsView = lazyView(() => import("./views/forms"));
 const LazyScheduledMessagesView = lazyView(() => import("./views/scheduled"));
+const LazyStickyMessagesView = lazyView(() => import("./views/sticky"));
 const LazyToolsView = lazyView(() => import("./views/tools"));
 const LazyColoredTextToolView = lazyView(
   () => import("./views/tools/coloredText"),
@@ -130,6 +131,14 @@ function App() {
             element={
               <SuspendedView>
                 <LazyScheduledMessagesView />
+              </SuspendedView>
+            }
+          />
+          <Route
+            path="/sticky"
+            element={
+              <SuspendedView>
+                <LazyStickyMessagesView />
               </SuspendedView>
             }
           />

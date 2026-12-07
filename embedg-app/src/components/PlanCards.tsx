@@ -55,6 +55,7 @@ function highlights(plan: PremiumPlanWire, previous?: PremiumPlanWire) {
       value: plan.max_periodic_scheduled_messages,
       text: "recurring scheduled messages",
     },
+    { value: plan.max_sticky_messages, text: "sticky messages" },
     { value: plan.max_forms, text: "forms" },
     {
       value: plan.max_actions_per_component,

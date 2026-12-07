@@ -32,6 +32,7 @@ import type {
   ScheduledMessagePreviewResponseWire,
   ScheduledMessageRunsResponseWire,
   ScheduledMessageScheduleWire,
+  StickyMessageListResponseWire,
 } from "./wire";
 import type { APIResponse } from "./base";
 
@@ -400,6 +401,19 @@ export function useScheduledMessagesQuery(guildId: string | null) {
         handleApiResponse(res.json()),
       ),
     enabled: !!guildId,
+  });
+}
+
+export function useStickyMessagesQuery(guildId: string | null) {
+  return useQuery<StickyMessageListResponseWire>({
+    queryKey: ["sticky-messages", guildId],
+    queryFn: () =>
+      fetch(`/api/sticky-messages?guild_id=${guildId}`).then((res) =>
+        handleApiResponse(res.json()),
+      ),
+    enabled: !!guildId,
+    // Posting and stopping happen on the server, a moment after saving.
+    refetchInterval: 15_000,
   });
 }
 
