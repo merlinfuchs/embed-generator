@@ -18,6 +18,7 @@ import {
   VariableIcon,
 } from "@heroicons/react/24/outline";
 import { ClosingCta, LandingPage, Section } from "../../components/landing";
+import PinIcon from "../../components/PinIcon";
 
 const TITLE = "Features: Discord Webhooks, Buttons, Scheduling | Embed Generator";
 const DESCRIPTION =
@@ -43,6 +44,12 @@ const pages: { icon: Icon; name: string; text: string; href: string }[] = [
     name: "Scheduled Messages",
     text: "Post a message at a set time, or every hour, day, week or month, in the timezone you pick.",
     href: "/features/scheduled-messages",
+  },
+  {
+    icon: PinIcon,
+    name: "Sticky Messages",
+    text: "Keep rules or instructions at the bottom of a channel. When someone writes, the message is posted again below.",
+    href: "/features/sticky-messages",
   },
   {
     icon: Squares2X2Icon,

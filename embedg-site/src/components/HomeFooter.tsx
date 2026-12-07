@@ -27,6 +27,7 @@ const columns = [
       { label: "Variables", href: "/docs/guides/variables" },
       { label: "Components V2", href: "/features/components-v2" },
       { label: "Scheduled Messages", href: "/features/scheduled-messages" },
+      { label: "Sticky Messages", href: "/features/sticky-messages" },
       { label: "Custom Commands", href: "/docs/features/custom-commands" },
       { label: "Custom Bot", href: "/docs/features/white-label" },
       { label: "AI Assistant", href: "/docs/features/ai-assistant" },
