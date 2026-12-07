@@ -247,7 +247,7 @@ test("action sets the editor doesn't show are left out", () => {
   expect(Object.keys(message.actions)).toEqual(["button"]);
 });
 
-test("a select menu sends the action sets that run when it's used", () => {
+test("a select menu keeps the action sets of both modes", () => {
   const menu = (max_values?: number) =>
     parse({
       content: "",
@@ -274,12 +274,13 @@ test("a select menu sends the action sets that run when it's used", () => {
       },
     });
 
-  // One pick runs the option's actions, more run the menu's once.
+  // One pick runs the option's actions, more run the menu's once. The others
+  // stay, so changing Max Choices back after a save keeps them.
   const single = toMessage(fromMessage(menu())).message;
-  expect(Object.keys(single.actions).sort()).toEqual(["one", "two"]);
+  expect(Object.keys(single.actions).sort()).toEqual(["menu", "one", "two"]);
 
   const multi = toMessage(fromMessage(menu(2))).message;
-  expect(Object.keys(multi.actions)).toEqual(["menu"]);
+  expect(Object.keys(multi.actions).sort()).toEqual(["menu", "one", "two"]);
   expect(multi.components[0]).toMatchObject({
     components: [{ max_values: 2, action_set_id: "menu" }],
   });

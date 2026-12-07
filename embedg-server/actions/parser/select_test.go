@@ -137,11 +137,17 @@ func TestSingleSelectKeepsOptionActions(t *testing.T) {
 
 func TestMultiSelectRejectsBadMenus(t *testing.T) {
 	options := []actions.ComponentSelectOptionWithActions{{Label: "Red"}, {Label: "Blue"}}
+	three, negative := 3, -1
 	tests := map[string]actions.ComponentWithActions{
-		"more picks than options": {MaxValues: 3, ActionSetID: "set", Options: options},
-		"no action set":           {MaxValues: 2, Options: options},
-		"colon in action set":     {MaxValues: 2, ActionSetID: "a:b", Options: options},
-		"long action set":         {MaxValues: 2, ActionSetID: strings.Repeat("a", 90), Options: options},
+		"more picks than options":   {MaxValues: 3, ActionSetID: "set", Options: options},
+		"min above max":             {MinValues: &three, MaxValues: 2, ActionSetID: "set", Options: options},
+		"min above the default max": {MinValues: &three, Options: options},
+		"negative min":              {MinValues: &negative, Options: options},
+		"max above Discord's limit": {MaxValues: 26, ActionSetID: "set", Options: options},
+		"negative max":              {MaxValues: -1, Options: options},
+		"no action set":             {MaxValues: 2, Options: options},
+		"colon in action set":       {MaxValues: 2, ActionSetID: "a:b", Options: options},
+		"long action set":           {MaxValues: 2, ActionSetID: strings.Repeat("a", 90), Options: options},
 	}
 	m := &ActionParser{}
 	for name, component := range tests {

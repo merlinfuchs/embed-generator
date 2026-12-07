@@ -213,3 +213,20 @@ func TestMultiSelectNothingPicked(t *testing.T) {
 		t.Fatalf("want a deferred update, got %+v", f.initial)
 	}
 }
+
+// A button's action set ID can look like the custom ID of a menu that picks more than one.
+func TestButtonWithMultiLikeActionSetID(t *testing.T) {
+	reply := actions.Action{Type: actions.ActionTypeTextResponse, Text: "Confirmed"}
+	sets := &recordingActionSetStore{set: actions.ActionSet{Actions: []actions.Action{reply}}}
+	h := &ActionHandler{actionSetStore: sets, planStore: templatePlanStore{}}
+	i, f := newTestInteraction(mustInteraction(t, `{"id":"1","application_id":"2","type":3,"token":"t","version":1,
+		"guild_id":"6","channel":{"id":"4","type":0,"guild_id":"6","name":"c"},"member":{"user":{"id":"7","username":"u"},"roles":[],"permissions":"0"},
+		"data":{"component_type":2,"custom_id":"action:multi:confirm"},"message":{"id":"3","channel_id":"4"}}`))
+
+	if err := h.HandleActionInteraction(f, i); err != nil {
+		t.Fatal(err)
+	}
+	if sets.setID != "multi:confirm" {
+		t.Fatalf("looked up action set %q, want multi:confirm", sets.setID)
+	}
+}

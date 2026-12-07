@@ -463,14 +463,13 @@ export function toMessage(state: DocumentData): ConvertedMessage {
   function selectOption(
     id: NodeId,
     path: string,
-    runsActions: boolean,
   ): MessageComponentSelectMenuOption {
     const option = node(id);
     if (option?.type !== "selectOption")
       throw new Error(`not an option: ${id}`);
 
     record(id, path);
-    if (runsActions) usedActionSetIds.add(option.action_set_id);
+    usedActionSetIds.add(option.action_set_id);
     return {
       id: option.discordId,
       label: option.label,
@@ -540,11 +539,11 @@ export function toMessage(state: DocumentData): ConvertedMessage {
               disabled: componentNode.disabled,
               action_set_id: componentNode.action_set_id,
             } satisfies MessageComponentButton);
-      case "selectMenu": {
-        // Only the actions that run are sent: the menu's when it picks more
-        // than one, the options' otherwise.
-        const multi = isMultiSelect(componentNode);
-        if (multi) usedActionSetIds.add(componentNode.action_set_id);
+      case "selectMenu":
+        // Only the menu's actions run when it picks more than one, and only
+        // the options' otherwise. Both are kept, so changing Max Choices back
+        // after a save doesn't lose the others.
+        usedActionSetIds.add(componentNode.action_set_id);
         return {
           id: componentNode.discordId,
           type: 3,
@@ -555,10 +554,9 @@ export function toMessage(state: DocumentData): ConvertedMessage {
           max_values: componentNode.max_values,
           action_set_id: componentNode.action_set_id,
           options: componentNode.optionIds.map((optionId, i) =>
-            selectOption(optionId, `${path}.options.${i}`, !multi),
+            selectOption(optionId, `${path}.options.${i}`),
           ),
         } satisfies MessageComponentSelectMenu;
-      }
       case "entitySelect":
         usedActionSetIds.add(componentNode.action_set_id);
         return {

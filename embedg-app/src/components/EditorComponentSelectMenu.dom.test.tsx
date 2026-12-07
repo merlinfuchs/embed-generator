@@ -202,3 +202,18 @@ test("a menu that picks more than one runs its own actions instead of the option
   const actions = messageDocumentStore.getState().actions;
   expect(actions[menu.action_set_id ?? ""]?.actions).toHaveLength(1);
 });
+
+test("a menu whose action set is missing gets one when it picks more than one", async () => {
+  renderEditor(<EditorComponents defaultCollapsed={false} />);
+  // Saved before menus had actions of their own: the ID without a set.
+  const setId = firstSelectMenu().action_set_id ?? "";
+  messageDocumentStore.setState((state) => {
+    delete state.actions[setId];
+  });
+
+  await editorUser().type(screen.getByLabelText("Max Choices"), "2");
+
+  expect(messageDocumentStore.getState().actions[setId]).toEqual({
+    actions: [],
+  });
+});

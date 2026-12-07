@@ -122,12 +122,13 @@ func (m *ActionParser) ParseMessageComponent(data actions.ComponentWithActions, 
 		}
 		customID += common.InternalID()
 
+		if err := checkSelectChoices(data.MinValues, data.MaxValues, len(data.Options)); err != nil {
+			return nil, err
+		}
+
 		// One that can pick more than one option runs the actions of the menu itself once for all
 		// picks. Running the actions of each picked option would respond to one use several times.
 		if data.IsMultiSelect() {
-			if data.MaxValues > len(data.Options) {
-				return nil, fmt.Errorf("max choices (%d) can't be more than the options (%d)", data.MaxValues, len(data.Options))
-			}
 			if data.ActionSetID == "" {
 				return nil, errors.New("a select menu that can pick more than one option needs its own actions")
 			}
@@ -291,6 +292,27 @@ func parseEntitySelect(data actions.ComponentWithActions) (discord.Component, er
 			Disabled:    data.Disabled,
 		}, nil
 	}
+}
+
+// checkSelectChoices checks how many options a select menu can pick against Discord's limits. A
+// max of 0 is Discord's default of one.
+func checkSelectChoices(minValues *int, maxValues int, options int) error {
+	if maxValues < 0 || maxValues > 25 {
+		return fmt.Errorf("max choices (%d) has to be between 1 and 25", maxValues)
+	}
+	if maxValues > 1 && maxValues > options {
+		return fmt.Errorf("max choices (%d) can't be more than the options (%d)", maxValues, options)
+	}
+	if minValues == nil {
+		return nil
+	}
+	if *minValues < 0 {
+		return fmt.Errorf("min choices (%d) can't be negative", *minValues)
+	}
+	if *minValues > max(maxValues, 1) {
+		return fmt.Errorf("min choices (%d) can't be more than max choices (%d)", *minValues, max(maxValues, 1))
+	}
+	return nil
 }
 
 // checkSelectActionSetID checks the action set ID that a select menu carries in its custom ID,

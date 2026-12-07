@@ -160,14 +160,15 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 			}
 		}
 
-		if setID, reset, ok := actions.ParseMultiSelectCustomID(data.CustomID()); ok {
+		// Only a string select counts, as a button's action set ID can start with "multi:" too.
+		setID, reset, isMulti := actions.ParseMultiSelectCustomID(data.CustomID())
+		if selectData, ok := data.(discord.StringSelectMenuInteractionData); ok && isMulti {
 			// The menu's own actions run once for everything that was picked.
-			selectData, ok := data.(discord.StringSelectMenuInteractionData)
-			if !ok || len(selectData.Values) == 0 {
+			if len(selectData.Values) == 0 {
 				return nil
 			}
 			actionSetID, resetSelection = setID, reset
-			selected = pickedMenuOptions(compInteraction.Message.Components, data.CustomID(), selectData.Values)
+			selected = pickedMenuOptions(compInteraction.Message, data.CustomID(), selectData.Values)
 		}
 
 		if strings.HasPrefix(data.CustomID(), actions.SelectMenuCustomIDPrefix) {

@@ -29,19 +29,21 @@ function toCount(value: string): number | undefined {
  */
 export default function EditorSelectMenuSettings({ id }: Props) {
   const data = useNode<SelectNode>(id);
-  const { update, setActionSet } = useDocumentStoreApi().getState();
+  const store = useDocumentStoreApi();
+  const { update, setActionSet } = store.getState();
 
   if (!data) return null;
 
   function setMaxValues(max: number | undefined) {
     update<SelectNode>(id, { max_values: max });
-    // Menus from before they had actions of their own get them once they need them.
+    // Menus from before they had actions of their own get them once they need
+    // them. Some only have the ID, without a set behind it.
     if (
       data?.type === "selectMenu" &&
-      !data.action_set_id &&
-      isMultiSelect({ max_values: max })
+      isMultiSelect({ max_values: max }) &&
+      !(data.action_set_id && store.getState().actions[data.action_set_id])
     ) {
-      const actionSetId = getUniqueId().toString();
+      const actionSetId = data.action_set_id || getUniqueId().toString();
       setActionSet(actionSetId, { actions: [] });
       update<SelectMenuNode>(id, { action_set_id: actionSetId });
     }
