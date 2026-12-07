@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"log/slog"
+	"slices"
 	"sync"
 	"time"
 
@@ -70,25 +71,18 @@ func (d *deletedMessages) run(ctx context.Context) {
 }
 
 func (d *deletedMessages) flush() {
-	for {
-		d.mu.Lock()
-		n := min(len(d.ids), deletedMessagesBatch)
-		batch := d.ids[:n:n]
-		d.ids = d.ids[n:]
-		d.mu.Unlock()
+	d.mu.Lock()
+	ids := d.ids
+	d.ids = nil
+	d.mu.Unlock()
 
-		if n == 0 {
-			return
-		}
+	for batch := range slices.Chunk(ids, deletedMessagesBatch) {
 		ctx, cancel := context.WithTimeout(context.Background(), deletedMessagesTimeout)
 		err := d.store.DeleteMessageActionSetsForMessages(ctx, batch)
 		cancel()
 		if err != nil {
 			// They're only left over rows, so they aren't tried again.
-			slog.Error("Failed to delete action sets of deleted messages", slog.Int("count", n), slog.Any("error", err))
-		}
-		if n < deletedMessagesBatch {
-			return
+			slog.Error("Failed to delete action sets of deleted messages", slog.Int("count", len(batch)), slog.Any("error", err))
 		}
 	}
 }

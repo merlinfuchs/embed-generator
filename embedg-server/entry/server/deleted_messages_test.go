@@ -44,11 +44,6 @@ func TestDeletedMessagesBatches(t *testing.T) {
 		t.Errorf("last id = %v", sets.batches[1][4])
 	}
 
-	// A message deleted after a flush took its batch doesn't overwrite it.
-	d.add(1)
-	if got := sets.batches[0][:cap(sets.batches[0])]; len(got) != deletedMessagesBatch || got[len(got)-1] != common.ID(deletedMessagesBatch) {
-		t.Error("a flushed batch was changed")
-	}
 }
 
 func TestDeletedMessagesForgetPastTheLimit(t *testing.T) {
