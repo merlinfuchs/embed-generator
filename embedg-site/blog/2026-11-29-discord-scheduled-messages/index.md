@@ -10,7 +10,7 @@ If you're in Discord's beta, click the + button next to the message box in the d
 
 <!--truncate-->
 
-We build Embed Generator, which also schedules messages, so keep that in mind while reading. Our facts about Discord's feature come from its [patch notes](https://discord.com/blog/discord-patch-notes-november-9-2026), and its [November 19 update](https://discord.com/blog/discord-update-november-19-2026), checked on December 7, 2026, and its [Beta Programs FAQ](https://support.discord.com/hc/en-us/articles/42536197426071-Discord-s-Beta-Programs-FAQ), checked on November 29, 2026. Discord doesn't say where scheduled messages show up or which apps have them. Discord picked one of our accounts for the test, so those parts come from trying it ourselves on the same day.
+We build Embed Generator, which also schedules messages, so keep that in mind while reading. Our facts about Discord's feature come from its [patch notes](https://discord.com/blog/discord-patch-notes-november-9-2026) and its [November 19 update](https://discord.com/blog/discord-update-november-19-2026), checked on December 7, 2026. Who gets access comes from its [Beta Programs FAQ](https://support.discord.com/hc/en-us/articles/42536197426071-Discord-s-Beta-Programs-FAQ), checked on November 29, 2026. Discord doesn't say where scheduled messages show up or which apps have them. Discord picked one of our accounts for the test, so those parts come from trying it ourselves on December 7.
 
 ## How to schedule a message in Discord
 
