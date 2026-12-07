@@ -1,8 +1,8 @@
 // Package sticky_messages keeps sticky messages at the bottom of their channels.
 //
 // A message sent in the channel of a sticky message posts it again, at most once per cooldown.
-// It's also checked when it's loaded or saved, so one buried while no instance was looking after
-// it moves too.
+// Saving it posts it right away. One buried while no instance was looking after it, like during a
+// restart, moves with the next message in its channel.
 package sticky_messages
 
 import (
@@ -16,7 +16,6 @@ import (
 	"github.com/disgoorg/disgo/bot"
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/events"
-	"github.com/disgoorg/disgo/rest"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	scheduled_messages "github.com/merlinfuchs/embed-generator/embedg-server/manager/scheduled_message"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
@@ -36,10 +35,6 @@ const (
 	checkTimeout        = 30 * time.Second
 	recordTimeout       = 5 * time.Second
 )
-
-type channelClient interface {
-	GetChannel(channelID common.ID, opts ...rest.RequestOpt) (discord.Channel, error)
-}
 
 type deliverer interface {
 	DeliverMessage(ctx context.Context, msg model.ScheduledMessage) (*discord.Message, error)
@@ -80,7 +75,6 @@ type StickyMessageManager struct {
 	messages    deliverer
 	webhooks    deleter
 	actions     actionDeleter
-	rest        channelClient
 	planStore   planProvider
 	shards      common.Shards
 	// channels is told which channels have a sticky message, so their message events get through.
@@ -101,7 +95,6 @@ func NewStickyMessageManager(
 	messages deliverer,
 	webhooks deleter,
 	actions actionDeleter,
-	rest channelClient,
 	planStore planProvider,
 	shards common.Shards,
 	channels *ChannelFilter,
@@ -111,7 +104,6 @@ func NewStickyMessageManager(
 		messages:    messages,
 		webhooks:    webhooks,
 		actions:     actions,
-		rest:        rest,
 		planStore:   planStore,
 		shards:      shards,
 		channels:    channels,
@@ -303,18 +295,7 @@ func (m *StickyMessageManager) check(ctx context.Context, guildID common.ID, id 
 	posted := sticky.MessageID.Valid && sticky.MessageChannelID.Valid && sticky.MessageChannelID.ID == sticky.ChannelID
 	if posted && !sticky.RepostPending {
 		// IDs grow over time, so only what was sent after it is newer. Its own post isn't.
-		behind := lastSeen > sticky.MessageID.ID
-		if lastSeen == 0 {
-			// Nothing was sent since this instance looks after it, something may have been before.
-			behind, err = m.buried(ctx, *sticky)
-			if err != nil {
-				if channelGone(err) {
-					return 0, m.stop(ctx, *sticky, "The channel was deleted or Embed Generator can't see it anymore.", now)
-				}
-				return 0, fmt.Errorf("failed to get channel: %w", err)
-			}
-		}
-		if !behind {
+		if lastSeen <= sticky.MessageID.ID {
 			return 0, nil
 		}
 		if sticky.LastPostedAt.Valid {
@@ -325,23 +306,6 @@ func (m *StickyMessageManager) check(ctx context.Context, guildID common.ID, id 
 	}
 
 	return 0, m.post(ctx, *sticky, now)
-}
-
-// buried reports whether something was sent in the channel after the sticky message.
-func (m *StickyMessageManager) buried(ctx context.Context, sticky model.StickyMessage) (bool, error) {
-	channel, err := m.rest.GetChannel(sticky.ChannelID, rest.WithCtx(ctx))
-	if err != nil {
-		return false, err
-	}
-
-	messageChannel, ok := channel.(discord.MessageChannel)
-	if !ok {
-		return false, nil
-	}
-	// IDs grow over time. The last message ID stays when that message is deleted, so it can be
-	// older than the sticky message but never wrongly newer.
-	last := messageChannel.LastMessageID()
-	return last != nil && *last > sticky.MessageID.ID, nil
 }
 
 func (m *StickyMessageManager) post(ctx context.Context, sticky model.StickyMessage, now time.Time) error {
@@ -518,13 +482,4 @@ func asScheduledMessage(sticky model.StickyMessage) model.ScheduledMessage {
 		SavedMessageID: sticky.SavedMessageID,
 		NoPoll:         true,
 	}
-}
-
-func channelGone(err error) bool {
-	return common.IsDiscordRestErrorCode(
-		err,
-		rest.JSONErrorCodeUnknownChannel,
-		rest.JSONErrorCodeUnknownGuild,
-		rest.JSONErrorCodeMissingAccess,
-	)
 }

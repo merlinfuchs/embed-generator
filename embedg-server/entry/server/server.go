@@ -186,7 +186,6 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		scheduledMessageManager,
 		webhookManager,
 		actionParser,
-		embedg.Rest(),
 		premiumManager,
 		shards,
 		stickyChannels,

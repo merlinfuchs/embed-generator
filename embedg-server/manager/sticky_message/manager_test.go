@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/disgoorg/disgo/discord"
-	"github.com/disgoorg/disgo/rest"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 	"github.com/merlinfuchs/embed-generator/embedg-server/store"
@@ -19,6 +18,8 @@ const (
 	testChannel common.ID = 2
 	oldMessage  common.ID = 100
 	newMessage  common.ID = 200
+	// none stands for no message seen in the test cases, which see one after it by default.
+	none common.ID = 1<<64 - 1
 )
 
 type fakeStickies struct {
@@ -64,16 +65,9 @@ func (f *fakeStickies) StopStickyMessage(_ context.Context, _ model.StickyMessag
 }
 
 type fakeDiscord struct {
-	lastMessage common.ID
-	sent        int
-	sendErr     error
-	deleted     []common.ID
-}
-
-func (f *fakeDiscord) GetChannel(common.ID, ...rest.RequestOpt) (discord.Channel, error) {
-	var channel discord.GuildTextChannel
-	err := channel.UnmarshalJSON([]byte(`{"id":"2","guild_id":"1","type":0,"name":"general","last_message_id":"` + f.lastMessage.String() + `"}`))
-	return channel, err
+	sent    int
+	sendErr error
+	deleted []common.ID
 }
 
 func (f *fakeDiscord) DeliverMessage(context.Context, model.ScheduledMessage) (*discord.Message, error) {
@@ -130,17 +124,9 @@ func TestCheck(t *testing.T) {
 		wantStopped bool
 		wantErr     bool
 	}{
-		{name: "still at the bottom", change: func(_ *model.StickyMessage, _ *fakeStickies, d *fakeDiscord) { d.lastMessage = oldMessage }},
-		{name: "last message deleted", change: func(_ *model.StickyMessage, _ *fakeStickies, d *fakeDiscord) { d.lastMessage = 50 }},
-		{name: "something was sent after it", wantSent: 1, wantDeleted: []common.ID{oldMessage}},
-		{
-			name:        "a message was seen after it",
-			lastSeen:    150,
-			change:      func(_ *model.StickyMessage, _ *fakeStickies, d *fakeDiscord) { d.lastMessage = oldMessage },
-			wantSent:    1,
-			wantDeleted: []common.ID{oldMessage},
-		},
+		{name: "nothing seen since it was loaded", lastSeen: none},
 		{name: "only its own post was seen", lastSeen: oldMessage},
+		{name: "something was sent after it", wantSent: 1, wantDeleted: []common.ID{oldMessage}},
 		{
 			name: "cooldown",
 			change: func(s *model.StickyMessage, _ *fakeStickies, _ *fakeDiscord) {
@@ -149,9 +135,10 @@ func TestCheck(t *testing.T) {
 			wantWait: 10 * time.Second,
 		},
 		{
-			name: "just saved",
-			change: func(s *model.StickyMessage, _ *fakeStickies, d *fakeDiscord) {
-				s.RepostPending, s.LastPostedAt, d.lastMessage = true, null.TimeFrom(now), oldMessage
+			name:     "just saved",
+			lastSeen: none,
+			change: func(s *model.StickyMessage, _ *fakeStickies, _ *fakeDiscord) {
+				s.RepostPending, s.LastPostedAt = true, null.TimeFrom(now)
 			},
 			wantSent:    1,
 			wantDeleted: []common.ID{oldMessage},
@@ -186,7 +173,7 @@ func TestCheck(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			stickies := &fakeStickies{}
-			dc := &fakeDiscord{lastMessage: 150}
+			dc := &fakeDiscord{}
 			sticky := postedSticky(now)
 			if tt.change != nil {
 				tt.change(&sticky, stickies, dc)
@@ -197,9 +184,16 @@ func TestCheck(t *testing.T) {
 			if tt.plan < 0 {
 				plan = 0
 			}
-			m := NewStickyMessageManager(stickies, dc, dc, dc, dc, fakePlan(plan), common.NewShards(1, nil), NewChannelFilter())
+			m := NewStickyMessageManager(stickies, dc, dc, dc, fakePlan(plan), common.NewShards(1, nil), NewChannelFilter())
 
-			wait, err := m.check(context.Background(), testGuild, "sticky", tt.lastSeen, now)
+			lastSeen := tt.lastSeen
+			switch lastSeen {
+			case 0:
+				lastSeen = 150
+			case none:
+				lastSeen = 0
+			}
+			wait, err := m.check(context.Background(), testGuild, "sticky", lastSeen, now)
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("err = %v, want error %v", err, tt.wantErr)
 			}
@@ -224,8 +218,8 @@ func TestMessagesWaitForTheCooldown(t *testing.T) {
 	sticky := postedSticky(now)
 	sticky.LastPostedAt = null.TimeFrom(now)
 	stickies := &fakeStickies{sticky: sticky}
-	dc := &fakeDiscord{lastMessage: oldMessage}
-	m := NewStickyMessageManager(stickies, dc, dc, dc, dc, fakePlan(1), common.NewShards(1, nil), NewChannelFilter())
+	dc := &fakeDiscord{}
+	m := NewStickyMessageManager(stickies, dc, dc, dc, fakePlan(1), common.NewShards(1, nil), NewChannelFilter())
 
 	ctx, cancel := context.WithCancel(context.Background())
 	m.ctx = ctx
