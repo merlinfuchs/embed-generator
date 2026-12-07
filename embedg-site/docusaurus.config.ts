@@ -210,6 +210,7 @@ const config: Config = {
               { label: "Changelog", to: "/changelog" },
               { label: "Discord Webhook Sender", to: "/features/discord-webhooks" },
               { label: "Scheduled Messages", to: "/features/scheduled-messages" },
+              { label: "Sticky Messages", to: "/features/sticky-messages" },
               { label: "Components V2", to: "/features/components-v2" },
               { label: "Buttons & Role Menus", to: "/features/interactive-components" },
               { label: "Forms", to: "/features/forms" },

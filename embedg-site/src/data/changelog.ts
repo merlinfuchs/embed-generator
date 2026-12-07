@@ -23,7 +23,7 @@ export const changelog: ChangeDay[] = [
       {
         title: "Sticky messages",
         text: "Keep a saved message at the bottom of a channel. When something else is sent there, the old copy is deleted and a new one is posted. Set how long it waits between posts, and pause it whenever you want.",
-        href: "/docs/guides/sticky-messages",
+        href: "/features/sticky-messages",
       },
       {
         title: "Text displays in forms",
