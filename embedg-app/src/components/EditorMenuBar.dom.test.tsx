@@ -9,6 +9,7 @@ import {
   targetFluxerWebhook,
 } from "../test/editor";
 import EditorMenuBar from "./EditorMenuBar";
+import { useLocation } from "react-router-dom";
 import { useAssistantStore } from "../state/assistant";
 import { useEditorDialog } from "../state/editorPanels";
 
@@ -126,7 +127,12 @@ test("the settings button ignores the flag on a message with embeds", () => {
 });
 
 function OpenDialog() {
-  return <div data-testid="dialog">{useEditorDialog().dialog}</div>;
+  const { pathname } = useLocation();
+  return (
+    <div data-testid="dialog">
+      {pathname} {useEditorDialog().dialog}
+    </div>
+  );
 }
 
 test("the settings open without changing the URL or closing the assistant", async () => {
@@ -145,6 +151,6 @@ test("the settings open without changing the URL or closing the assistant", asyn
     screen.getByRole("button", { name: "Message Settings" }),
   );
 
-  expect(screen.getByTestId("dialog")).toHaveTextContent("settings");
+  expect(screen.getByTestId("dialog")).toHaveTextContent("/editor settings");
   expect(useAssistantStore.getState().open).toBe(true);
 });

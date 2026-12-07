@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import { useAssistantStore } from "../../state/assistant";
 import type { EditorDialog, EditorDialogState } from "../../state/editorPanels";
 
@@ -12,6 +12,7 @@ export default function LegacyPanelRoute({
 }: {
   panel: EditorDialog | "assistant";
 }) {
+  const { search, hash } = useLocation();
   useEffect(() => {
     if (panel === "assistant") useAssistantStore.getState().setOpen(true);
   }, [panel]);
@@ -23,7 +24,7 @@ export default function LegacyPanelRoute({
   return (
     <Navigate
       replace
-      to={{ pathname: "/editor", search: location.search }}
+      to={{ pathname: "/editor", search, hash }}
       state={state}
     />
   );

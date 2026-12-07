@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 /** The dialogs the editor opens on top of the message. */
@@ -24,6 +25,9 @@ export function useEditorDialog() {
   const location = useLocation();
   const navigate = useNavigate();
   const current = dialogState(location.state);
+  // The entry already being closed, so a double click doesn't go back twice
+  // before the closed dialog renders.
+  const closing = useRef<string | null>(null);
 
   function openDialog(editorDialog: EditorDialog) {
     // Swapping one dialog for another keeps the entry.
@@ -35,7 +39,8 @@ export function useEditorDialog() {
   }
 
   function closeDialog() {
-    if (!current) return;
+    if (!current || closing.current === location.key) return;
+    closing.current = location.key;
     if (current.pushed) navigate(-1);
     else navigate(location, { replace: true, state: null });
   }
