@@ -56,8 +56,8 @@ func NewEmbedGenerator(config EmbedGeneratorConfig) (*EmbedGenerator, error) {
 				// which the webhook tracker records who created each webhook from. GuildMessages is
 				// every message sent in every guild, which at this scale is tens of MB a second.
 				// Decoding all of that stalled the shard read loops until they missed heartbeats, so
-				// MessageFilter drops the ones nothing needs before they are decoded. Sticky messages
-				// are the only thing that needs them.
+				// MessageFilter drops the ones nothing needs before they are decoded: new messages
+				// outside sticky channels and all edits. Deletes are kept for cleaning up action sets.
 				gateway.WithIntents(gateway.IntentGuilds, gateway.IntentGuildWebhooks, gateway.IntentGuildMessages),
 				gateway.WithDispatchFilter(config.MessageFilter),
 			),

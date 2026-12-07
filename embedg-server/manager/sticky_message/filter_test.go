@@ -29,9 +29,13 @@ func TestChannelFilter(t *testing.T) {
 		t.Error("kept a message without a channel")
 	}
 
-	for _, eventType := range []gateway.EventType{gateway.EventTypeMessageUpdate, gateway.EventTypeMessageDelete, gateway.EventTypeMessageDeleteBulk} {
-		if f.Keep(eventType, []byte(`{"channel_id":"1"}`)) {
-			t.Errorf("kept %s", eventType)
+	if f.Keep(gateway.EventTypeMessageUpdate, []byte(`{"channel_id":"1"}`)) {
+		t.Error("kept a message update")
+	}
+	// Deleted messages have their action sets removed, wherever they were.
+	for _, eventType := range []gateway.EventType{gateway.EventTypeMessageDelete, gateway.EventTypeMessageDeleteBulk} {
+		if !f.Keep(eventType, []byte(`{"channel_id":"5"}`)) {
+			t.Errorf("dropped %s", eventType)
 		}
 	}
 	if !f.Keep(gateway.EventTypeGuildCreate, []byte(`{"id":"3"}`)) {

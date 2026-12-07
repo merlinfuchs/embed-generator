@@ -9,9 +9,10 @@ import (
 	"github.com/tidwall/gjson"
 )
 
-// ChannelFilter drops the message events of channels without a sticky message before they are
+// ChannelFilter drops the new messages of channels without a sticky message before they are
 // decoded. Every message sent in every guild of our shards arrives, and decoding all of them is
-// what stalls the shard read loops.
+// what stalls the shard read loops. Deletes are small and all kept, as the action sets of deleted
+// messages are removed with them.
 type ChannelFilter struct {
 	channels atomic.Pointer[map[common.ID]struct{}]
 }
@@ -39,8 +40,8 @@ func (f *ChannelFilter) Keep(eventType gateway.EventType, data []byte) bool {
 		}
 		_, ok := (*channels)[id]
 		return ok
-	case gateway.EventTypeMessageUpdate, gateway.EventTypeMessageDelete, gateway.EventTypeMessageDeleteBulk:
-		// Nothing uses them, and a delete would cost a query for every message deleted anywhere.
+	case gateway.EventTypeMessageUpdate:
+		// Nothing uses them, and they're as big as the messages.
 		return false
 	default:
 		return true
