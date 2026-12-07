@@ -13,6 +13,10 @@ import (
 func buildFormModal(form *model.Form) discord.ModalCreate {
 	components := make([]discord.LayoutComponent, 0, len(form.Fields))
 	for _, field := range form.Fields {
+		if field.IsTextDisplay() {
+			components = append(components, discord.TextDisplayComponent{Content: field.Content})
+			continue
+		}
 		components = append(components, discord.LabelComponent{
 			Label:     field.Label,
 			Component: buildFormFieldComponent(field),
@@ -136,10 +140,14 @@ type formAnswer struct {
 	ids []string
 }
 
-// formAnswers is what a submitted form contains for each of its fields.
+// formAnswers is what a submitted form contains for each of its fields. Text displays have no
+// answer, so they're left out.
 func formAnswers(fields []actions.FormField, data discord.ModalSubmitInteractionData) []formAnswer {
-	answers := make([]formAnswer, len(fields))
-	for i, field := range fields {
+	answers := make([]formAnswer, 0, len(fields))
+	for _, field := range fields {
+		if field.IsTextDisplay() {
+			continue
+		}
 		a := formAnswer{field: field}
 		switch {
 		case field.HasOptions():
@@ -156,7 +164,7 @@ func formAnswers(fields []actions.FormField, data discord.ModalSubmitInteraction
 		default:
 			a.value = data.Text(field.Key)
 		}
-		answers[i] = a
+		answers = append(answers, a)
 	}
 	return answers
 }

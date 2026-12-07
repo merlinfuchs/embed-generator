@@ -1,6 +1,8 @@
 import { ChevronDownIcon, XMarkIcon } from "@heroicons/react/20/solid";
 import type { FormFieldWire } from "../api/wire";
 import { fieldType } from "./FormFields";
+import { Markup } from "./MessagePreviewComponents";
+import "./MessagePreview.css";
 
 /** What a select menu shows while nothing is picked, or what is picked by default. */
 function selectText(field: FormFieldWire): { text: string; muted: boolean } {
@@ -21,6 +23,25 @@ function Label({ field }: { field: FormFieldWire }) {
       {field.required && field.type !== "checkbox" && (
         <span className="ml-1 text-[#f23f42]">*</span>
       )}
+    </div>
+  );
+}
+
+/** Text the form shows, which members don't answer. */
+function TextDisplay({ content }: { content?: string }) {
+  if (!content) {
+    return (
+      <div className="text-[#dbdee1] italic opacity-60">Empty text display</div>
+    );
+  }
+  return (
+    // Markdown is only styled inside a message of the message preview.
+    <div className="discord-messages discord-form-text">
+      <div className="discord-message">
+        <div className="discord-message-body">
+          <Markup content={content} />
+        </div>
+      </div>
     </div>
   );
 }
@@ -126,8 +147,14 @@ export default function FormPreview({
           {fields.map((field, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: fields have no identity of their own
             <div key={i}>
-              {field.type !== "checkbox" && <Label field={field} />}
-              <FieldInput field={field} />
+              {field.type === "text_display" ? (
+                <TextDisplay content={field.content} />
+              ) : (
+                <>
+                  {field.type !== "checkbox" && <Label field={field} />}
+                  <FieldInput field={field} />
+                </>
+              )}
             </div>
           ))}
           {fields.length === 0 && (

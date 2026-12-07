@@ -1552,3 +1552,20 @@ I don't think this is used anywhere, but I'm keeping it here just in case.
   font-size: 12px;
   margin-top: 12px;
 }
+
+/* A text display in the form preview borrows the markdown styles of a message, without the
+   spacing and font of one. */
+.discord-messages.discord-form-text,
+.discord-form-text .discord-message {
+  font-family: inherit;
+}
+
+.discord-form-text .discord-message {
+  margin: 0;
+  font-size: 1rem;
+  color: #dbdee1;
+}
+
+.discord-form-text .discord-message-markup > :first-child {
+  margin-top: 0;
+}
