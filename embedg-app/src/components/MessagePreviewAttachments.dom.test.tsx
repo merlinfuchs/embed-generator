@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { parseMessageWithAction } from "../discord/importSchema";
 import {
@@ -136,4 +136,28 @@ test("a Components V2 message only shows the attachments its components use", ()
     container.querySelector(".discord-component-gallery-item"),
   ).toHaveAttribute("src", PNG);
   expect(container.querySelector(".discord-attachment-image")).toBeNull();
+});
+
+test("an image named as a spoiler is hidden until it is clicked", () => {
+  const msg = parseMessageWithAction({ content: "hi" });
+  const { container } = renderEditor(
+    <PreviewAttachmentsContext.Provider
+      value={[
+        { ...ATTACHMENTS[0], name: "SPOILER_pic.png" },
+        { ...ATTACHMENTS[1], name: "SPOILER_notes.txt" },
+      ]}
+    >
+      <MessagePreview msg={msg} />
+    </PreviewAttachmentsContext.Provider>,
+  );
+
+  const reveal = screen.getByLabelText("Reveal spoiler");
+  expect(reveal.querySelector(".discord-attachment-image")).not.toBeNull();
+  // Discord only blurs images, a file shows as it is.
+  expect(screen.getAllByLabelText("Reveal spoiler")).toHaveLength(1);
+  expect(screen.getByText("SPOILER_notes.txt")).toBeVisible();
+
+  fireEvent.click(reveal);
+  expect(screen.queryByLabelText("Reveal spoiler")).toBeNull();
+  expect(container.querySelector(".discord-attachment-image")).toBeVisible();
 });

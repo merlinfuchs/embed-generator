@@ -27,6 +27,7 @@ export interface AttachmentsStore {
   clearAttachments: () => void;
   removeAttachment: (i: number) => void;
   setAttachmentName: (i: number, name: string) => void;
+  setAttachmentSpoiler: (i: number, spoiler: boolean) => void;
   moveAttachmentUp: (i: number) => void;
   moveAttachmentDown: (i: number) => void;
 }
@@ -55,6 +56,19 @@ export const useCurrentAttachmentsStore = create<AttachmentsStore>()(
       set((state) => {
         state.attachments[i].name = name;
       }),
+    setAttachmentSpoiler: (i: number, spoiler: boolean) =>
+      set((state) => {
+        const attachment = state.attachments[i];
+        if (!attachment || isSpoilerName(attachment.name) === spoiler) return;
+
+        const name = spoiler
+          ? `${SPOILER_PREFIX}${attachment.name}`
+          : attachment.name.slice(SPOILER_PREFIX.length);
+        attachment.name = uniqueAttachmentName(
+          name,
+          state.attachments.filter((a) => a !== attachment).map((a) => a.name),
+        );
+      }),
     moveAttachmentUp: (i: number) =>
       set((state) => {
         const attachment = state.attachments[i];
@@ -69,6 +83,13 @@ export const useCurrentAttachmentsStore = create<AttachmentsStore>()(
       }),
   })),
 );
+
+/** Discord hides a file whose name starts with this behind a spoiler. */
+export const SPOILER_PREFIX = "SPOILER_";
+
+export function isSpoilerName(name: string): boolean {
+  return name.startsWith(SPOILER_PREFIX);
+}
 
 export const ATTACHMENT_URL_PREFIX = "attachment://";
 

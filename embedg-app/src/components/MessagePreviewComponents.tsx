@@ -25,6 +25,7 @@ import {
   attachmentNames,
   PreviewAttachmentsContext,
   findAttachment,
+  isSpoilerName,
   formatFileSize,
   isInlineImage,
   resolvePreviewUrl,
@@ -346,12 +347,14 @@ export function PreviewAttachments({ embeds }: { embeds: MessageEmbed[] }) {
     <div className="discord-attachments">
       {shown.map((attachment) =>
         isInlineImage(attachment.data_url) ? (
-          <img
-            key={attachment.id}
-            src={attachment.data_url}
-            alt={attachment.name}
-            className="discord-attachment-image"
-          />
+          // Discord blurs an image whose file name marks it as a spoiler. Other files show as they are.
+          <Spoiler key={attachment.id} spoiler={isSpoilerName(attachment.name)}>
+            <img
+              src={attachment.data_url}
+              alt={attachment.name}
+              className="discord-attachment-image"
+            />
+          </Spoiler>
         ) : (
           <FileRow
             key={attachment.id}

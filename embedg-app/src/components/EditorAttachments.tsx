@@ -78,7 +78,12 @@ export default function EditorAttachments() {
       </div>
       <AutoAnimate className="flex flex-wrap">
         {attachments.map((id, i) => (
-          <EditorAttachment index={i} id={id} key={id} />
+          <EditorAttachment
+            index={i}
+            id={id}
+            key={id}
+            spoilerToggle={!componentsV2Enabled}
+          />
         ))}
       </AutoAnimate>
       <div className="space-x-3">
