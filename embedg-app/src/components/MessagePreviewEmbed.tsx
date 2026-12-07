@@ -102,32 +102,37 @@ export default function MessagePreviewEmbed({
             )}
             {!!embed.fields.length && (
               <div className="discord-embed-fields">
-                {embed.fields.map((field) => (
-                  <div
-                    key={field.id}
-                    className={`discord-embed-field${
-                      field.inline
-                        ? ` discord-embed-inline-field discord-embed-inline-field-${
-                            (inlineFieldIndex++ % 3) + 1
-                          }`
-                        : ""
-                    }`}
-                  >
+                {embed.fields.map((field) => {
+                  // A field that isn't inline takes the whole row, so Discord starts the next
+                  // inline field on a new row at the left again.
+                  if (!field.inline) inlineFieldIndex = 0;
+                  return (
                     <div
-                      className="discord-field-title overflow-hidden break-all"
-                      dangerouslySetInnerHTML={{
-                        __html: toHTML(field.name || "", {
-                          isTitle: true,
-                        }),
-                      }}
-                    />
-                    <div
-                      dangerouslySetInnerHTML={{
-                        __html: toHTML(field.value, {}),
-                      }}
-                    />
-                  </div>
-                ))}
+                      key={field.id}
+                      className={`discord-embed-field${
+                        field.inline
+                          ? ` discord-embed-inline-field discord-embed-inline-field-${
+                              (inlineFieldIndex++ % 3) + 1
+                            }`
+                          : ""
+                      }`}
+                    >
+                      <div
+                        className="discord-field-title overflow-hidden break-all"
+                        dangerouslySetInnerHTML={{
+                          __html: toHTML(field.name || "", {
+                            isTitle: true,
+                          }),
+                        }}
+                      />
+                      <div
+                        dangerouslySetInnerHTML={{
+                          __html: toHTML(field.value, {}),
+                        }}
+                      />
+                    </div>
+                  );
+                })}
               </div>
             )}
             {!!image && (
