@@ -20,6 +20,11 @@ export const changelog: ChangeDay[] = [
     date: "2026-12-07",
     changes: [
       {
+        title: "Sticky messages",
+        text: "Keep a saved message at the bottom of a channel. When something else is sent there, the old copy is deleted and a new one is posted. Set how long it waits between posts, and pause it whenever you want.",
+        href: "/docs/guides/sticky-messages",
+      },
+      {
         title:
           "Editing a message no longer doubles its files, and files removed in the editor are removed from the message",
       },
@@ -41,11 +46,6 @@ export const changelog: ChangeDay[] = [
   {
     date: "2026-12-04",
     changes: [
-      {
-        title: "Sticky messages",
-        text: "Keep a saved message at the bottom of a channel. When something else is sent there, the old copy is deleted and a new one is posted. Set how long it waits between posts, and pause it whenever you want.",
-        href: "/docs/guides/sticky-messages",
-      },
       {
         title: "Check Conditions action",
         text: "The new Check Conditions action stops the actions after it unless every condition passes. Check that a member has or lacks roles or permissions, that a command isn't used on yourself, or, with Premium, that the member ranks below you or that a text matches. It replaces Check Permissions, and existing Check Permissions actions keep working.",
