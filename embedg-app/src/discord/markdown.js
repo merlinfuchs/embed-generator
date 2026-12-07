@@ -49,6 +49,17 @@ function ansiToHTML(content, state) {
     .join("");
 }
 
+// A discord.com/channels/<server>/<channel>[/<message>] link, from any of Discord's domains.
+const CHANNEL_LINK =
+  /https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/channels\/([0-9]+)\/([0-9]+)(?:\/([0-9]+))?/
+    .source;
+const CHANNEL_LINK_RE = new RegExp(`^${CHANNEL_LINK}(?![\\w/])`);
+const CHANNEL_LINK_IN_BRACKETS_RE = new RegExp(`^<${CHANNEL_LINK}>`);
+
+// The speech bubble Discord puts after the channel of a message link.
+const MESSAGE_ICON =
+  '<svg class="discord-channel-link-icon" aria-label="Message" role="img" viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M12 3C6.48 3 2 6.94 2 11.8c0 2.48 1.17 4.72 3.05 6.32-.2 1.42-.86 2.62-1.86 3.55a.5.5 0 0 0 .37.86c2.04-.07 3.73-.7 4.96-1.6 1.1.32 2.27.5 3.48.5 5.52 0 10-3.94 10-8.8S17.52 3 12 3Z"/></svg>';
+
 const titleRules = {
   newline: markdown.defaultRules.newline,
   escape: markdown.defaultRules.escape,
@@ -330,6 +341,31 @@ const bodyRules = {
     },
   }),
 
+  // A link to a channel or a message in a server, which Discord shows as a channel mention instead
+  // of the URL, with a speech bubble after it for a message. Taken before autolink and url, which
+  // would make it a plain link, and with or without the <> that only stop a link preview.
+  discordChannelLink: {
+    order: markdown.defaultRules.autolink.order - 0.5,
+    match: (source) =>
+      CHANNEL_LINK_IN_BRACKETS_RE.exec(source) || CHANNEL_LINK_RE.exec(source),
+    parse: (capture) => ({
+      guildId: capture[1],
+      id: capture[2],
+      messageId: capture[3],
+    }),
+    html: (node, _output, state) => {
+      let content = state.discordCallback.channel(node);
+      if (node.messageId) {
+        content += `<span class="discord-channel-link-separator">›</span>${MESSAGE_ICON}`;
+      }
+      return htmlTag(
+        "span",
+        content,
+        { class: "discord-mention discord-channel-link" },
+        state,
+      );
+    },
+  },
   discordUser: {
     order: markdown.defaultRules.strong.order,
     match: (source) => /^<@!?([0-9]*)>/.exec(source),
