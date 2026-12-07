@@ -4,7 +4,6 @@ import (
 	"context"
 	"log/slog"
 	"strings"
-	"time"
 
 	"github.com/disgoorg/disgo/bot"
 	"github.com/disgoorg/disgo/discord"
@@ -21,11 +20,11 @@ type EventHandlerConfig struct {
 }
 
 type EventHandler struct {
-	config         EventHandlerConfig
-	embedg         *embedg.EmbedGenerator
-	rest           rest.Rest
-	actionSetStore store.MessageActionSetStore
-	actionHandler  *handler.ActionHandler
+	config        EventHandlerConfig
+	embedg        *embedg.EmbedGenerator
+	rest          rest.Rest
+	deleted       *deletedMessages
+	actionHandler *handler.ActionHandler
 }
 
 func NewEventHandler(
@@ -36,11 +35,11 @@ func NewEventHandler(
 	actionHandler *handler.ActionHandler,
 ) *EventHandler {
 	return &EventHandler{
-		config:         config,
-		embedg:         embedg,
-		rest:           rest,
-		actionSetStore: actionSetStore,
-		actionHandler:  actionHandler,
+		config:        config,
+		embedg:        embedg,
+		rest:          rest,
+		deleted:       newDeletedMessages(actionSetStore),
+		actionHandler: actionHandler,
 	}
 }
 
@@ -62,18 +61,13 @@ func (g *EventHandler) OnEvent(event bot.Event) {
 	}
 }
 
-func (g *EventHandler) onMessageDelete(event *events.MessageDelete) {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
+// Run removes the action sets of deleted messages until ctx is done.
+func (g *EventHandler) Run(ctx context.Context) {
+	g.deleted.run(ctx)
+}
 
-	err := g.actionSetStore.DeleteMessageActionSetsForMessage(ctx, event.MessageID)
-	if err != nil {
-		slog.Error(
-			"Failed to delete message action sets",
-			slog.String("message_id", event.MessageID.String()),
-			slog.Any("error", err),
-		)
-	}
+func (g *EventHandler) onMessageDelete(event *events.MessageDelete) {
+	g.deleted.add(event.MessageID)
 }
 
 func (g *EventHandler) onComponentInteractionCreate(event *events.ComponentInteractionCreate) {

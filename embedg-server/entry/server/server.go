@@ -127,6 +127,7 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		DiscordLink: cfg.Links.Discord,
 	}, embedg, embedg.Rest(), pg, actionHandler)
 	embedg.Client().AddEventListeners(handler)
+	go handler.Run(ctx)
 
 	guildTracker := guild.NewGuildTracker(pg, shards)
 	embedg.Client().AddEventListeners(guildTracker)

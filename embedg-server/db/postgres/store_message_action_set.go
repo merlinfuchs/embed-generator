@@ -68,6 +68,14 @@ func (c *Client) DeleteMessageActionSetsForMessage(ctx context.Context, messageI
 	return err
 }
 
+func (c *Client) DeleteMessageActionSetsForMessages(ctx context.Context, messageIDs []common.ID) error {
+	ids := make([]string, len(messageIDs))
+	for i, id := range messageIDs {
+		ids[i] = id.String()
+	}
+	return c.Q.DeleteMessageActionSetsForMessages(ctx, ids)
+}
+
 func rowsToMessageActionSets(rows []pgmodel.MessageActionSet) ([]model.MessageActionSet, error) {
 	sets := make([]model.MessageActionSet, len(rows))
 	for i, row := range rows {
