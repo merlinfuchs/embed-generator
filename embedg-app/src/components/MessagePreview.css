@@ -594,6 +594,15 @@ I don't think this is used anywhere, but I'm keeping it here just in case.
   color: #fff;
   background-color: hsl(235, 85.6%, 64.7%);
 }
+
+.discord-channel-link-separator {
+  margin: 0 2px;
+}
+
+.discord-channel-link-icon {
+  display: inline-block;
+  vertical-align: -2px;
+}
 .discord-message {
   color: #dcddde;
   display: flex;

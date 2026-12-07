@@ -127,3 +127,59 @@ describe("slash command mentions", () => {
     );
   });
 });
+
+describe("channel and message links", () => {
+  // The text of the chip, without the icon.
+  const chip = (html: string) =>
+    /<span class="discord-mention discord-channel-link">(.*?)<\/span>$/
+      .exec(html)?.[1]
+      .replace(/<svg[\s\S]*<\/svg>/, "[icon]")
+      .replace(/<[^>]+>/g, "");
+
+  it("shows a channel link as the channel", () => {
+    expect(toHTML("see https://discord.com/channels/1/22 now")).toBe(
+      'see <span class="discord-mention discord-channel-link">#22</span> now',
+    );
+  });
+
+  it("shows a message link as its channel with a message icon", () => {
+    const html = toHTML("https://discord.com/channels/1/22/333");
+    expect(chip(html)).toBe("#22›[icon]");
+    expect(html).toContain('aria-label="Message"');
+  });
+
+  it.each([
+    "<https://discord.com/channels/1/22>",
+    "https://ptb.discord.com/channels/1/22",
+    "https://canary.discord.com/channels/1/22",
+    "https://discordapp.com/channels/1/22",
+  ])("takes %s", (text) => {
+    expect(chip(toHTML(text))).toBe("#22");
+  });
+
+  it.each([
+    "[jump](https://discord.com/channels/1/22/333)",
+    "https://discord.com/channels/@me/22",
+    "https://discord.com/channels/1",
+    "https://discord.com/channels/1/22abc",
+    "https://discord.com/channels/1/22/333/4",
+    "http://discord.com/channels/1/22",
+    "https://discord.com/channels/1/22?x=1",
+    "https://discord.com/channels/1/22/333#frag",
+    "<https://discord.com/channels/1/22?x=1>",
+  ])("leaves %s a link", (text) => {
+    expect(toHTML(text)).not.toContain("discord-channel-link");
+  });
+
+  it("leaves a question mark that ends a sentence as text", () => {
+    expect(toHTML("did you read https://discord.com/channels/1/22?")).toBe(
+      'did you read <span class="discord-mention discord-channel-link">#22</span>?',
+    );
+  });
+
+  it("isn't a mention in a title", () => {
+    expect(
+      toHTML("https://discord.com/channels/1/22", { isTitle: true }),
+    ).not.toContain("discord-channel-link");
+  });
+});
