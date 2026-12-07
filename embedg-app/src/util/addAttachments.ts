@@ -3,6 +3,7 @@ import {
   MAX_FILE_BYTES,
   MAX_TOTAL_ATTACHMENT_BYTES,
   type MessageAttachment,
+  keptAttachmentCount,
   formatMB,
   sanitizeAttachmentName,
   uniqueAttachmentName,
@@ -70,7 +71,8 @@ export async function addAttachments(
   }
 
   const current = store.getState().attachments;
-  let count = current.length;
+  // Files kept on the restored message take slots too, as an edit leaves them on it.
+  let count = current.length + keptAttachmentCount(store.getState());
   let total = current.reduce((sum, a) => sum + a.size, 0);
   const accepted: File[] = [];
 
@@ -98,10 +100,11 @@ export async function addAttachments(
     }
 
     // Other files may have been added while these were read.
-    const attachments = store.getState().attachments;
+    const state = store.getState();
+    const attachments = state.attachments;
     const error = refuse(
       file,
-      attachments.length,
+      attachments.length + keptAttachmentCount(state),
       attachments.reduce((sum, a) => sum + a.size, 0),
     );
     if (error) return;

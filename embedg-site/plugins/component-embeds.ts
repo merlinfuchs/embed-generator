@@ -13,8 +13,8 @@ import type { Plugin } from "@docusaurus/types";
  */
 
 const ORIGIN = "https://message.style";
-// brand-500 in tailwind.config.js
-const ACCENT_COLOR = 0x4e6ef2;
+// azure-400 in tailwind.config.js, the site's primary color.
+const ACCENT_COLOR = 0x5a7dff;
 // Discord drops payloads over 3,000 bytes, escape sequences counted at full length.
 const MAX_BYTES = 3000;
 

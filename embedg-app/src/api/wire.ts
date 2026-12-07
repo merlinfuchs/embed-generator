@@ -590,6 +590,11 @@ export interface MessageSendToWebhookRequestWire {
   message_id: null | string;
   data: Record<string, any> | null;
   attachments: (MessageAttachmentWire | undefined)[];
+  /**
+   * KeepAttachmentIDs are the files of the edited message to leave on it, next to the attachments
+   * that are uploaded. The others are removed. Only used when editing.
+   */
+  keep_attachment_ids: string[];
 }
 export interface MessageSendToChannelRequestWire {
   guild_id: string;
@@ -598,6 +603,11 @@ export interface MessageSendToChannelRequestWire {
   message_id: null | string;
   data: Record<string, any> | null;
   attachments: (MessageAttachmentWire | undefined)[];
+  /**
+   * KeepAttachmentIDs are the files of the edited message to leave on it, next to the attachments
+   * that are uploaded. The others are removed. Only used when editing.
+   */
+  keep_attachment_ids: string[];
 }
 export interface MessageAttachmentWire {
   name: string;
@@ -622,9 +632,19 @@ export interface MessageRestoreFromChannelRequestWire {
   channel_id: string;
   message_id: string;
 }
+/**
+ * MessageKeptAttachmentWire is a file of a restored message that wasn't downloaded, because it's
+ * too large for the editor or the download failed. It stays on the message when it's edited.
+ */
+export interface MessageKeptAttachmentWire {
+  id: string;
+  name: string;
+  size: number /* int */;
+}
 export interface MessageRestoreResponseDataWire {
   data: Record<string, any> | null;
   attachments: (MessageAttachmentWire | undefined)[];
+  kept_attachments: (MessageKeptAttachmentWire | undefined)[];
 }
 export type MessageRestoreResponseWire = APIResponse<MessageRestoreResponseDataWire>;
 

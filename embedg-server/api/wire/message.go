@@ -115,6 +115,9 @@ type MessageSendToWebhookRequestWire struct {
 	MessageID       common.NullID            `json:"message_id"`
 	Data            json.RawMessage          `json:"data"`
 	Attachments     []*MessageAttachmentWire `json:"attachments"`
+	// KeepAttachmentIDs are the files of the edited message to leave on it, next to the attachments
+	// that are uploaded. The others are removed. Only used when editing.
+	KeepAttachmentIDs []common.ID `json:"keep_attachment_ids"`
 }
 
 func (req MessageSendToWebhookRequestWire) Validate() error {
@@ -131,6 +134,9 @@ type MessageSendToChannelRequestWire struct {
 	MessageID   common.NullID            `json:"message_id"`
 	Data        json.RawMessage          `json:"data"`
 	Attachments []*MessageAttachmentWire `json:"attachments"`
+	// KeepAttachmentIDs are the files of the edited message to leave on it, next to the attachments
+	// that are uploaded. The others are removed. Only used when editing.
+	KeepAttachmentIDs []common.ID `json:"keep_attachment_ids"`
 }
 
 func (req MessageSendToChannelRequestWire) Validate() error {
@@ -173,9 +179,18 @@ func (req MessageRestoreFromChannelRequestWire) Validate() error {
 	return nil
 }
 
+// MessageKeptAttachmentWire is a file of a restored message that wasn't downloaded, because it's
+// too large for the editor or the download failed. It stays on the message when it's edited.
+type MessageKeptAttachmentWire struct {
+	ID   common.ID `json:"id"`
+	Name string    `json:"name"`
+	Size int       `json:"size"`
+}
+
 type MessageRestoreResponseDataWire struct {
-	Data        json.RawMessage          `json:"data"`
-	Attachments []*MessageAttachmentWire `json:"attachments"`
+	Data            json.RawMessage              `json:"data"`
+	Attachments     []*MessageAttachmentWire     `json:"attachments"`
+	KeptAttachments []*MessageKeptAttachmentWire `json:"kept_attachments"`
 }
 
 type MessageRestoreResponseWire APIResponse[MessageRestoreResponseDataWire]
