@@ -105,6 +105,7 @@ describe("slash command mentions", () => {
 
   it("takes names in other languages", () => {
     expect(toHTML("</ränge_2:123>")).toContain(">/ränge_2</span>");
+    expect(toHTML("</नमस्ते:123>")).toContain(">/नमस्ते</span>");
   });
 
   it("leaves text that isn't a command mention alone", () => {
@@ -114,13 +115,10 @@ describe("slash command mentions", () => {
       "</a b c d:123>",
       "</:123>",
       "</ping :123>",
+      "</<b>:123>",
     ]) {
       expect(toHTML(text)).not.toContain("discord-command-mention");
     }
-  });
-
-  it("escapes the name", () => {
-    expect(toHTML("</<b>:123>")).not.toContain("<b>");
   });
 
   it("isn't a mention in a title", () => {

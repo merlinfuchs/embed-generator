@@ -349,7 +349,7 @@ const bodyRules = {
   discordCommand: {
     order: markdown.defaultRules.strong.order,
     match: (source) =>
-      /^<\/([-_\p{L}\p{N}]{1,32}(?: [-_\p{L}\p{N}]{1,32}){0,2}):([0-9]+)>/u.exec(
+      /^<\/([-_\p{L}\p{N}\p{sc=Deva}\p{sc=Thai}]{1,32}(?: [-_\p{L}\p{N}\p{sc=Deva}\p{sc=Thai}]{1,32}){0,2}):([0-9]+)>/u.exec(
         source,
       ),
     parse: (capture) => ({
