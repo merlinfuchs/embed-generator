@@ -11,9 +11,7 @@ import {
   loadMessage,
   renderEditor,
 } from "../test/editor";
-import { parseMessageWithAction } from "../discord/importSchema";
 import EditorComponentsV2Toggle from "./EditorComponentsV2Toggle";
-import MessagePreview from "./MessagePreview";
 import EditorSuppressEmbedsSetting from "./EditorSuppressEmbedsSetting";
 
 const isHidden = () =>
@@ -81,23 +79,19 @@ test("switching between embeds and Components V2 keeps link previews hidden", as
   );
 });
 
-test("the preview hides the embeds", () => {
-  const embeds = [{ title: "Embed title", description: "Some text" }];
+test("a message with embeds explains why it can't hide link previews", () => {
+  loadMessage({
+    content: "Hello",
+    flags: SUPPRESS_EMBEDS_FLAG,
+    embeds: [{ title: "Rules" }],
+    components: [],
+  });
+  renderEditor(<EditorSuppressEmbedsSetting />);
 
-  const { unmount } = renderEditor(
-    <MessagePreview msg={parseMessageWithAction({ content: "Hi", embeds })} />,
-  );
-  expect(screen.getByText("Embed title")).toBeVisible();
-  unmount();
-
-  renderEditor(
-    <MessagePreview
-      msg={parseMessageWithAction({
-        content: "Hi",
-        flags: SUPPRESS_EMBEDS_FLAG,
-        embeds,
-      })}
-    />,
-  );
-  expect(screen.queryByText("Embed title")).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("checkbox", { name: "Hide link previews" }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByText(/can't be hidden on a message with embeds/),
+  ).toBeInTheDocument();
 });

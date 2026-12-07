@@ -138,6 +138,14 @@ func TestMessageWithActionsKeepsSuppressEmbeds(t *testing.T) {
 	if m.Flags != discord.MessageFlagIsComponentsV2|discord.MessageFlagSuppressEmbeds {
 		t.Errorf("flags = %d, want components v2 with suppress embeds kept", m.Flags)
 	}
+
+	var withEmbeds MessageWithActions
+	if err := json.Unmarshal([]byte(`{"flags":4,"embeds":[{"title":"Rules"}]}`), &withEmbeds); err != nil {
+		t.Fatal(err)
+	}
+	if withEmbeds.Flags != 0 {
+		t.Errorf("flags = %d, want suppress embeds dropped so the embeds show", withEmbeds.Flags)
+	}
 }
 
 func TestMessageWithActionsEditFlags(t *testing.T) {

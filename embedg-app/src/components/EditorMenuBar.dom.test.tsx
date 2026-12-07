@@ -113,3 +113,12 @@ test("the settings button also marks hidden link previews", () => {
     screen.getByRole("link", { name: "Message Settings (changed)" }),
   ).toBeInTheDocument();
 });
+
+test("the settings button ignores the flag on a message with embeds", () => {
+  loadMessage({ content: "", flags: 1 << 2, embeds: [{ title: "Rules" }] });
+  renderEditor(<EditorMenuBar />);
+
+  expect(
+    screen.getByRole("link", { name: "Message Settings" }),
+  ).toBeInTheDocument();
+});
