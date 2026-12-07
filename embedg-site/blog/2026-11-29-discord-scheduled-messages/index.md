@@ -6,11 +6,11 @@ authors: [merlin]
 tags: [discord, scheduling]
 ---
 
-If you're in Discord's beta, click the + button next to the message box and pick a time to send the message. Most people don't have that option yet. Discord added scheduled messages on November 9, 2026, as a beta for a small, random group of users, and you can't sign up for it.
+If you're in Discord's beta, click the + button next to the message box in the desktop app and pick a time to send the message. Most people don't have that option yet. Discord added scheduled messages on November 9, 2026, as a beta for a small, random group of users, and you can't sign up for it.
 
 <!--truncate-->
 
-We build Embed Generator, which also schedules messages, so keep that in mind while reading. Our facts about Discord's feature come from its [patch notes](https://discord.com/blog/discord-patch-notes-november-9-2026) and its [Beta Programs FAQ](https://support.discord.com/hc/en-us/articles/42536197426071-Discord-s-Beta-Programs-FAQ), checked on November 29, 2026. Where something comes from elsewhere, we say so.
+We build Embed Generator, which also schedules messages, so keep that in mind while reading. Our facts about Discord's feature come from its [patch notes](https://discord.com/blog/discord-patch-notes-november-9-2026) and its [November 19 update](https://discord.com/blog/discord-update-november-19-2026), checked on December 7, 2026. Who gets access comes from its [Beta Programs FAQ](https://support.discord.com/hc/en-us/articles/42536197426071-Discord-s-Beta-Programs-FAQ), checked on November 29, 2026. Discord doesn't say where scheduled messages show up or which apps have them. Discord picked one of our accounts for the test, so those parts come from trying it ourselves on December 7.
 
 ## How to schedule a message in Discord
 
@@ -20,9 +20,13 @@ Click the + button next to the message box, the one you use to attach files. If 
 
 You're not in the beta group. Discord picks users at random. Its FAQ says there's no way to request access and support can't add you. The feature may reach everyone later. It may also change or be removed if the test doesn't go well.
 
-## Where to see or cancel a scheduled message
+## Scheduling on mobile
 
-Discord hasn't published a help article on this yet. Guides by people in the beta put scheduled messages in a Scheduled tab in the Inbox. There you can send one early, edit it, or cancel it. If your Inbox has no such tab, you're most likely not in the beta.
+Discord's mobile app doesn't have it yet. On our account that has the feature, the option shows up in the desktop app, but the + menu on mobile has no way to send later. Discord hasn't said when or whether mobile gets it.
+
+## Where to see, edit, or cancel a scheduled message
+
+Click the Inbox icon at the top right of Discord and open the Scheduled tab. Each message there shows its channel and the time it goes out. Next to it are buttons to send it now, edit it, pick a new time, or cancel it. If your Inbox has no Scheduled tab, you're most likely not in the beta.
 
 ## What Discord's built-in scheduling doesn't cover
 
@@ -56,6 +60,7 @@ If you have the beta, use it for a DM you want to send later. A bot can't post i
 | Who can use it     | A small, random group of users | Anyone with Manage Webhooks in the server |
 | DMs                | Yes                            | No                                       |
 | Server channels    | Yes                            | Yes                                      |
+| Mobile             | Not yet                        | Yes, in your phone's browser             |
 | Sent as            | You                            | Any name and avatar you set              |
 | Recurring          | Not mentioned by Discord       | 1 free per server, more with Premium     |
 | Embeds and buttons | No                             | Yes                                      |
