@@ -694,9 +694,9 @@ func actionRole(action actions.Action, derivedPerms *actions.ActionDerivedPermis
 	if derivedPerms != nil && !derivedPerms.CanManageRole(roleID) {
 		switch {
 		case derivedPerms.EditorUnrecorded:
-			return 0, userErr("Embed Generator doesn't know who last saved the saved or scheduled message behind this, so it can't %s the role <@&%s>. Someone who may manage the role has to save it again, then this message has to be sent again.", verb, roleID)
+			return 0, userErr("This message comes from a saved or scheduled message that has to be saved again before it can %s the role <@&%s>. Someone who may manage the role has to save it, then send this message again.", verb, roleID)
 		case derivedPerms.Limited:
-			return 0, userErr("Both the user that has created this message and whoever last saved the saved or scheduled message behind it need permissions to %s the role <@&%s>.", verb, roleID)
+			return 0, userErr("The user that has created this message and whoever last saved the saved or scheduled message it comes from both need permissions to %s the role <@&%s>.", verb, roleID)
 		}
 		return 0, userErr("The user that has created this message doesn't have permissions to %s the role <@&%s>.", verb, roleID)
 	}
@@ -717,9 +717,9 @@ func (m *ActionHandler) channelTarget(
 	if !derivedPerms.CanSendToOtherChannels() {
 		switch {
 		case derivedPerms.EditorUnrecorded:
-			return 0, userErr("Embed Generator doesn't know who last saved the saved or scheduled message behind this, so it can't send to other channels. Someone with the Manage Webhooks permission has to save it again, then this message has to be sent again.")
+			return 0, userErr("This message comes from a saved or scheduled message that has to be saved again before it can send messages to other channels. Someone with the Manage Webhooks permission has to save it, then send this message again.")
 		case derivedPerms.Limited:
-			return 0, userErr("Both the user that has created this message and whoever last saved the saved or scheduled message behind it need the Manage Webhooks permission in the server settings to send messages to other channels.")
+			return 0, userErr("The user that has created this message and whoever last saved the saved or scheduled message it comes from both need the Manage Webhooks permission in the server settings to send messages to other channels.")
 		}
 		return 0, userErr("The user that has created this message needs the Manage Webhooks permission in the server settings to send messages to other channels.")
 	}

@@ -43,7 +43,7 @@ When the channel is an announcement channel, check **Publish** to publish every 
 
 ## Buttons That Give Roles
 
-Role actions on the buttons and select menus of a scheduled message, and actions that send to another channel, only work when the member who created the schedule, the member who last saved it, and whoever last changed the [saved message's actions](./interactive-components#permissions-of-saved-message-actions) may all do them. If the schedule or its saved message was last saved before this check existed, someone with the permission needs to save it again.
+Role actions on the buttons and select menus of a scheduled message, and actions that send to another channel, need everyone who shaped them to be allowed to do them. That's the member who created the schedule and the member who last saved it. It's also whoever last changed the [saved message's actions](./interactive-components#permissions-of-saved-message-actions). If the schedule or its saved message was last saved before this check was added, someone with the permission has to save it again. A schedule stops when the member who last saved it leaves the server.
 
 ## Checks and Errors
 

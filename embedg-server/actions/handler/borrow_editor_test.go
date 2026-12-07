@@ -40,7 +40,7 @@ func TestSavedMessageRoleNeedsParentAndEditor(t *testing.T) {
 		{"parent is the owner", ownerPerms, adminPerms(), []string{"7:50"}, "Added role <@&50>"},
 		{"editor may not", adminPerms(), helperPerms(), nil, "whoever last saved"},
 		{"parent may not", helperPerms(), adminPerms(), nil, "whoever last saved"},
-		{"editor not recorded", adminPerms(), nil, nil, "save it again"},
+		{"editor not recorded", adminPerms(), nil, nil, "has to be saved again"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

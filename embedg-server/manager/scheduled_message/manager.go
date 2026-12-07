@@ -500,7 +500,10 @@ func (m *ScheduledMessageManager) actionPermissions(
 	}
 
 	var editorPerms *actions.ActionDerivedPermissions
-	if editor != nil {
+	switch {
+	case editor == creator:
+		editorPerms = &perms
+	case editor != nil:
 		derived, err := m.actionParser.DerivePermissionsForActions(ctx, *editor, scheduledMessage.GuildID, scheduledMessage.ChannelID)
 		if err != nil {
 			return actions.ActionDerivedPermissions{}, err

@@ -16,7 +16,7 @@ import (
 
 // LimitedBy is what both may do. A nil editor isn't known and may do nothing.
 func (a ActionDerivedPermissions) LimitedBy(editor *ActionDerivedPermissions) ActionDerivedPermissions {
-	res := ActionDerivedPermissions{UserID: a.UserID, Limited: true, EditorUnrecorded: a.EditorUnrecorded}
+	res := ActionDerivedPermissions{UserID: a.UserID, Limited: true}
 	if editor == nil {
 		res.EditorUnrecorded = true
 		return res

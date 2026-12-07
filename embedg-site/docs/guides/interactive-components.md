@@ -86,9 +86,9 @@ This action replies with a message that you build right in the action, so you do
 
 #### Permissions of Saved Message Actions
 
-Someone else can change a saved message after you used it in an action. So its role actions, and its actions that send to another channel, only work when two people may do them: whoever saved the action that uses the saved message, and whoever last changed the saved message's actions or buttons. This also goes for saved messages that lead to further saved messages.
+Someone else can change a saved message after you used it in an action. So the role actions of a saved message, and its actions that send to another channel, need two people to be allowed to do them. One is whoever saved the action that uses the saved message. The other is whoever last changed the saved message's actions or buttons. The same goes for a saved message that leads to another saved message.
 
-Saved messages that were last saved before this check existed need to be saved again by someone who may manage the role. Messages that were already sent from them need to be sent again.
+A saved message that was last saved before this check was added has to be saved again by someone who may manage the role. Messages sent from it after this check was added and before it was saved again keep failing, so send them again.
 
 ### Add, Remove, or Toggle Roles
 
