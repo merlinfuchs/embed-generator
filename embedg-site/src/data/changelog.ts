@@ -45,6 +45,10 @@ export const changelog: ChangeDay[] = [
         title:
           "Hide the link previews of a message without embeds in Message Settings",
       },
+      {
+        title:
+          "The preview shows slash command mentions, channel and server links, and emoji-only messages like Discord does",
+      },
     ],
   },
   {
