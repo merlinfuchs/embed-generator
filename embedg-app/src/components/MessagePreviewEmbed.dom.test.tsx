@@ -1,8 +1,7 @@
-import { screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { parseMessageWithAction } from "../discord/importSchema";
-import { renderEditor } from "../test/editor";
-import MessagePreview from "./MessagePreview";
+import MessagePreviewEmbed from "./MessagePreviewEmbed";
 
 function column(name: string) {
   const field = screen.getByText(name).closest(".discord-embed-field");
@@ -16,27 +15,22 @@ test("inline fields after a field that isn't inline start a new row", () => {
     value: "value",
     inline,
   });
-  renderEditor(
-    <MessagePreview
-      msg={parseMessageWithAction({
-        content: "",
-        embeds: [
-          {
-            description: "x",
-            fields: [
-              field("A", true),
-              field("B", true),
-              field("C", false),
-              field("D", true),
-              field("E", true),
-              field("F", true),
-              field("G", true),
-            ],
-          },
+  const msg = parseMessageWithAction({
+    embeds: [
+      {
+        fields: [
+          field("A", true),
+          field("B", true),
+          field("C", false),
+          field("D", true),
+          field("E", true),
+          field("F", true),
+          field("G", true),
         ],
-      })}
-    />,
-  );
+      },
+    ],
+  });
+  render(<MessagePreviewEmbed embed={msg.embeds[0]} />);
 
   expect(["A", "B", "C", "D", "E", "F", "G"].map(column)).toEqual([
     1,
