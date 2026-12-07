@@ -53,8 +53,7 @@ func EmbedsFromDiscord(embeds []discord.Embed) []Embed {
 // isn't a date is still an error.
 //
 // It also drops the suppress embeds flag from a message with embeds, as Discord would hide them
-// too. Imported and restored messages can carry it without the user knowing, so only a message
-// without embeds hides its link previews.
+// too. Imported and older saved messages can carry it without the user knowing.
 func (m *MessageWithActions) UnmarshalJSON(data []byte) error {
 	type message MessageWithActions
 	// Without its UnmarshalJSON, which would otherwise be promoted and decode the whole embed.
@@ -89,10 +88,16 @@ func (m *MessageWithActions) UnmarshalJSON(data []byte) error {
 		}
 		m.Embeds = append(m.Embeds, Embed{Embed: embed, TimestampNow: e.TimestampNow})
 	}
+	m.ShowEmbeds()
+	return nil
+}
+
+// ShowEmbeds drops the suppress embeds flag from a message with embeds, which it would hide. Only a
+// message without embeds can hide its link previews.
+func (m *MessageWithActions) ShowEmbeds() {
 	if len(m.Embeds) > 0 {
 		m.Flags &^= discord.MessageFlagSuppressEmbeds
 	}
-	return nil
 }
 
 // SendTime is the time of sending for a message: now for a new one, or the time the edited message
