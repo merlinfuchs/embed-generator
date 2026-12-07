@@ -50,3 +50,18 @@ test("marking a file as a spoiler adds the prefix Discord looks for, and unmarki
   store.getState().setAttachmentSpoiler(0, true);
   expect(store.getState().attachments[0].name).toBe("SPOILER_cat-1.png");
 });
+
+test("unmarking a file named only the prefix leaves it a name", () => {
+  const store = useCurrentAttachmentsStore;
+  store.getState().replaceAttachments([
+    { id: 1, name: "SPOILER_.png", description: null, data_url: "", size: 1 },
+    { id: 2, name: "SPOILER_", description: null, data_url: "", size: 1 },
+  ]);
+
+  store.getState().setAttachmentSpoiler(0, false);
+  store.getState().setAttachmentSpoiler(1, false);
+  expect(store.getState().attachments.map((a) => a.name)).toEqual([
+    "file.png",
+    "file",
+  ]);
+});

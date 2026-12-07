@@ -104,6 +104,13 @@ test("a file the message uses can't be marked, as that would break its link", ()
   expect(dog).toBeEnabled();
 });
 
+test("a file only named in the text still shows below the message, so it can be marked", () => {
+  loadMessage({ content: "attachment://cat.png" });
+  showAttachments("cat.png");
+
+  expect(screen.getByLabelText("Mark as spoiler")).toBeEnabled();
+});
+
 test("a Components V2 message marks spoilers on its components instead", () => {
   loadMessage({ flags: 1 << 15, components: [] });
   showAttachments("cat.png");

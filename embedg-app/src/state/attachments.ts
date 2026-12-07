@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { MessageAttachmentWire } from "../api/wire";
+import type { MessageEmbed } from "../discord/schema";
 import { immer } from "zustand/middleware/immer";
 import { createContext, useContext } from "react";
 
@@ -61,9 +62,12 @@ export const useCurrentAttachmentsStore = create<AttachmentsStore>()(
         const attachment = state.attachments[i];
         if (!attachment || isSpoilerName(attachment.name) === spoiler) return;
 
-        const name = spoiler
-          ? `${SPOILER_PREFIX}${attachment.name}`
-          : attachment.name.slice(SPOILER_PREFIX.length);
+        let name = `${SPOILER_PREFIX}${attachment.name}`;
+        if (!spoiler) {
+          name = attachment.name.slice(SPOILER_PREFIX.length);
+          // A file named just the prefix would otherwise be left without a name.
+          if (!name || name.startsWith(".")) name = `file${name}`;
+        }
         attachment.name = uniqueAttachmentName(
           name,
           state.attachments.filter((a) => a !== attachment).map((a) => a.name),
@@ -85,7 +89,7 @@ export const useCurrentAttachmentsStore = create<AttachmentsStore>()(
 );
 
 /** Discord hides a file whose name starts with this behind a spoiler. */
-export const SPOILER_PREFIX = "SPOILER_";
+const SPOILER_PREFIX = "SPOILER_";
 
 export function isSpoilerName(name: string): boolean {
   return name.startsWith(SPOILER_PREFIX);
@@ -110,6 +114,18 @@ export function attachmentNames(
     // Not escaped, so the name is taken as typed.
     return [ref, ref];
   }
+}
+
+/** The URLs an embed shows as images, which take the files they point to out of the list below the message. */
+export function embedImageUrls(
+  embed: Pick<MessageEmbed, "image" | "thumbnail" | "author" | "footer">,
+): (string | undefined)[] {
+  return [
+    embed.image?.url,
+    embed.thumbnail?.url,
+    embed.author?.icon_url,
+    embed.footer?.icon_url,
+  ];
 }
 
 /** The attachment an attachment:// URL points to, if the message has it. */

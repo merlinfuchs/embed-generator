@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { type ReactNode, useContext, useState } from "react";
+import { type ReactNode, useContext, useEffect, useState } from "react";
 import type {
   MessageComponent,
   MessageComponentActionRow,
@@ -23,6 +23,7 @@ import { safeHref } from "../util/url";
 import {
   type MessageAttachment,
   attachmentNames,
+  embedImageUrls,
   PreviewAttachmentsContext,
   findAttachment,
   isSpoilerName,
@@ -160,6 +161,11 @@ function Spoiler({
   children: ReactNode;
 }) {
   const [revealed, setRevealed] = useState(false);
+
+  // Unmarking forgets the reveal, so marking it again hides it.
+  useEffect(() => {
+    if (!spoiler) setRevealed(false);
+  }, [spoiler]);
 
   if (!spoiler || revealed) return <>{children}</>;
 
@@ -330,12 +336,7 @@ export function PreviewAttachments({ embeds }: { embeds: MessageEmbed[] }) {
 
   const used = new Set<MessageAttachment | undefined>();
   for (const embed of embeds) {
-    for (const url of [
-      embed.image?.url,
-      embed.thumbnail?.url,
-      embed.author?.icon_url,
-      embed.footer?.icon_url,
-    ]) {
+    for (const url of embedImageUrls(embed)) {
       used.add(findAttachment(attachments, url));
     }
   }

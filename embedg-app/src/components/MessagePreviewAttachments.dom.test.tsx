@@ -1,9 +1,10 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { parseMessageWithAction } from "../discord/importSchema";
 import {
   type MessageAttachment,
   PreviewAttachmentsContext,
+  useCurrentAttachmentsStore,
 } from "../state/attachments";
 import { renderEditor } from "../test/editor";
 import MessagePreview from "./MessagePreview";
@@ -160,4 +161,26 @@ test("an image named as a spoiler is hidden until it is clicked", () => {
   fireEvent.click(reveal);
   expect(screen.queryByLabelText("Reveal spoiler")).toBeNull();
   expect(container.querySelector(".discord-attachment-image")).toBeVisible();
+});
+
+test("a revealed spoiler is hidden again when it's marked again", () => {
+  const msg = parseMessageWithAction({ content: "hi" });
+  const store = useCurrentAttachmentsStore;
+  store
+    .getState()
+    .replaceAttachments([{ ...ATTACHMENTS[0], name: "SPOILER_pic.png" }]);
+  function Preview() {
+    const attachments = store((state) => state.attachments);
+    return (
+      <PreviewAttachmentsContext.Provider value={attachments}>
+        <MessagePreview msg={msg} />
+      </PreviewAttachmentsContext.Provider>
+    );
+  }
+  renderEditor(<Preview />);
+
+  fireEvent.click(screen.getByLabelText("Reveal spoiler"));
+  act(() => store.getState().setAttachmentSpoiler(0, false));
+  act(() => store.getState().setAttachmentSpoiler(0, true));
+  expect(screen.getByLabelText("Reveal spoiler")).toBeVisible();
 });
