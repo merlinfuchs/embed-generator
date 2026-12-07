@@ -30,9 +30,11 @@ type fakeStickies struct {
 	// lostReply makes recording a post fail after it was stored.
 	lostReply bool
 	stopped   string
+	reads     int
 }
 
 func (f *fakeStickies) GetStickyMessage(context.Context, common.ID, string) (*model.StickyMessage, error) {
+	f.reads++
 	sticky := f.sticky
 	return &sticky, nil
 }
@@ -119,6 +121,7 @@ func TestCheck(t *testing.T) {
 
 	tests := []struct {
 		name        string
+		lastSeen    common.ID
 		change      func(*model.StickyMessage, *fakeStickies, *fakeDiscord)
 		plan        int
 		wantSent    int
@@ -130,6 +133,14 @@ func TestCheck(t *testing.T) {
 		{name: "still at the bottom", change: func(_ *model.StickyMessage, _ *fakeStickies, d *fakeDiscord) { d.lastMessage = oldMessage }},
 		{name: "last message deleted", change: func(_ *model.StickyMessage, _ *fakeStickies, d *fakeDiscord) { d.lastMessage = 50 }},
 		{name: "something was sent after it", wantSent: 1, wantDeleted: []common.ID{oldMessage}},
+		{
+			name:        "a message was seen after it",
+			lastSeen:    150,
+			change:      func(_ *model.StickyMessage, _ *fakeStickies, d *fakeDiscord) { d.lastMessage = oldMessage },
+			wantSent:    1,
+			wantDeleted: []common.ID{oldMessage},
+		},
+		{name: "only its own post was seen", lastSeen: oldMessage},
 		{
 			name: "cooldown",
 			change: func(s *model.StickyMessage, _ *fakeStickies, _ *fakeDiscord) {
@@ -188,7 +199,7 @@ func TestCheck(t *testing.T) {
 			}
 			m := NewStickyMessageManager(stickies, dc, dc, dc, dc, fakePlan(plan), common.NewShards(1, nil), NewChannelFilter())
 
-			result, err := m.check(context.Background(), testGuild, "sticky", now)
+			wait, err := m.check(context.Background(), testGuild, "sticky", tt.lastSeen, now)
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("err = %v, want error %v", err, tt.wantErr)
 			}
@@ -198,8 +209,8 @@ func TestCheck(t *testing.T) {
 			if len(dc.deleted) != len(tt.wantDeleted) || (len(dc.deleted) == 1 && dc.deleted[0] != tt.wantDeleted[0]) {
 				t.Errorf("deleted %v, want %v", dc.deleted, tt.wantDeleted)
 			}
-			if result.wait != tt.wantWait {
-				t.Errorf("wait %v, want %v", result.wait, tt.wantWait)
+			if wait != tt.wantWait {
+				t.Errorf("wait %v, want %v", wait, tt.wantWait)
 			}
 			if (stickies.stopped != "") != tt.wantStopped {
 				t.Errorf("stopped %q, want stopped %v", stickies.stopped, tt.wantStopped)
@@ -208,62 +219,59 @@ func TestCheck(t *testing.T) {
 	}
 }
 
-func TestChecksWaitForMessages(t *testing.T) {
-	now := time.Now()
-	m := &StickyMessageManager{states: map[common.ID]*state{1: {}}, wake: make(chan struct{}, 1)}
-	s := m.states[1]
+func TestMessagesWaitForTheCooldown(t *testing.T) {
+	now := time.Now().UTC()
+	sticky := postedSticky(now)
+	sticky.LastPostedAt = null.TimeFrom(now)
+	stickies := &fakeStickies{sticky: sticky}
+	dc := &fakeDiscord{lastMessage: oldMessage}
+	m := NewStickyMessageManager(stickies, dc, dc, dc, dc, fakePlan(1), common.NewShards(1, nil), NewChannelFilter())
 
-	m.finish(s, checkResult{}, nil, now)
-	if !s.nextCheck.IsZero() {
-		t.Fatalf("checked again in %v without a message", s.nextCheck.Sub(now))
-	}
-	if got := len(m.takeDue(now.Add(time.Hour), make(chan struct{}, 1), 1)); got != 0 {
-		t.Errorf("took %d without a message, want 0", got)
-	}
+	ctx, cancel := context.WithCancel(context.Background())
+	m.ctx = ctx
+	defer func() {
+		cancel()
+		m.shutdown()
+	}()
 
-	m.notify(1, now)
-	if got := len(m.takeDue(now, make(chan struct{}, 1), 1)); got != 1 {
-		t.Errorf("took %d after a message, want 1", got)
-	}
-
-	// A message during the wait between posts doesn't pull the post forward.
-	m.finish(s, checkResult{wait: time.Minute}, nil, now)
-	m.notify(1, now)
-	if want := now.Add(time.Minute); !s.nextCheck.Equal(want) {
-		t.Errorf("next check in %v, want a minute", s.nextCheck.Sub(now))
-	}
-}
-
-func TestSavedWhileCheckingIsCheckedAgain(t *testing.T) {
-	now := time.Now()
-	stickies := &fakeStickies{sticky: postedSticky(now)}
-	m := NewStickyMessageManager(stickies, nil, nil, nil, nil, nil, common.NewShards(1, nil), NewChannelFilter())
-	if err := m.refresh(context.Background(), now); err != nil {
+	if err := m.refresh(ctx); err != nil {
 		t.Fatal(err)
 	}
-	s := m.takeDue(now, make(chan struct{}, 1), 1)[0].state
+	m.wg.Wait()
+	if stickies.reads != 1 || dc.sent != 0 {
+		t.Fatalf("loaded: read %d and sent %d, want 1 and 0", stickies.reads, dc.sent)
+	}
 
+	m.notify(testChannel, 150)
+	m.wg.Wait()
+	if dc.sent != 0 || m.states[testChannel].timer == nil {
+		t.Fatalf("buried during the cooldown: sent %d, want it to wait", dc.sent)
+	}
+
+	m.notify(testChannel, 160)
+	m.notify(testChannel, 170)
+	m.wg.Wait()
+	if stickies.reads != 2 {
+		t.Errorf("read %d times, messages during the cooldown should leave it to the timer", stickies.reads)
+	}
+
+	// A save posts it right away, even during the cooldown.
 	stickies.sticky.UpdatedAt = now.Add(time.Second)
-	if err := m.refresh(context.Background(), now); err != nil {
+	stickies.sticky.RepostPending = true
+	if err := m.refresh(ctx); err != nil {
 		t.Fatal(err)
 	}
-	// It's posted right away, even when the check was waiting out the time between posts.
-	m.finish(s, checkResult{wait: time.Minute}, nil, now)
-
-	if want := now.Add(tickInterval); !s.nextCheck.Equal(want) {
-		t.Errorf("next check in %v, want %v", s.nextCheck.Sub(now), tickInterval)
+	m.wg.Wait()
+	if dc.sent != 1 || m.states[testChannel].timer != nil {
+		t.Errorf("saved: sent %d, want 1 and no timer left", dc.sent)
 	}
 }
 
-func TestTakeDueStopsAtTheLimit(t *testing.T) {
-	now := time.Now()
-	m := &StickyMessageManager{states: map[common.ID]*state{1: {nextCheck: now}, 2: {nextCheck: now}, 3: {nextCheck: now}}}
-
-	if got := len(m.takeDue(now, make(chan struct{}, 8), 2)); got != 2 {
-		t.Errorf("took %d, want 2", got)
-	}
-	if got := len(m.takeDue(now, make(chan struct{}, 8), 0)); got != 0 {
-		t.Errorf("took %d with no budget left, want 0", got)
+func TestMessageDuringCheckChecksAgain(t *testing.T) {
+	m := &StickyMessageManager{ctx: context.Background(), states: map[common.ID]*state{testChannel: {running: true}}}
+	m.notify(testChannel, 150)
+	if s := m.states[testChannel]; !s.again || s.lastSeen != 150 {
+		t.Errorf("again = %v, lastSeen = %v, want true and 150", s.again, s.lastSeen)
 	}
 }
 
