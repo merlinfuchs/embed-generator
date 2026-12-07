@@ -31,7 +31,8 @@ import {
   currentMessageIsBlank,
   setCurrentMessage,
 } from "../../state/currentMessage";
-import { setAssistantOpen, useEditorDialog } from "../../state/editorPanels";
+import { useAssistantStore } from "../../state/assistant";
+import { useEditorDialog } from "../../state/editorPanels";
 import { useSendSettingsStore } from "../../state/sendSettings";
 import { usePremiumGuildFeatures } from "../../util/premium";
 
@@ -116,7 +117,7 @@ export default function NewMessageView() {
     setCurrentMessage(
       format === "componentsV2" ? emptyComponentsV2Message : defaultMessage,
     );
-    if (withAssistant) setAssistantOpen(true);
+    if (withAssistant) useAssistantStore.getState().setOpen(true);
     closeDialog();
   }
 

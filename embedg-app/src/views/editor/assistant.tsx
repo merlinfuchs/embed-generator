@@ -36,7 +36,6 @@ import {
   useDocumentStoreApi,
   useDocumentUndoStore,
 } from "../../state/document";
-import { setAssistantOpen } from "../../state/editorPanels";
 import { useSendSettingsStore } from "../../state/sendSettings";
 import { runAssistantPrompt } from "../../util/assistant";
 import { upgradesFor, usePlans } from "../../util/plans";
@@ -161,7 +160,10 @@ export default function AssistantView() {
           >
             <PencilSquareIcon className="h-5 w-5" />
           </HeaderButton>
-          <HeaderButton label="Close" onClick={() => setAssistantOpen(false)}>
+          <HeaderButton
+            label="Close"
+            onClick={() => useAssistantStore.getState().setOpen(false)}
+          >
             <XMarkIcon className="h-5 w-5" />
           </HeaderButton>
         </div>

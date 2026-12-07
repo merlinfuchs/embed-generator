@@ -18,6 +18,11 @@ export interface AssistantChatEntry extends AssistantChatMessageWire {
  * loses the chat nor a prompt that is still running.
  */
 export interface AssistantStore {
+  /**
+   * Whether the panel is open next to the editor. Apart from the editor's
+   * dialogs, so checking the settings or the JSON doesn't close the chat.
+   */
+  open: boolean;
   // The server the chat is about, as it uses its roles and prompts.
   guildId: string | null;
   entries: AssistantChatEntry[];
@@ -27,11 +32,13 @@ export interface AssistantStore {
   setGuildId: (guildId: string | null) => void;
   /** Adds the entry unless the chat moved on to another server since. */
   addEntry: (guildId: string, entry: AssistantChatEntry) => void;
+  setOpen: (open: boolean) => void;
   setBusy: (busy: boolean) => void;
   clear: () => void;
 }
 
 export const useAssistantStore = create<AssistantStore>()((set) => ({
+  open: false,
   guildId: null,
   entries: [],
   busy: false,
@@ -42,6 +49,7 @@ export const useAssistantStore = create<AssistantStore>()((set) => ({
     set((s) =>
       s.guildId === guildId ? { entries: [...s.entries, entry] } : s,
     ),
+  setOpen: (open) => set({ open }),
   setBusy: (busy) => set({ busy }),
   clear: () => set({ entries: [] }),
 }));

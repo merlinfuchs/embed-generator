@@ -1,5 +1,5 @@
 import { screen } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { expect, onTestFinished, test } from "vitest";
 import { COMPONENTS_V2_FLAG, messageDocumentStore } from "../state/document";
 import {
   currentMessage,
@@ -9,7 +9,8 @@ import {
   targetFluxerWebhook,
 } from "../test/editor";
 import EditorMenuBar from "./EditorMenuBar";
-import { useEditorDialog, useEditorPanelsStore } from "../state/editorPanels";
+import { useAssistantStore } from "../state/assistant";
+import { useEditorDialog } from "../state/editorPanels";
 
 test("the settings button marks settings that differ from Discord's defaults", () => {
   loadMessage({
@@ -129,7 +130,8 @@ function OpenDialog() {
 }
 
 test("the settings open without changing the URL or closing the assistant", async () => {
-  useEditorPanelsStore.setState({ assistantOpen: true });
+  useAssistantStore.setState({ open: true });
+  onTestFinished(() => useAssistantStore.setState({ open: false }));
   loadMessage({ content: "" });
   renderEditor(
     <>
@@ -144,5 +146,5 @@ test("the settings open without changing the URL or closing the assistant", asyn
   );
 
   expect(screen.getByTestId("dialog")).toHaveTextContent("settings");
-  expect(useEditorPanelsStore.getState().assistantOpen).toBe(true);
+  expect(useAssistantStore.getState().open).toBe(true);
 });

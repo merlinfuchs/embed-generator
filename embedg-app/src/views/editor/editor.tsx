@@ -24,10 +24,8 @@ import {
 } from "../../state/document";
 import { useValidationErrorStore } from "../../state/validationError";
 import EditorErrorBoundary from "../../components/EditorErrorBoundary";
-import {
-  useEditorDialog,
-  useEditorPanelsStore,
-} from "../../state/editorPanels";
+import { useAssistantStore } from "../../state/assistant";
+import { useEditorDialog } from "../../state/editorPanels";
 import { lazyView } from "../../util/lazyView";
 import MessageSettingsView from "./messageSettings";
 import ShareView from "./share";
@@ -44,9 +42,7 @@ export default function EditorView() {
   );
 
   const componentsV2Enabled = useComponentsV2Enabled();
-  // Open through state instead of the URL, so the assistant stays open while
-  // a dialog like the settings is used next to it.
-  const assistantOpen = useEditorPanelsStore((s) => s.assistantOpen);
+  const assistantOpen = useAssistantStore((s) => s.open);
   const { dialog, openDialog } = useEditorDialog();
 
   // Taken on any editor route, so opening a shared message first doesn't

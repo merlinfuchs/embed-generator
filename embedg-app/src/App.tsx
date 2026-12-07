@@ -56,7 +56,6 @@ function App() {
         <EditorSideNav />
         <Routes>
           <Route path="/editor" element={<EditorView />}>
-            {/* The panels open without changing the URL now. */}
             <Route path="new" element={<LegacyPanelRoute panel="new" />} />
             <Route path="json" element={<LegacyPanelRoute panel="json" />} />
             <Route

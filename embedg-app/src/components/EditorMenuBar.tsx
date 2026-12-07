@@ -12,7 +12,8 @@ import {
   emptyComponentsV2Message,
 } from "../discord/defaultMessage";
 import { setCurrentMessage } from "../state/currentMessage";
-import { useEditorDialog, useEditorPanelsStore } from "../state/editorPanels";
+import { useAssistantStore } from "../state/assistant";
+import { useEditorDialog } from "../state/editorPanels";
 import {
   useAllowedMentions,
   useComponentsV2Enabled,
@@ -26,8 +27,8 @@ import EditorIconButton from "./EditorIconButton";
 import EditorComponentsV2Toggle from "./EditorComponentsV2Toggle";
 
 export default function EditorMenuBar() {
-  const assistantOpen = useEditorPanelsStore((s) => s.assistantOpen);
-  const setAssistantOpen = useEditorPanelsStore((s) => s.setAssistantOpen);
+  const assistantOpen = useAssistantStore((s) => s.open);
+  const setAssistantOpen = useAssistantStore((s) => s.setOpen);
   const { openDialog } = useEditorDialog();
   const componentsV2Enabled = useComponentsV2Enabled();
   const aiAssistantAllowed =
