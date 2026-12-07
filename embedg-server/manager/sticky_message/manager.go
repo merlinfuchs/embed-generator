@@ -97,6 +97,8 @@ type StickyMessageManager struct {
 	planStore         planProvider
 	shards            common.Shards
 	messageEvents     bool
+	// channels is told which channels have a sticky message, so their message events get through.
+	channels *ChannelFilter
 
 	mu sync.Mutex
 	// states is keyed by channel, a channel has at most one sticky message.
@@ -114,6 +116,7 @@ func NewStickyMessageManager(
 	planStore planProvider,
 	shards common.Shards,
 	messageEvents bool,
+	channels *ChannelFilter,
 ) *StickyMessageManager {
 	return &StickyMessageManager{
 		stickyStore:       stickyStore,
@@ -125,6 +128,7 @@ func NewStickyMessageManager(
 		planStore:         planStore,
 		shards:            shards,
 		messageEvents:     messageEvents,
+		channels:          channels,
 		states:            make(map[common.ID]*state),
 		wake:              make(chan struct{}, 1),
 	}
@@ -209,6 +213,12 @@ func (m *StickyMessageManager) refresh(ctx context.Context, now time.Time) error
 		states[msg.ChannelID] = s
 	}
 	m.states = states
+
+	channels := make(map[common.ID]struct{}, len(states))
+	for id := range states {
+		channels[id] = struct{}{}
+	}
+	m.channels.set(channels)
 	return nil
 }
 

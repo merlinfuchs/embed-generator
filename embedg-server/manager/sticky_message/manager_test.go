@@ -179,7 +179,7 @@ func TestCheck(t *testing.T) {
 			if tt.plan < 0 {
 				plan = 0
 			}
-			m := NewStickyMessageManager(stickies, fakeSaved{data: data}, dc, dc, dc, dc, fakePlan(plan), common.NewShards(1, nil), false)
+			m := NewStickyMessageManager(stickies, fakeSaved{data: data}, dc, dc, dc, dc, fakePlan(plan), common.NewShards(1, nil), false, NewChannelFilter())
 
 			result, err := m.check(context.Background(), testGuild, "sticky", now)
 			if (err != nil) != tt.wantErr {
@@ -224,7 +224,7 @@ func TestQuietChannelsAreCheckedLessOften(t *testing.T) {
 func TestSavedWhileCheckingIsCheckedAgain(t *testing.T) {
 	now := time.Now()
 	stickies := &fakeStickies{sticky: postedSticky(now)}
-	m := NewStickyMessageManager(stickies, nil, nil, nil, nil, nil, nil, common.NewShards(1, nil), true)
+	m := NewStickyMessageManager(stickies, nil, nil, nil, nil, nil, nil, common.NewShards(1, nil), true, NewChannelFilter())
 	if err := m.refresh(context.Background(), now); err != nil {
 		t.Fatal(err)
 	}

@@ -6,7 +6,8 @@ token = ""
 
 # Receive an event for every message sent in your servers, so sticky messages are posted again within
 # a second or two instead of when their channel is next checked, which can take up to 30 seconds.
-# Only turn this on for a bot in a small number of servers. Needs no privileged intent.
+# Messages in channels without a sticky message are dropped before they're decoded, but Discord still
+# sends all of them, so a bot in many servers gets a lot more gateway traffic. Needs no privileged intent.
 message_events = false
 
 # 0 asks Discord how many shards this bot needs and how many may identify at once, which is what

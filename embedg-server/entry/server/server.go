@@ -54,12 +54,15 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 	}
 	shards := discordCfg.Shards()
 
+	// Filled in by the sticky message manager, which is the only one that needs message events.
+	stickyChannels := sticky_messages.NewChannelFilter()
 	embedg, err := embedg.NewEmbedGenerator(embedg.EmbedGeneratorConfig{
 		Token:               discordCfg.Token,
 		Shards:              shards,
 		IdentifyConcurrency: discordCfg.IdentifyConcurrency,
 		ActivityName:        discordCfg.ActivityName,
 		MessageEvents:       discordCfg.MessageEvents,
+		MessageFilter:       stickyChannels.Keep,
 	})
 	if err != nil {
 		return fmt.Errorf("failed to create embedg: %w", err)
@@ -188,6 +191,7 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		premiumManager,
 		shards,
 		discordCfg.MessageEvents,
+		stickyChannels,
 	)
 	embedg.Client().AddEventListeners(stickyMessageManager)
 	// Like scheduled messages, a post that is going out at shutdown still gets recorded.
