@@ -17,6 +17,19 @@ export interface ChangeDay {
 
 export const changelog: ChangeDay[] = [
   {
+    date: "2026-12-07",
+    changes: [
+      {
+        title:
+          "Editing a message no longer doubles its files, and files removed in the editor are removed from the message",
+      },
+      {
+        title:
+          "Restoring a message keeps the order of its files, and files too large for the editor stay on the message when you edit it",
+      },
+    ],
+  },
+  {
     date: "2026-12-06",
     changes: [
       {

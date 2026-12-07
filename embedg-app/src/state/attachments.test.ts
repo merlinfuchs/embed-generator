@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import {
   findAttachment,
   isSpoilerName,
+  keepAttachmentIds,
   sanitizeAttachmentName,
   useCurrentAttachmentsStore,
 } from "./attachments";
@@ -64,4 +65,20 @@ test("unmarking a file named only the prefix leaves it a name", () => {
     "file.png",
     "file",
   ]);
+});
+
+test("an edit keeps the restored files only on the message they came from", () => {
+  const store = useCurrentAttachmentsStore.getState();
+  store.setKeptAttachments({
+    messageId: "1",
+    attachments: [{ id: "10", name: "big.mp4", size: 30_000_000 }],
+  });
+
+  expect(keepAttachmentIds("1")).toEqual(["10"]);
+  expect(keepAttachmentIds("2")).toEqual([]);
+  expect(keepAttachmentIds(null)).toEqual([]);
+
+  // Clearing the attachments or loading others means the editor no longer reflects them.
+  useCurrentAttachmentsStore.getState().clearAttachments();
+  expect(keepAttachmentIds("1")).toEqual([]);
 });

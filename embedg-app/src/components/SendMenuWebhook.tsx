@@ -1,7 +1,10 @@
 import { useShallow } from "zustand/react/shallow";
 import { useSendMessageToWebhookMutation } from "../api/mutations";
 import { useValidationErrorStore } from "../state/validationError";
-import { useCurrentAttachmentsStore } from "../state/attachments";
+import {
+  keepAttachmentIds,
+  useCurrentAttachmentsStore,
+} from "../state/attachments";
 import { useSendSettingsStore, useWebhookTarget } from "../state/sendSettings";
 import { parseMessageId } from "../discord/util";
 import {
@@ -79,6 +82,8 @@ export default function SendMenuWebhook() {
           fluxer && edit
             ? []
             : useCurrentAttachmentsStore.getState().attachments,
+        keep_attachment_ids:
+          edit && !fluxer ? keepAttachmentIds(messageId) : [],
       },
       {
         onSuccess: (resp) => {

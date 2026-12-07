@@ -1,5 +1,8 @@
 import { create } from "zustand";
-import type { MessageAttachmentWire } from "../api/wire";
+import type {
+  MessageAttachmentWire,
+  MessageKeptAttachmentWire,
+} from "../api/wire";
 import type { MessageEmbed } from "../discord/schema";
 import { immer } from "zustand/middleware/immer";
 import { createContext, useContext } from "react";
@@ -21,9 +24,22 @@ export interface MessageAttachment extends MessageAttachmentWire {
   size: number;
 }
 
+/**
+ * Files of a restored message that the editor doesn't have, because they're too large for it or
+ * couldn't be downloaded. They stay on that message when it's edited, and a new message goes
+ * without them.
+ */
+export interface KeptAttachments {
+  messageId: string;
+  attachments: MessageKeptAttachmentWire[];
+}
+
 export interface AttachmentsStore {
   attachments: MessageAttachment[];
+  kept: KeptAttachments | null;
   replaceAttachments: (attachments: MessageAttachment[]) => void;
+  setKeptAttachments: (kept: KeptAttachments | null) => void;
+  removeKeptAttachment: (i: number) => void;
   addAttachment: (attachment: MessageAttachment) => void;
   clearAttachments: () => void;
   removeAttachment: (i: number) => void;
@@ -36,10 +52,21 @@ export interface AttachmentsStore {
 export const useCurrentAttachmentsStore = create<AttachmentsStore>()(
   immer((set) => ({
     attachments: [],
+    kept: null,
 
     replaceAttachments: (attachments: MessageAttachment[]) =>
       set((state) => {
         state.attachments = attachments;
+        state.kept = null;
+      }),
+    setKeptAttachments: (kept: KeptAttachments | null) =>
+      set((state) => {
+        state.kept = kept;
+      }),
+    removeKeptAttachment: (i: number) =>
+      set((state) => {
+        state.kept?.attachments.splice(i, 1);
+        if (state.kept?.attachments.length === 0) state.kept = null;
       }),
     addAttachment: (attachment: MessageAttachment) =>
       set((state) => {
@@ -48,6 +75,7 @@ export const useCurrentAttachmentsStore = create<AttachmentsStore>()(
     clearAttachments: () =>
       set((state) => {
         state.attachments = [];
+        state.kept = null;
       }),
     removeAttachment: (i: number) =>
       set((state) => {
@@ -87,6 +115,21 @@ export const useCurrentAttachmentsStore = create<AttachmentsStore>()(
       }),
   })),
 );
+
+/** How many of the kept files count towards the message's attachments. */
+export function keptAttachmentCount(state: AttachmentsStore): number {
+  return state.kept?.attachments.length ?? 0;
+}
+
+/**
+ * The files an edit of the message leaves on it. Every other file it has is replaced by the
+ * attachments, so the editor is what the message ends up with.
+ */
+export function keepAttachmentIds(messageId: string | null): string[] {
+  const kept = useCurrentAttachmentsStore.getState().kept;
+  if (!kept || !messageId || kept.messageId !== messageId) return [];
+  return kept.attachments.map((a) => a.id);
+}
 
 /** Discord hides a file whose name starts with this behind a spoiler. */
 const SPOILER_PREFIX = "SPOILER_";

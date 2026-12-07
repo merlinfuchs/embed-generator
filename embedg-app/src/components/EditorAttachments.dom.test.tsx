@@ -117,3 +117,29 @@ test("a Components V2 message marks spoilers on its components instead", () => {
 
   expect(screen.queryByLabelText("Mark as spoiler")).toBeNull();
 });
+
+test("files kept on the restored message are listed and take slots", async () => {
+  useCurrentAttachmentsStore.getState().setKeptAttachments({
+    messageId: "1",
+    attachments: Array.from({ length: 9 }, (_, i) => ({
+      id: `${i}`,
+      name: `big-${i}.mp4`,
+      size: 30 * MiB,
+    })),
+  });
+
+  select(new File(["a"], "a.txt"), new File(["b"], "b.txt"));
+
+  expect(screen.getByText("big-0.mp4")).toBeTruthy();
+  expect(useToasts.getState().toasts).toMatchObject([
+    { title: "Too many attachments" },
+  ]);
+  await waitFor(() =>
+    expect(useCurrentAttachmentsStore.getState().attachments).toHaveLength(1),
+  );
+
+  fireEvent.click(screen.getByLabelText("Remove big-0.mp4"));
+  expect(
+    useCurrentAttachmentsStore.getState().kept?.attachments.map((a) => a.id),
+  ).toEqual(["1", "2", "3", "4", "5", "6", "7", "8"]);
+});
