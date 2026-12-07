@@ -6,6 +6,7 @@ import {
   renderPage,
   renderPageHtml,
 } from "./pages";
+import { servedTitles, sharedTitle } from "./src/util/pageTitle";
 
 const shell = `<head>
     <!-- page-meta -->
@@ -106,4 +107,10 @@ test("the component embed shows the same og image as index.html", () => {
   if (!page?.path || !page.preview) throw new Error("no page with a preview");
   const script = componentEmbedScript(page, page.preview, page.path);
   expect(script).toContain(`"url":"${ogImage}"`);
+});
+
+test("the app keeps the title each page is served with", () => {
+  const served = pages.filter((p) => p.path).map((p) => [p.path, p.title]);
+  expect(Object.fromEntries(servedTitles)).toEqual(Object.fromEntries(served));
+  expect(sharedTitle).toBe(pages.find((p) => p.file === "shared")?.title);
 });
