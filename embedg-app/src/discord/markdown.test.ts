@@ -89,3 +89,41 @@ describe("toHTML", () => {
     expect(shown(`<t:${unix}:x>`)).toBe(formatTimestamp(unix, "f", unix));
   });
 });
+
+describe("slash command mentions", () => {
+  it("shows a command mention as /name", () => {
+    expect(toHTML("Use </ping:123456789012345678> now")).toBe(
+      'Use <span class="discord-mention discord-command-mention">/ping</span> now',
+    );
+  });
+
+  it("keeps subcommands and their groups", () => {
+    expect(toHTML("</config roles add:123456789012345678>")).toContain(
+      ">/config roles add</span>",
+    );
+  });
+
+  it("takes names in other languages", () => {
+    expect(toHTML("</ränge_2:123>")).toContain(">/ränge_2</span>");
+    expect(toHTML("</नमस्ते:123>")).toContain(">/नमस्ते</span>");
+  });
+
+  it("leaves text that isn't a command mention alone", () => {
+    for (const text of [
+      "</ping>",
+      "</ping:abc>",
+      "</a b c d:123>",
+      "</:123>",
+      "</ping :123>",
+      "</<b>:123>",
+    ]) {
+      expect(toHTML(text)).not.toContain("discord-command-mention");
+    }
+  });
+
+  it("isn't a mention in a title", () => {
+    expect(toHTML("</ping:123>", { isTitle: true })).not.toContain(
+      "discord-command-mention",
+    );
+  });
+});
