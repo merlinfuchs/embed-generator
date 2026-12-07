@@ -100,10 +100,11 @@ export async function addAttachments(
     }
 
     // Other files may have been added while these were read.
-    const attachments = store.getState().attachments;
+    const state = store.getState();
+    const attachments = state.attachments;
     const error = refuse(
       file,
-      attachments.length + keptAttachmentCount(store.getState()),
+      attachments.length + keptAttachmentCount(state),
       attachments.reduce((sum, a) => sum + a.size, 0),
     );
     if (error) return;

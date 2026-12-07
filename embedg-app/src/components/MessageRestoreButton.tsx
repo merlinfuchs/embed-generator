@@ -51,17 +51,19 @@ export default function MessageRestoreButton() {
 
       // Older servers don't send them, and then an edit replaces every file as before.
       const kept = (data.kept_attachments ?? []).filter((a) => !!a);
-      attachmentsStore.setKeptAttachments(
-        kept.length > 0
-          ? { messageId: restoredMessageId, attachments: kept }
-          : null,
-      );
       if (kept.length > 0) {
+        attachmentsStore.setKeptAttachments({
+          messageId: restoredMessageId,
+          attachments: kept,
+        });
+        const one = kept.length === 1;
         createToast({
           type: "info",
           title: "Some files stay on Discord",
-          message: `${kept.length === 1 ? "1 file" : `${kept.length} files`} couldn't be loaded into the editor. Editing this message keeps ${kept.length === 1 ? "it" : "them"}, a new message goes without.`,
+          message: `${one ? "1 file" : `${kept.length} files`} couldn't be loaded into the editor. Editing this message keeps ${one ? "it" : "them"}, a new message goes without.`,
         });
+      } else {
+        attachmentsStore.setKeptAttachments(null);
       }
     } catch (e) {
       createToast({

@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"mime"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -60,7 +61,7 @@ func (h *SendMessageHandler) HandleRestoreMessageFromChannel(c *fiber.Ctx, req w
 		Poll:       actions.PollFromMessage(msg.Poll, msg.CreatedAt),
 		Actions:    actionSets,
 		Flags:      msg.Flags,
-	}, msg.Attachments)
+	}, msg.Attachments, true)
 }
 
 func (h *SendMessageHandler) HandleRestoreMessageFromWebhook(c *fiber.Ctx, req wire.MessageRestoreFromWebhookRequestWire) error {
@@ -100,21 +101,26 @@ func (h *SendMessageHandler) HandleRestoreMessageFromWebhook(c *fiber.Ctx, req w
 		Components: components,
 		Poll:       actions.PollFromMessage(msg.Poll, msg.CreatedAt),
 		Flags:      msg.Flags,
-	}, msg.Attachments)
+	}, msg.Attachments, true)
 }
 
 // restoreResponse sends the message back to the editor, with the attachments it can download.
-func restoreResponse(c *fiber.Ctx, data *actions.MessageWithActions, attachments []discord.Attachment) error {
+// linkFiles points the message at the downloaded files by name, for messages whose edits replace
+// their files. Fluxer's edits leave the files as they are, so its messages keep their URLs.
+func restoreResponse(c *fiber.Ctx, data *actions.MessageWithActions, attachments []discord.Attachment, linkFiles bool) error {
 	// The other flags describe the message as it is now, like embeds the user hid in Discord. Kept,
 	// they would go out with every message sent from the draft and hide its embeds too.
 	data.Flags &= discord.MessageFlagIsComponentsV2
+
+	files, kept := downloadMessageAttachments(c.UserContext(), attachmentClient, attachments)
+	if linkFiles {
+		linkDownloadedAttachments(data, attachments, kept)
+	}
 
 	rawData, err := json.Marshal(data)
 	if err != nil {
 		return fmt.Errorf("Failed to marshal message data: %w", err)
 	}
-
-	files, kept := downloadMessageAttachments(c.UserContext(), attachmentClient, attachments)
 
 	return c.JSON(wire.MessageRestoreResponseWire{
 		Success: true,
@@ -235,4 +241,96 @@ func attachmentMediaType(contentType *string) (string, []string) {
 		}
 	}
 	return "application/octet-stream", nil
+}
+
+// linkDownloadedAttachments replaces the URLs that point at a downloaded file of the message with
+// attachment://<filename>. Discord returns its CDN URL where the message used attachment://, and an
+// edit replaces the downloaded files with new uploads, so the CDN URL would point at a deleted file.
+// Kept files stay on the message and keep their URLs. A name that more than one downloaded file has
+// can't tell them apart, so those URLs are left as well.
+func linkDownloadedAttachments(data *actions.MessageWithActions, attachments []discord.Attachment, kept []*wire.MessageKeptAttachmentWire) {
+	keptIDs := make(map[common.ID]bool, len(kept))
+	for _, k := range kept {
+		keptIDs[k.ID] = true
+	}
+
+	nameCount := make(map[string]int, len(attachments))
+	for _, a := range attachments {
+		if !keptIDs[a.ID] {
+			nameCount[a.Filename]++
+		}
+	}
+
+	names := make(map[common.ID]string, len(attachments))
+	for _, a := range attachments {
+		if !keptIDs[a.ID] && nameCount[a.Filename] == 1 {
+			names[a.ID] = a.Filename
+		}
+	}
+	if len(names) == 0 {
+		return
+	}
+
+	link := func(u *string) {
+		if id, ok := discordAttachmentID(*u); ok {
+			if name, ok := names[id]; ok {
+				*u = "attachment://" + name
+			}
+		}
+	}
+
+	for i := range data.Embeds {
+		e := &data.Embeds[i].Embed
+		if e.Image != nil {
+			link(&e.Image.URL)
+		}
+		if e.Thumbnail != nil {
+			link(&e.Thumbnail.URL)
+		}
+		if e.Author != nil {
+			link(&e.Author.IconURL)
+		}
+		if e.Footer != nil {
+			link(&e.Footer.IconURL)
+		}
+	}
+
+	var linkComponents func(components []actions.ComponentWithActions)
+	linkComponents = func(components []actions.ComponentWithActions) {
+		for i := range components {
+			c := &components[i]
+			if c.Media != nil {
+				link(&c.Media.URL)
+			}
+			if c.File != nil {
+				link(&c.File.URL)
+			}
+			for j := range c.Items {
+				link(&c.Items[j].Media.URL)
+			}
+			if c.Accessory != nil && c.Accessory.Media != nil {
+				link(&c.Accessory.Media.URL)
+			}
+			linkComponents(c.Components)
+		}
+	}
+	linkComponents(data.Components)
+}
+
+// discordAttachmentID is the ID of the file a Discord CDN URL points at, like
+// https://cdn.discordapp.com/attachments/<channel id>/<attachment id>/<filename>?ex=...
+func discordAttachmentID(rawURL string) (common.ID, bool) {
+	u, err := url.Parse(rawURL)
+	if err != nil || (u.Host != "cdn.discordapp.com" && u.Host != "media.discordapp.net") {
+		return 0, false
+	}
+	parts := strings.Split(strings.TrimPrefix(u.Path, "/"), "/")
+	if len(parts) != 4 || parts[0] != "attachments" {
+		return 0, false
+	}
+	id, err := common.ParseID(parts[2])
+	if err != nil {
+		return 0, false
+	}
+	return id, true
 }

@@ -5,11 +5,14 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/disgoorg/disgo/discord"
+	"github.com/merlinfuchs/embed-generator/embedg-server/actions"
+	"github.com/merlinfuchs/embed-generator/embedg-server/api/wire"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 )
 
@@ -67,7 +70,7 @@ func TestDownloadMessageAttachments(t *testing.T) {
 	for _, k := range kept {
 		keptIDs = append(keptIDs, k.ID)
 	}
-	if got, want := keptIDs, []common.ID{2, 3, 4}; !equalIDs(got, want) {
+	if got, want := keptIDs, []common.ID{2, 3, 4}; !slices.Equal(got, want) {
 		t.Errorf("kept = %v, want %v", got, want)
 	}
 	if kept[1].Name != "big.mp4" || kept[1].Size != maxRestoredFileBytes+1 {
@@ -143,14 +146,60 @@ func TestEditAttachments(t *testing.T) {
 	}
 }
 
-func equalIDs(a, b []common.ID) bool {
-	if len(a) != len(b) {
-		return false
+func TestLinkDownloadedAttachments(t *testing.T) {
+	cdn := func(id string, name string) string {
+		return "https://cdn.discordapp.com/attachments/100/" + id + "/" + name + "?ex=1&is=2&hm=3"
 	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
+	attachments := []discord.Attachment{
+		{ID: 1, Filename: "a.png"},
+		{ID: 2, Filename: "big.mp4"},
+		{ID: 3, Filename: "same.png"},
+		{ID: 4, Filename: "same.png"},
+		{ID: 5, Filename: "c.png"},
+	}
+	kept := []*wire.MessageKeptAttachmentWire{{ID: 2, Name: "big.mp4"}}
+
+	data := &actions.MessageWithActions{
+		Embeds: []actions.Embed{{Embed: discord.Embed{
+			Image:     &discord.EmbedResource{URL: cdn("1", "a.png")},
+			Thumbnail: &discord.EmbedResource{URL: "https://media.discordapp.net/attachments/100/5/c.png"},
+			Author:    &discord.EmbedAuthor{IconURL: cdn("2", "big.mp4")},
+			Footer:    &discord.EmbedFooter{IconURL: cdn("3", "same.png")},
+		}}},
+		Components: []actions.ComponentWithActions{{
+			Type: discord.ComponentTypeContainer,
+			Components: []actions.ComponentWithActions{
+				{
+					Type:      discord.ComponentTypeSection,
+					Accessory: &actions.ComponentWithActions{Media: &actions.UnfurledMediaItem{URL: cdn("5", "c.png")}},
+				},
+				{Items: []actions.ComponentMediaGalleryItem{{Media: actions.UnfurledMediaItem{URL: cdn("1", "a.png")}}}},
+				{File: &actions.UnfurledMediaItem{URL: "https://example.com/attachments/100/1/a.png"}},
+			},
+		}},
+	}
+
+	linkDownloadedAttachments(data, attachments, kept)
+
+	e := data.Embeds[0].Embed
+	inner := data.Components[0].Components
+	for _, tt := range []struct {
+		name string
+		got  string
+		want string
+	}{
+		{"embed image", e.Image.URL, "attachment://a.png"},
+		{"embed thumbnail from the media proxy", e.Thumbnail.URL, "attachment://c.png"},
+		// Kept files stay on the message, so their URL keeps working.
+		{"kept file", e.Author.IconURL, cdn("2", "big.mp4")},
+		// Two files have this name, so attachment:// can't point at the right one.
+		{"shared name", e.Footer.IconURL, cdn("3", "same.png")},
+		{"section thumbnail", inner[0].Accessory.Media.URL, "attachment://c.png"},
+		{"media gallery", inner[1].Items[0].Media.URL, "attachment://a.png"},
+		{"other host", inner[2].File.URL, "https://example.com/attachments/100/1/a.png"},
+	} {
+		if tt.got != tt.want {
+			t.Errorf("%s = %s, want %s", tt.name, tt.got, tt.want)
 		}
 	}
-	return true
 }

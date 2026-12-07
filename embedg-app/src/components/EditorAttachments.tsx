@@ -5,7 +5,6 @@ import {
   MAX_TOTAL_ATTACHMENT_BYTES,
   formatFileSize,
   formatMB,
-  keptAttachmentCount,
   useCurrentAttachmentsStore,
 } from "../state/attachments";
 import { AutoAnimate } from "../util/autoAnimate";
@@ -27,9 +26,7 @@ export default function EditorAttachments() {
     (state) => state.removeKeptAttachment,
   );
   // Kept files take slots of the message too.
-  const count = useCurrentAttachmentsStore(
-    (state) => state.attachments.length + keptAttachmentCount(state),
-  );
+  const count = attachments.length + (kept?.attachments.length ?? 0);
 
   const componentsV2Enabled = useComponentsV2Enabled();
 
@@ -99,7 +96,7 @@ export default function EditorAttachments() {
           />
         ))}
       </AutoAnimate>
-      {kept && kept.attachments.length > 0 && (
+      {kept && (
         <div className="mb-3">
           <div className="text-mist-400 text-sm mb-2">
             These files of the restored message couldn't be loaded into the

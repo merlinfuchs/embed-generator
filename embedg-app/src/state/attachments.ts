@@ -66,6 +66,7 @@ export const useCurrentAttachmentsStore = create<AttachmentsStore>()(
     removeKeptAttachment: (i: number) =>
       set((state) => {
         state.kept?.attachments.splice(i, 1);
+        if (state.kept?.attachments.length === 0) state.kept = null;
       }),
     addAttachment: (attachment: MessageAttachment) =>
       set((state) => {
