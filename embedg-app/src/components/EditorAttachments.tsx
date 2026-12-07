@@ -99,10 +99,10 @@ export default function EditorAttachments() {
       {kept && (
         <div className="mb-3">
           <div className="text-mist-400 text-sm mb-2">
-            These files of the restored message couldn't be loaded into the
-            editor, so they stay on Discord. Editing the message keeps them and
-            a new message goes without. Remove one to delete it from the message
-            with the next edit.
+            These files couldn't be loaded into the editor, so they stay on
+            Discord. Editing this message keeps them. A new message is sent
+            without them. Remove a file here to delete it from the message on
+            the next edit.
           </div>
           <div className="flex flex-wrap">
             {kept.attachments.map((a, i) => (

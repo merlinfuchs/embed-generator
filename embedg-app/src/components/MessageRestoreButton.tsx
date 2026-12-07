@@ -60,7 +60,7 @@ export default function MessageRestoreButton() {
         createToast({
           type: "info",
           title: "Some files stay on Discord",
-          message: `${one ? "1 file" : `${kept.length} files`} couldn't be loaded into the editor. Editing this message keeps ${one ? "it" : "them"}, a new message goes without.`,
+          message: `${one ? "1 file" : `${kept.length} files`} couldn't be loaded into the editor. Editing this message keeps ${one ? "it" : "them"}. A new message is sent without ${one ? "it" : "them"}.`,
         });
       } else {
         attachmentsStore.setKeptAttachments(null);

@@ -124,6 +124,9 @@ func (h *SendMessageHandler) HandleSendMessageToChannel(c *fiber.Ctx, req wire.M
 		return pollWithAttachmentsError
 	}
 
+	if err := checkAttachmentCount(req.Attachments, req.KeepAttachmentIDs, req.MessageID.Valid); err != nil {
+		return err
+	}
 	params.Files, err = decodeAttachments(req.Attachments)
 	if err != nil {
 		return err
@@ -226,6 +229,9 @@ func (h *SendMessageHandler) HandleSendMessageToWebhook(c *fiber.Ctx, req wire.M
 		return handlers.BadRequest("invalid_components", err.Error())
 	}
 
+	if err := checkAttachmentCount(req.Attachments, req.KeepAttachmentIDs, req.MessageID.Valid); err != nil {
+		return err
+	}
 	params.Files, err = decodeAttachments(req.Attachments)
 	if err != nil {
 		return err
@@ -315,6 +321,25 @@ func editAttachments(keep []common.ID, files []*discord.File) *[]discord.Attachm
 		attachments = append(attachments, discord.NewAttachmentCreate(i))
 	}
 	return &attachments
+}
+
+// maxAttachments is the most files Discord allows on a message.
+const maxAttachments = 10
+
+// checkAttachmentCount fails when the message would end up with more files than Discord allows.
+// The kept files only stay on an edit.
+func checkAttachmentCount(attachments []*wire.MessageAttachmentWire, keep []common.ID, editing bool) error {
+	count := len(attachments)
+	if editing {
+		count += len(keep)
+	}
+	if count > maxAttachments {
+		return handlers.BadRequest(
+			"too_many_attachments",
+			fmt.Sprintf("A message can have at most %d attachments, and this one would have %d. Remove some in the editor and try again.", maxAttachments, count),
+		)
+	}
+	return nil
 }
 
 // Discord rejects any file on a message with a poll, with INVALID_POLL_ATTACHMENTS.

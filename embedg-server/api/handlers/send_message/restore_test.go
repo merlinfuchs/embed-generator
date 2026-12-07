@@ -146,6 +146,34 @@ func TestEditAttachments(t *testing.T) {
 	}
 }
 
+func TestCheckAttachmentCount(t *testing.T) {
+	files := func(n int) []*wire.MessageAttachmentWire { return make([]*wire.MessageAttachmentWire, n) }
+	keep := func(n int) []common.ID { return make([]common.ID, n) }
+
+	tests := []struct {
+		name    string
+		files   int
+		keep    int
+		editing bool
+		ok      bool
+	}{
+		{"at the limit", 10, 0, false, true},
+		{"over the limit", 11, 0, false, false},
+		{"kept files count on an edit", 4, 6, true, true},
+		{"kept files over the limit on an edit", 5, 6, true, false},
+		// A new message doesn't keep any files.
+		{"kept files ignored on a new message", 5, 6, false, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := checkAttachmentCount(files(tt.files), keep(tt.keep), tt.editing)
+			if (err == nil) != tt.ok {
+				t.Errorf("err = %v, want ok %v", err, tt.ok)
+			}
+		})
+	}
+}
+
 func TestLinkDownloadedAttachments(t *testing.T) {
 	cdn := func(id string, name string) string {
 		return "https://cdn.discordapp.com/attachments/100/" + id + "/" + name + "?ex=1&is=2&hm=3"
