@@ -31,6 +31,7 @@ type FormFieldWire struct {
 	MaxValues   int                   `json:"max_values,omitempty"`
 	Options     []FormFieldOptionWire `json:"options,omitempty"`
 	Default     bool                  `json:"default,omitempty"`
+	Content     string                `json:"content,omitempty"`
 }
 
 type FormWire struct {

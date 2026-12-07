@@ -1,8 +1,10 @@
 package actions
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
+	"strings"
 	"unicode/utf8"
 )
 
@@ -11,6 +13,7 @@ const (
 	FormCustomIDPrefix = "form:"
 
 	// The limits are Discord's: a modal has a title of up to 45 characters and 1 to 5 inputs.
+	// Text displays count as inputs too.
 	MaxFormFields         = 5
 	MaxFormTitleLength    = 45
 	MaxFormLabelLength    = 45
@@ -20,6 +23,8 @@ const (
 	maxFormFieldKeyLength = 32
 	// MaxFormSelectValues is how many users, roles or channels a select field can take at most.
 	MaxFormSelectValues = 25
+	// MaxFormTextDisplayLength is how long the text displays of a modal can be together.
+	MaxFormTextDisplayLength = 4000
 )
 
 // The types a form field can have. A text field is what a field without a type is.
@@ -35,6 +40,9 @@ const (
 	FormFieldTypeCheckboxes = "checkboxes"
 	// FormFieldTypeCheckbox is a single box that is either checked or not.
 	FormFieldTypeCheckbox = "checkbox"
+	// FormFieldTypeTextDisplay is text the form shows, like instructions. It has no answer, so it
+	// has no variable name or label.
+	FormFieldTypeTextDisplay = "text_display"
 )
 
 // Discord's limits for the options of the different kinds of fields.
@@ -78,6 +86,13 @@ type FormField struct {
 	Options []FormFieldOption `json:"options,omitempty"`
 	// Default is whether a single checkbox is checked when the form opens.
 	Default bool `json:"default,omitempty"`
+	// Content is the markdown a text display shows.
+	Content string `json:"content,omitempty"`
+}
+
+// IsTextDisplay is whether the field is text the form shows, which members don't answer.
+func (f FormField) IsTextDisplay() bool {
+	return f.Type == FormFieldTypeTextDisplay
 }
 
 // HasOptions is whether the field picks from options that are set up in the form.
@@ -147,8 +162,22 @@ func ValidateForm(name string, title string, fields []FormField) error {
 	}
 
 	keys := make(map[string]struct{}, len(fields))
+	inputs, displayLength := 0, 0
 	for i, f := range fields {
 		pos := i + 1
+
+		if f.IsTextDisplay() {
+			// Discord takes text of only spaces as empty.
+			if strings.TrimSpace(f.Content) == "" {
+				return fmt.Errorf("text display %d has no content", pos)
+			}
+			displayLength += utf8.RuneCountInString(f.Content)
+			continue
+		}
+		inputs++
+		if f.Content != "" {
+			return fmt.Errorf("field %d has content, which only a text display can have", pos)
+		}
 
 		if len(f.Key) > maxFormFieldKeyLength || !formFieldKeyRegex.MatchString(f.Key) {
 			return fmt.Errorf("the variable name of field %d must start with a lowercase letter and only contain lowercase letters, digits and underscores (up to %d characters)", pos, maxFormFieldKeyLength)
@@ -185,6 +214,12 @@ func ValidateForm(name string, title string, fields []FormField) error {
 		if err != nil {
 			return err
 		}
+	}
+	if displayLength > MaxFormTextDisplayLength {
+		return fmt.Errorf("the text displays can have up to %d characters together", MaxFormTextDisplayLength)
+	}
+	if inputs == 0 {
+		return errors.New("a form needs at least one field that members answer, not only text displays")
 	}
 	return nil
 }

@@ -224,3 +224,41 @@ func TestFormSubmission(t *testing.T) {
 		t.Fatalf("unexpected user field %+v", f)
 	}
 }
+
+func TestBuildFormModalTextDisplay(t *testing.T) {
+	modal := buildFormModal(&model.Form{
+		ID:    "abc",
+		Title: "Report a user",
+		Fields: []actions.FormField{
+			{Type: actions.FormFieldTypeTextDisplay, Content: "**Read the rules first.**"},
+			{Key: "reason", Label: "Reason"},
+		},
+	})
+
+	if len(modal.Components) != 2 {
+		t.Fatalf("expected 2 components, got %d", len(modal.Components))
+	}
+	display := modal.Components[0].(discord.TextDisplayComponent)
+	if display.Content != "**Read the rules first.**" {
+		t.Fatalf("unexpected text display %+v", display)
+	}
+	if _, ok := modal.Components[1].(discord.LabelComponent); !ok {
+		t.Fatalf("expected the input after the text display, got %T", modal.Components[1])
+	}
+}
+
+func TestFormAnswersSkipTextDisplays(t *testing.T) {
+	fields := []actions.FormField{
+		{Type: actions.FormFieldTypeTextDisplay, Content: "Hi"},
+		{Key: "reason", Label: "Reason"},
+	}
+	answers := formAnswers(fields, discord.ModalSubmitInteractionData{
+		CustomID: "form:abc",
+		Components: []discord.LayoutComponent{
+			discord.LabelComponent{Label: "Reason", Component: discord.TextInputComponent{CustomID: "reason", Value: "spam"}},
+		},
+	})
+	if len(answers) != 1 || answers[0].field.Key != "reason" || answers[0].value != "spam" {
+		t.Fatalf("unexpected answers %+v", answers)
+	}
+}

@@ -25,6 +25,11 @@ export const changelog: ChangeDay[] = [
         href: "/docs/guides/sticky-messages",
       },
       {
+        title: "Text displays in forms",
+        text: "A form can show text between its questions, like instructions or rules. Add a Text Display field and write it in Markdown. Members don't answer it.",
+        href: "/docs/guides/forms#field-settings",
+      },
+      {
         title:
           "Editing a message no longer doubles its files, and files removed in the editor are removed from the message",
       },

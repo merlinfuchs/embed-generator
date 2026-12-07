@@ -340,6 +340,7 @@ export interface FormFieldWire {
   max_values?: number /* int */;
   options?: FormFieldOptionWire[];
   default?: boolean;
+  content?: string;
 }
 export interface FormWire {
   id: string;
