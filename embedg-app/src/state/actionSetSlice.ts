@@ -279,12 +279,9 @@ export function createActionSetSlice<T extends ActionSetState>(
 
     // The schema is a union of action shapes, so each field is set where the
     // shape actually carries it.
-    // A new check has no text until its error response is first typed.
     setActionText: (id, i, text) =>
       withAction(id, i, (action) => {
-        if ("text" in action || action.type === 10 || action.type === 15) {
-          Object.assign(action, { text });
-        }
+        if ("text" in action) action.text = text;
       }),
 
     setActionTargetId: (id, i, target) =>
@@ -330,6 +327,14 @@ export function createActionSetSlice<T extends ActionSetState>(
       withAction(id, i, (action) => {
         if ("disable_default_response" in action) {
           action.disable_default_response = val;
+        }
+        // A check with its own error response carries the text of it.
+        if (
+          val &&
+          (action.type === 10 || action.type === 15) &&
+          !("text" in action)
+        ) {
+          Object.assign(action, { text: "" });
         }
       }),
 
