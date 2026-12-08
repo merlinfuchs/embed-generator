@@ -164,6 +164,19 @@ test("a check needs at least one condition", () => {
   });
 });
 
+test("a new check takes an error response", () => {
+  const { setActionType, setActionDisableDefaultResponse, setActionText } =
+    useCommandActionsStore.getState();
+  setActionType(CMD, 0, 15);
+  setActionDisableDefaultResponse(CMD, 0, true);
+  setActionText(CMD, 0, "Staff only.");
+
+  expect(firstAction()).toMatchObject({
+    disable_default_response: true,
+    text: "Staff only.",
+  });
+});
+
 test("switching a Check Permissions action keeps what it checks", () => {
   const { setActionSet, setActionType } = useCommandActionsStore.getState();
   setActionSet(CMD, {

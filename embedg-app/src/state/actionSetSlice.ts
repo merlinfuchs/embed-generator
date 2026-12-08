@@ -279,9 +279,12 @@ export function createActionSetSlice<T extends ActionSetState>(
 
     // The schema is a union of action shapes, so each field is set where the
     // shape actually carries it.
+    // A new check has no text until its error response is first typed.
     setActionText: (id, i, text) =>
       withAction(id, i, (action) => {
-        if ("text" in action) action.text = text;
+        if ("text" in action || action.type === 10 || action.type === 15) {
+          Object.assign(action, { text });
+        }
       }),
 
     setActionTargetId: (id, i, target) =>
