@@ -153,8 +153,8 @@ func (q *Queries) SetCustomBotHandledFirstInteraction(ctx context.Context, id st
 	return err
 }
 
-const setCustomBotPlanPaused = `-- name: SetCustomBotPlanPaused :one
-UPDATE custom_bots SET plan_paused = $2 WHERE guild_id = $1 RETURNING id, guild_id, application_id, token, public_key, user_id, user_name, user_discriminator, user_avatar, handled_first_interaction, created_at, token_invalid, gateway_status, gateway_activity_type, gateway_activity_name, gateway_activity_state, gateway_activity_url, plan_paused
+const setCustomBotPlanPaused = `-- name: SetCustomBotPlanPaused :exec
+UPDATE custom_bots SET plan_paused = $2 WHERE guild_id = $1
 `
 
 type SetCustomBotPlanPausedParams struct {
@@ -162,30 +162,9 @@ type SetCustomBotPlanPausedParams struct {
 	PlanPaused bool
 }
 
-func (q *Queries) SetCustomBotPlanPaused(ctx context.Context, arg SetCustomBotPlanPausedParams) (CustomBot, error) {
-	row := q.db.QueryRow(ctx, setCustomBotPlanPaused, arg.GuildID, arg.PlanPaused)
-	var i CustomBot
-	err := row.Scan(
-		&i.ID,
-		&i.GuildID,
-		&i.ApplicationID,
-		&i.Token,
-		&i.PublicKey,
-		&i.UserID,
-		&i.UserName,
-		&i.UserDiscriminator,
-		&i.UserAvatar,
-		&i.HandledFirstInteraction,
-		&i.CreatedAt,
-		&i.TokenInvalid,
-		&i.GatewayStatus,
-		&i.GatewayActivityType,
-		&i.GatewayActivityName,
-		&i.GatewayActivityState,
-		&i.GatewayActivityUrl,
-		&i.PlanPaused,
-	)
-	return i, err
+func (q *Queries) SetCustomBotPlanPaused(ctx context.Context, arg SetCustomBotPlanPausedParams) error {
+	_, err := q.db.Exec(ctx, setCustomBotPlanPaused, arg.GuildID, arg.PlanPaused)
+	return err
 }
 
 const updateCustomBotPresence = `-- name: UpdateCustomBotPresence :one

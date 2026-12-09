@@ -164,7 +164,8 @@ func (m *CustomBotManager) syncCustomBots(ctx context.Context) error {
 func (m *CustomBotManager) syncPlanPauses(ctx context.Context, customBots []model.CustomBot) {
 	for i := range customBots {
 		customBot := &customBots[i]
-		if !m.shards.Owns(customBot.ApplicationID) {
+		// A bot without a usable token doesn't run either way.
+		if !customBot.TokenUsable() || !m.shards.Owns(customBot.ApplicationID) {
 			continue
 		}
 
@@ -179,12 +180,11 @@ func (m *CustomBotManager) syncPlanPauses(ctx context.Context, customBots []mode
 			continue
 		}
 
-		updated, err := m.CustomBotStore.SetCustomBotPlanPaused(ctx, customBot.GuildID, paused)
-		if err != nil {
+		if err := m.CustomBotStore.SetCustomBotPlanPaused(ctx, customBot.GuildID, paused); err != nil {
 			slog.Error("Failed to update custom bot plan pause", slog.Any("error", err), slog.String("guild_id", customBot.GuildID.String()))
 			continue
 		}
-		*customBot = *updated
+		customBot.PlanPaused = paused
 	}
 }
 

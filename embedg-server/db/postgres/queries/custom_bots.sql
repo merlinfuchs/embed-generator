@@ -12,8 +12,8 @@ UPDATE custom_bots SET user_name = $2, user_discriminator = $3, user_avatar = $4
 -- name: UpdateCustomBotTokenInvalid :one
 UPDATE custom_bots SET token_invalid = true WHERE guild_id = $1 RETURNING *;
 
--- name: SetCustomBotPlanPaused :one
-UPDATE custom_bots SET plan_paused = $2 WHERE guild_id = $1 RETURNING *;
+-- name: SetCustomBotPlanPaused :exec
+UPDATE custom_bots SET plan_paused = $2 WHERE guild_id = $1;
 
 -- name: DeleteCustomBot :one
 DELETE FROM custom_bots WHERE guild_id = $1 RETURNING *;

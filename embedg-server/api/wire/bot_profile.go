@@ -12,9 +12,6 @@ type BotProfileWire struct {
 	AvatarURL null.String `json:"avatar_url"`
 	BannerURL null.String `json:"banner_url"`
 	UpdatedAt null.Time   `json:"updated_at"`
-	// CustomBotActive is set when the server's custom bot replies instead, which this profile
-	// doesn't change.
-	CustomBotActive bool `json:"custom_bot_active"`
 }
 
 type BotProfileGetResponseWire APIResponse[BotProfileWire]

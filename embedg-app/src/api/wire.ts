@@ -199,11 +199,6 @@ export interface BotProfileWire {
   avatar_url: null | string;
   banner_url: null | string;
   updated_at: null | string /* RFC3339 */;
-  /**
-   * CustomBotActive is set when the server's custom bot replies instead, which this profile
-   * doesn't change.
-   */
-  custom_bot_active: boolean;
 }
 export type BotProfileGetResponseWire = APIResponse<BotProfileWire>;
 /**

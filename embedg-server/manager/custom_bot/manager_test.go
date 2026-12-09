@@ -25,9 +25,9 @@ type pauseStore struct {
 	paused map[common.ID]bool
 }
 
-func (s *pauseStore) SetCustomBotPlanPaused(_ context.Context, guildID common.ID, paused bool) (*model.CustomBot, error) {
+func (s *pauseStore) SetCustomBotPlanPaused(_ context.Context, guildID common.ID, paused bool) error {
 	s.paused[guildID] = paused
-	return &model.CustomBot{GuildID: guildID, Token: "token", PlanPaused: paused}, nil
+	return nil
 }
 
 func TestSyncPlanPauses(t *testing.T) {
