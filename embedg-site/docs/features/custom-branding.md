@@ -19,7 +19,7 @@ With Embed Generator Premium you can change the bot's name, avatar, banner, and 
 
 Leave a field empty to keep Embed Generator's own. Reset to default puts everything back.
 
-A few things stay the same. Discord still shows the name Embed Generator above the bot's commands when members type `/`. Messages sent through webhooks keep the name and avatar you set in the editor. If the server's Premium ends, the profile goes back to the default.
+A few things stay the same. Discord still shows the name Embed Generator above the bot's commands when members type `/`. Messages sent through webhooks keep the name and avatar you set in the editor. If the server's Premium ends, the profile stays for 7 more days and then goes back to the default.
 
 Changing the name needs the Change Nickname permission for the bot, which @everyone has by default. You can save the profile twice a minute.
 

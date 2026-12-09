@@ -189,8 +189,8 @@ function BotProfileForm({
           {hasProfile && (
             <div className="flex items-center justify-between gap-5 mb-5">
               <div className="text-mist-300 text-sm">
-                This server no longer has Premium, so the profile goes back to
-                the default within 15 minutes.
+                This server no longer has Premium. The profile stays for 7 days
+                after Premium ends, then goes back to the default.
               </div>
               <button
                 type="button"

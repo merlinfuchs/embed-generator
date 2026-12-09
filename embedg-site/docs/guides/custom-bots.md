@@ -61,4 +61,4 @@ To use a different bot later, click on "Change Token" at the bottom of the Custo
 - You have to keep the Embed Generator bot on your server even if you have a Custom Bot configured
 - Once you add a Custom Bot you won't be able to update messages that have been created before adding the Custom Bot
 - Responses to [Interactive Components](./interactive-components) will only use the Custom Bot if they have been created after the Custom Bot has been added
-- If your server's Premium ends, the Custom Bot is paused. Its buttons, select menus and commands tell members that it's paused. It starts again on its own when you renew, with the same settings
+- If your server's Premium ends, the Custom Bot keeps working for 7 days and is then paused. Its buttons, select menus and commands tell members that it's paused. It starts again on its own when you renew, with the same settings
