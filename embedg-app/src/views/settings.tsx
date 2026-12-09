@@ -58,7 +58,15 @@ export default function SettingsView() {
 
   // The custom bot moved into the Bot Profile tab. Bookmarks of its old tab land there.
   if (tab === "custom-bot")
-    return <Navigate replace to="/settings/bot-profile" />;
+    return (
+      <Navigate
+        replace
+        to={{
+          pathname: "/settings/bot-profile",
+          search: searchParams.toString(),
+        }}
+      />
+    );
   const current = TABS.find((t) => t.path === tab);
   if (!current) return <Navigate replace to="/settings/access" />;
 

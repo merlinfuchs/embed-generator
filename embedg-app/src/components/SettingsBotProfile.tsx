@@ -7,6 +7,7 @@ import {
 import { useBotProfileQuery, useCustomBotQuery } from "../api/queries";
 import { useSendSettingsStore } from "../state/sendSettings";
 import { usePremiumGuildFeatures } from "../util/premium";
+import { readAsDataUrl } from "../util/addAttachments";
 import { useToasts } from "../util/toasts";
 import { getRelativeUrl } from "../util/url";
 import ConfirmModal from "./ConfirmModal";
@@ -36,6 +37,7 @@ export default function SettingsBotProfile() {
 
   // A server that set up its own bot sees it right away, also while it's paused.
   const customBotConfigured = !!customBot?.success;
+  const customBotActive = customBotConfigured && !customBot.data.plan_paused;
   const allowed = !!features?.bot_profile;
 
   // Without this, servers with Premium would see the upsell until the plan loads.
@@ -43,7 +45,7 @@ export default function SettingsBotProfile() {
 
   return (
     <div className="space-y-5">
-      <BotProfileForm allowed={allowed} />
+      <BotProfileForm allowed={allowed} customBotActive={customBotActive} />
       {customBotConfigured || showCustomBot ? (
         <SettingsCustomBot />
       ) : (
@@ -71,7 +73,13 @@ export default function SettingsBotProfile() {
   );
 }
 
-function BotProfileForm({ allowed }: { allowed: boolean }) {
+function BotProfileForm({
+  allowed,
+  customBotActive,
+}: {
+  allowed: boolean;
+  customBotActive: boolean;
+}) {
   const guildId = useSendSettingsStore((s) => s.guildId);
   const createToast = useToasts((s) => s.create);
 
@@ -101,8 +109,8 @@ function BotProfileForm({ allowed }: { allowed: boolean }) {
     banner !== null;
   const hasProfile = !!current?.updated_at;
 
-  const avatarUrl =
-    avatar ?? current?.avatar_url ?? getRelativeUrl("/logo.svg");
+  // What the bot shows after saving. An empty string is a removed image.
+  const avatarUrl = avatar ?? current?.avatar_url;
   const bannerUrl = banner ?? current?.banner_url;
 
   function save() {
@@ -111,7 +119,7 @@ function BotProfileForm({ allowed }: { allowed: boolean }) {
     updateMutation.mutate(
       {
         guildId,
-        req: { nick: nick.trim(), bio: bio.trim(), avatar, banner },
+        req: { nick, bio, avatar, banner },
       },
       {
         onSuccess: (res) => {
@@ -165,7 +173,7 @@ function BotProfileForm({ allowed }: { allowed: boolean }) {
         Other servers and messages sent through webhooks aren't affected.
       </div>
 
-      {current?.custom_bot_active && (
+      {customBotActive && (
         <div className="bg-ink-800 rounded-lg px-4 py-3 text-mist-300 text-sm mb-10">
           Your custom bot replies to buttons, select menus, and custom commands
           in this server. This profile only changes Embed Generator, like its
@@ -224,14 +232,14 @@ function BotProfileForm({ allowed }: { allowed: boolean }) {
             <ImageField
               label="Avatar"
               description="PNG, JPEG, GIF, or WebP, up to 8 MB. Square images fit best."
-              hasImage={avatar === null ? !!current?.avatar_url : !!avatar}
+              hasImage={!!avatarUrl}
               onChange={setAvatar}
             />
 
             <ImageField
               label="Banner"
               description="Shows at the top of the bot's profile. Images around 680 by 240 pixels fit best."
-              hasImage={banner === null ? !!current?.banner_url : !!banner}
+              hasImage={!!bannerUrl}
               onChange={setBanner}
             />
 
@@ -323,26 +331,28 @@ function ImageField({
     e.target.value = "";
     if (!file) return;
 
-    if (!IMAGE_TYPES.includes(file.type)) {
+    const name = label.toLowerCase();
+    const problem = !IMAGE_TYPES.includes(file.type)
+      ? "has to be a PNG, JPEG, GIF, or WebP image"
+      : file.size > MAX_IMAGE_SIZE
+        ? "can be at most 8 MB"
+        : null;
+    if (problem) {
       createToast({
-        title: `The ${label.toLowerCase()} wasn't added`,
-        message: `The ${label.toLowerCase()} has to be a PNG, JPEG, GIF, or WebP image.`,
-        type: "error",
-      });
-      return;
-    }
-    if (file.size > MAX_IMAGE_SIZE) {
-      createToast({
-        title: `The ${label.toLowerCase()} wasn't added`,
-        message: `The ${label.toLowerCase()} can be at most 8 MB.`,
+        title: `The ${name} wasn't added`,
+        message: `The ${name} ${problem}.`,
         type: "error",
       });
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => onChange(reader.result as string);
-    reader.readAsDataURL(file);
+    readAsDataUrl(file).then(onChange, () =>
+      createToast({
+        title: `The ${name} wasn't added`,
+        message: "The file couldn't be read. Try another one.",
+        type: "error",
+      }),
+    );
   }
 
   return (

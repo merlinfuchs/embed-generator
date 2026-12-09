@@ -1,4 +1,8 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type {
   AssistantChatRequestWire,
   AssistantChatResponseWire,
@@ -386,7 +390,17 @@ export function useAccessPolicyUpdateMutation() {
   });
 }
 
-// Both change the name and avatar in the editor preview too, so they refetch the branding.
+// The profile also changes the name and avatar in the editor preview, so it refetches the branding.
+function onBotProfileChanged(
+  queryClient: QueryClient,
+  guildId: string,
+  res: BotProfileUpdateResponseWire,
+) {
+  if (!res.success) return;
+  queryClient.setQueryData(["bot-profile", guildId], res);
+  queryClient.invalidateQueries({ queryKey: ["guild", guildId, "branding"] });
+}
+
 export function useBotProfileUpdateMutation() {
   const queryClient = useQueryClient();
 
@@ -409,12 +423,7 @@ export function useBotProfileUpdateMutation() {
       );
     },
     onSuccess: (res, vars) => {
-      if (res.success) {
-        queryClient.setQueryData(["bot-profile", vars.guildId], res);
-        queryClient.invalidateQueries({
-          queryKey: ["guild", vars.guildId, "branding"],
-        });
-      }
+      onBotProfileChanged(queryClient, vars.guildId, res);
       trackOnSuccess("bot_profile_updated")(res, vars);
     },
   });
@@ -431,14 +440,8 @@ export function useBotProfileResetMutation() {
         handleApiResponse<BotProfileResetResponseWire>(res.json()),
       );
     },
-    onSuccess: (res, vars) => {
-      if (res.success) {
-        queryClient.setQueryData(["bot-profile", vars.guildId], res);
-        queryClient.invalidateQueries({
-          queryKey: ["guild", vars.guildId, "branding"],
-        });
-      }
-    },
+    onSuccess: (res, vars) =>
+      onBotProfileChanged(queryClient, vars.guildId, res),
   });
 }
 
