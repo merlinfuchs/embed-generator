@@ -34,6 +34,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/shared_messages"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/sticky_messages"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/users"
+	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/variables"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/session"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 	embedgsite "github.com/merlinfuchs/embed-generator/embedg-site"
@@ -118,6 +119,10 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 			return handlers.TooManyRequests("rate_limited", "You can look up 10 users a minute. Wait a bit and try again.")
 		},
 	}), guildsHanlder.HandleGetGuildUser)
+
+	variablesHandler := variables.New(env.AccessManager, env.GuildState)
+	app.Get("/api/variables", variablesHandler.HandleGetVariables)
+	app.Post("/api/variables/preview", sessionMiddleware.SessionOptional(), handlers.WithRequestBodyValidated(variablesHandler.HandlePreviewVariables))
 
 	sendMessageHandler := send_message.New(
 		env.Rest,
