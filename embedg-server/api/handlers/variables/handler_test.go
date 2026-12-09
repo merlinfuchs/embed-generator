@@ -121,3 +121,40 @@ func TestPreviewServerNeedsLogin(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func convert(t *testing.T, req wire.VariablesConvertRequestWire) wire.VariablesConvertWire {
+	t.Helper()
+	if err := req.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	body, err := run(t, "/", func(c *fiber.Ctx) error { return New(nil, nil).HandleConvertVariables(c, req) })
+	if err != nil {
+		t.Fatal(err)
+	}
+	var resp wire.VariablesConvertResponseWire
+	if err := json.Unmarshal(body, &resp); err != nil {
+		t.Fatal(err)
+	}
+	return resp.Data
+}
+
+func TestConvertVariables(t *testing.T) {
+	got := convert(t, wire.VariablesConvertRequestWire{Message: json.RawMessage(`{"content":"Hi {{ .User }}"}`)})
+	if !got.Convertible || string(got.Message) != `{"content":"Hi {user.mention}","variables":"expr"}` || string(got.ActionSet) != "null" {
+		t.Fatalf("message %+v", got)
+	}
+
+	got = convert(t, wire.VariablesConvertRequestWire{ActionSet: json.RawMessage(`{"actions":[{"type":1,"text":"{{ .Form.reason }}"}]}`)})
+	if !got.Convertible || string(got.ActionSet) != `{"actions":[{"text":"{form.reason}","type":1}],"variables":"expr"}` {
+		t.Fatalf("action set %+v", got)
+	}
+
+	got = convert(t, wire.VariablesConvertRequestWire{Message: json.RawMessage(`{"content":"{{ if .User }}x{{ end }}"}`)})
+	if got.Convertible || string(got.Message) != "null" {
+		t.Fatalf("not convertible %+v", got)
+	}
+
+	if err := (wire.VariablesConvertRequestWire{}).Validate(); err == nil {
+		t.Fatal("want an error without message or action_set")
+	}
+}
