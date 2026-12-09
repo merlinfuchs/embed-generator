@@ -1089,3 +1089,22 @@ export interface VariablesPreviewWire {
   texts: PlaceholderPreviewWire[][];
 }
 export type VariablesPreviewResponseWire = APIResponse<VariablesPreviewWire>;
+/**
+ * VariablesConvertRequestWire is a message, or the actions of a command or form, that uses the
+ * old {{ }} variables. Exactly one of them is set.
+ */
+export interface VariablesConvertRequestWire {
+  message: Record<string, any> | null;
+  action_set: Record<string, any> | null;
+}
+/**
+ * VariablesConvertWire is the request with the new variables, which sends the same. Convertible
+ * is false when it uses more than the old variables can be converted from, like if or range, and
+ * then neither is set.
+ */
+export interface VariablesConvertWire {
+  convertible: boolean;
+  message: Record<string, any> | null;
+  action_set: Record<string, any> | null;
+}
+export type VariablesConvertResponseWire = APIResponse<VariablesConvertWire>;

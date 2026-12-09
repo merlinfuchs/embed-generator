@@ -27,7 +27,7 @@ export const changelog: ChangeDay[] = [
       },
       {
         title: "Variables in single braces",
-        text: 'Write variables like {user.mention} or {server.member_count} in single braces. A variable can hold a condition, like {server.member_count > 1000 ? "big" : "small"}, and functions for lists and timestamps. Placeholders from Discohook work too. Messages, commands, and forms with the old double-brace variables keep working.',
+        text: 'Write variables like {user.mention} or {server.member_count} in single braces. A variable can hold a condition, like {server.member_count > 1000 ? "big" : "small"}, and functions for lists and timestamps. Placeholders from Discohook work too. Messages, commands, and forms with the old double-brace variables keep working, and the editor has a Convert button for the ones that only use plain variables.',
         href: "/docs/guides/variables",
       },
     ],

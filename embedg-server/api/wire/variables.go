@@ -1,6 +1,7 @@
 package wire
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -94,3 +95,42 @@ type VariablesPreviewWire struct {
 }
 
 type VariablesPreviewResponseWire APIResponse[VariablesPreviewWire]
+
+const maxConvertSize = 1 << 20
+
+// VariablesConvertRequestWire is a message, or the actions of a command or form, that uses the
+// old {{ }} variables. Exactly one of them is set.
+type VariablesConvertRequestWire struct {
+	Message   json.RawMessage `json:"message"`
+	ActionSet json.RawMessage `json:"action_set"`
+}
+
+func isSet(raw json.RawMessage) bool {
+	return len(raw) != 0 && string(raw) != "null"
+}
+
+// IsMessage is whether the request is for a message rather than an action set.
+func (req VariablesConvertRequestWire) IsMessage() bool {
+	return isSet(req.Message)
+}
+
+func (req VariablesConvertRequestWire) Validate() error {
+	if isSet(req.Message) == isSet(req.ActionSet) {
+		return errors.New("set either message or action_set")
+	}
+	if len(req.Message) > maxConvertSize || len(req.ActionSet) > maxConvertSize {
+		return fmt.Errorf("must be at most %d bytes", maxConvertSize)
+	}
+	return nil
+}
+
+// VariablesConvertWire is the request with the new variables, which sends the same. Convertible
+// is false when it uses more than the old variables can be converted from, like if or range, and
+// then neither is set.
+type VariablesConvertWire struct {
+	Convertible bool            `json:"convertible"`
+	Message     json.RawMessage `json:"message"`
+	ActionSet   json.RawMessage `json:"action_set"`
+}
+
+type VariablesConvertResponseWire APIResponse[VariablesConvertWire]

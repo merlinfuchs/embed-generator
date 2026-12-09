@@ -123,6 +123,7 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 	variablesHandler := variables.New(env.AccessManager, env.GuildState)
 	app.Get("/api/variables", variablesHandler.HandleGetVariables)
 	app.Post("/api/variables/preview", sessionMiddleware.SessionOptional(), handlers.WithRequestBodyValidated(variablesHandler.HandlePreviewVariables))
+	app.Post("/api/variables/convert", handlers.WithRequestBodyValidated(variablesHandler.HandleConvertVariables))
 
 	sendMessageHandler := send_message.New(
 		env.Rest,
