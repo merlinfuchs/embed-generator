@@ -22,7 +22,7 @@ export const changelog: ChangeDay[] = [
     changes: [
       {
         title: "Bot profiles",
-        text: "Give the bot your own name, avatar, banner, and bio in your server, without creating a bot of your own. Set them in the Bot Profile tab of Server Settings. It's part of Premium, and other servers keep the normal profile.",
+        text: "Give the bot your own name, avatar, banner, and bio in your server, without creating a bot of your own. Set them in the Bot Profile tab of Server Settings. It's part of Embed Generator Premium. Other servers keep the normal profile.",
         href: "/docs/features/custom-branding#bot-profile",
       },
     ],

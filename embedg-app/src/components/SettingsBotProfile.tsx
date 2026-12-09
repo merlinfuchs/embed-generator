@@ -56,10 +56,10 @@ export default function SettingsBotProfile() {
               <div className="text-mist-400 font-light text-sm">
                 A custom bot is a second bot you create in the Discord Developer
                 Portal. It joins your server next to Embed Generator and has
-                your name everywhere. You need one for custom commands. It
-                replies to buttons, select menus, and custom commands, while
-                Embed Generator keeps this profile for its own commands like
-                /embed.
+                your name and avatar in every server. You need one for custom
+                commands. It replies to buttons, select menus, and custom
+                commands. Embed Generator keeps this profile for its own
+                commands like /embed.
               </div>
             </div>
             <button
@@ -190,7 +190,7 @@ function BotProfileForm({
             <div className="flex items-center justify-between gap-5 mb-5">
               <div className="text-mist-300 text-sm">
                 This server no longer has Premium, so the profile goes back to
-                the default soon.
+                the default within 15 minutes.
               </div>
               <button
                 type="button"
@@ -260,7 +260,7 @@ function BotProfileForm({
               </div>
               <div className="text-mist-400 font-light text-sm mb-3">
                 Shows on the bot's profile in this server. Leave it empty to use
-                the normal one.
+                Embed Generator's own bio.
               </div>
               <textarea
                 id="bot-profile-bio"

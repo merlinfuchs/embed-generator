@@ -21,13 +21,13 @@ Leave a field empty to keep Embed Generator's own. Reset to default puts everyth
 
 A few things stay the same. Discord still shows the name Embed Generator above the bot's commands when members type `/`. Messages sent through webhooks keep the name and avatar you set in the editor. If the server's Premium ends, the profile goes back to the default.
 
-Changing the profile needs the Change Nickname permission for the bot, which most servers give to everyone. Discord also limits how often a bot's profile can change, so you can save it twice a minute.
+Changing the name needs the Change Nickname permission for the bot, which @everyone has by default. You can save the profile twice a minute.
 
 ## Bot profile or custom bot
 
 The bot profile changes Embed Generator itself, only in your server. A [custom bot](./white-label) is a second bot you create in the Discord Developer Portal, with your name and avatar in every server. You need one for custom commands.
 
-You can use both. With a custom bot, buttons, select menus, and custom commands reply as your bot. Embed Generator stays in your server for its own commands like /embed and in the member list, and the bot profile keeps applying to it there.
+You can use both. With a custom bot, buttons, select menus, and custom commands reply as your bot. Embed Generator stays in your server too. It still answers its own commands like /embed and shows in the member list with your bot profile.
 
 ![Custom Branding Feature Preview](./custom-branding-feature.webp)
 

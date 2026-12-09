@@ -33,7 +33,7 @@ export default function PremiumFeatures() {
           <span className="font-medium text-white">
             your own name and avatar
           </span>{" "}
-          in your server, or add your custom bot for custom commands
+          in your server, or add a custom bot for custom commands
         </div>
       </div>
       <div className="flex items-center gap-4">

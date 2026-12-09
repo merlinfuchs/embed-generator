@@ -144,9 +144,9 @@ export default function SettingsCustomBot() {
         Custom Bot
       </h2>
       <div className="text-mist-400 font-light text-sm mb-6">
-        Your own bot, with its name and avatar in every server. It replies to
-        buttons, select menus, and custom commands here instead of Embed
-        Generator. The Bot Profile above only changes Embed Generator.
+        This is your own bot, with its name and avatar in every server. It
+        replies to buttons, select menus, and custom commands here instead of
+        Embed Generator. The bot profile above only changes Embed Generator.
       </div>
       {!customBot?.success || confiure ? (
         customBotAllowed ? (
