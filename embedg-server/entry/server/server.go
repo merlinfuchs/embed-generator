@@ -278,7 +278,6 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		EmbedLinkStore:          pg,
 		SessionManager:          sessionManager,
 		CustomBotManager:        customBotManager,
-		BotProfileStore:         pg,
 		BotProfileManager:       botProfileManager,
 		KVEntryStore:            pg,
 		EntitlementStore:        pg,

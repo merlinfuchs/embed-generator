@@ -53,14 +53,16 @@ func (m *BotProfileManager) Run(ctx context.Context) {
 	ticker := time.NewTicker(sweepInterval)
 	defer ticker.Stop()
 
+	// Also right away, or frequent deploys would keep pushing the first sweep back.
 	for {
+		if err := m.sweep(ctx); err != nil {
+			slog.Error("Failed to check bot profiles against plans", slog.Any("error", err))
+		}
+
 		select {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			if err := m.sweep(ctx); err != nil {
-				slog.Error("Failed to check bot profiles against plans", slog.Any("error", err))
-			}
 		}
 	}
 }
@@ -114,12 +116,19 @@ func (m *BotProfileManager) Update(ctx context.Context, guildID common.ID, userI
 // Reset puts the bot's own profile back in the guild.
 func (m *BotProfileManager) Reset(ctx context.Context, guildID common.ID) error {
 	empty := ""
-	_, err := m.updateCurrentMember(ctx, guildID, discord.CurrentMemberUpdate{
+	update := discord.CurrentMemberUpdate{
 		Nick:   &empty,
 		Bio:    &empty,
 		Avatar: omit.NewNilPtr[discord.Icon](),
 		Banner: omit.NewNilPtr[discord.Icon](),
-	})
+	}
+	_, err := m.updateCurrentMember(ctx, guildID, update)
+	if common.IsDiscordRestErrorCode(err, disrest.JSONErrorCodeLackPermissionsToPerformAction) {
+		// Only the nick needs Change Nickname. The rest still goes, and the server's admins can
+		// change the nick themselves.
+		update.Nick = nil
+		_, err = m.updateCurrentMember(ctx, guildID, update)
+	}
 	// The bot left the server, which takes the profile with it.
 	if err != nil && !common.IsDiscordRestErrorCode(err, disrest.JSONErrorCodeUnknownGuild, disrest.JSONErrorCodeMissingAccess) {
 		return err
@@ -160,11 +169,11 @@ func (m *BotProfileManager) sweep(ctx context.Context) error {
 
 // updateCurrentMember gives up after requestTimeout instead of waiting out Discord's rate limit.
 func (m *BotProfileManager) updateCurrentMember(ctx context.Context, guildID common.ID, update discord.CurrentMemberUpdate) (*discord.Member, error) {
-	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
+	reqCtx, cancel := context.WithTimeout(ctx, requestTimeout)
 	defer cancel()
 
-	member, err := m.rest.UpdateCurrentMember(guildID, update, disrest.WithCtx(ctx))
-	if err != nil && ctx.Err() != nil {
+	member, err := m.rest.UpdateCurrentMember(guildID, update, disrest.WithCtx(reqCtx))
+	if err != nil && ctx.Err() == nil && errors.Is(reqCtx.Err(), context.DeadlineExceeded) {
 		return nil, ErrRateLimited
 	}
 	return member, err
