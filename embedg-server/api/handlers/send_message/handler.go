@@ -15,6 +15,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/actions"
 	"github.com/merlinfuchs/embed-generator/embedg-server/actions/parser"
 	"github.com/merlinfuchs/embed-generator/embedg-server/actions/template"
+	"github.com/merlinfuchs/embed-generator/embedg-server/actions/variables"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/session"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/wire"
@@ -75,14 +76,6 @@ func (h *SendMessageHandler) HandleSendMessageToChannel(c *fiber.Ctx, req wire.M
 		return fmt.Errorf("could not get plan features: %w", err)
 	}
 
-	templateSource := template.NewSource(c.UserContext(), h.guildState)
-	templates := template.NewContext(
-		"SEND_MESSAGE", features.MaxTemplateOps,
-		template.NewGuildProvider(templateSource, channel.GuildID(), nil),
-		template.NewChannelProvider(templateSource, req.ChannelID, channel),
-		template.NewKVProvider(templateSource, channel.GuildID(), h.kvEntryStore, features.MaxKVKeys),
-	)
-
 	data := &actions.MessageWithActions{}
 	err = json.Unmarshal([]byte(req.Data), data)
 	if err != nil {
@@ -93,14 +86,32 @@ func (h *SendMessageHandler) HandleSendMessageToChannel(c *fiber.Ctx, req wire.M
 		return err
 	}
 
-	// Unless a lookup behind it failed, a template that fails here is the user's to fix, like
-	// using .Interaction in a message that isn't sent in response to one.
-	err = templates.ParseAndExecuteMessage(data)
-	if err != nil {
-		if internalErr := templateSource.Err(); internalErr != nil {
-			return fmt.Errorf("failed to render message template: %w", internalErr)
+	if data.Variables == actions.VariablesExpr {
+		internalErr, err := variables.FillChannelMessage(c.UserContext(), h.guildState, channel.GuildID(), req.ChannelID, channel, data)
+		if internalErr != nil {
+			return fmt.Errorf("failed to fill in message variables: %w", internalErr)
 		}
-		return handlers.BadRequest("invalid_template", fmt.Sprintf("Failed to render a variable in the message: %v", err))
+		if err != nil {
+			return handlers.BadRequest("invalid_variables", fmt.Sprintf("The message is too long after filling in its variables: %v", err))
+		}
+	} else {
+		templateSource := template.NewSource(c.UserContext(), h.guildState)
+		templates := template.NewContext(
+			"SEND_MESSAGE", features.MaxTemplateOps,
+			template.NewGuildProvider(templateSource, channel.GuildID(), nil),
+			template.NewChannelProvider(templateSource, req.ChannelID, channel),
+			template.NewKVProvider(templateSource, channel.GuildID(), h.kvEntryStore, features.MaxKVKeys),
+		)
+
+		// Unless a lookup behind it failed, a template that fails here is the user's to fix, like
+		// using .Interaction in a message that isn't sent in response to one.
+		err = templates.ParseAndExecuteMessage(data)
+		if err != nil {
+			if internalErr := templateSource.Err(); internalErr != nil {
+				return fmt.Errorf("failed to render message template: %w", internalErr)
+			}
+			return handlers.BadRequest("invalid_template", fmt.Sprintf("Failed to render a variable in the message: %v", err))
+		}
 	}
 
 	params := discord.WebhookMessageCreate{
@@ -173,7 +184,7 @@ func (h *SendMessageHandler) HandleSendMessageToChannel(c *fiber.Ctx, req wire.M
 	}
 	h.auditLog.Log(c.UserContext(), audit.MessageEntry(req.GuildID, session.UserID, req.MessageID.Valid, msg, model.MessageSourceDashboard))
 
-	err = h.actionParser.CreateActionsForMessage(c.UserContext(), data.Actions, permContext, msg.ID, false)
+	err = h.actionParser.CreateActionsForMessage(c.UserContext(), data, permContext, msg.ID, false)
 	if err != nil {
 		slog.Error("failed to create actions for message", slog.Any("error", err))
 		return err

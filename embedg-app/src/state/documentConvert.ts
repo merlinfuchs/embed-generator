@@ -364,6 +364,7 @@ export function fromMessage(message: Message): DocumentData {
     flags: message.flags,
     allowed_mentions: message.allowed_mentions,
     poll: message.poll,
+    variables: message.variables,
     embedIds,
     componentIds,
   };
@@ -648,6 +649,7 @@ export function toMessage(state: DocumentData): ConvertedMessage {
     flags: root.flags,
     allowed_mentions: root.allowed_mentions,
     poll: root.poll,
+    variables: root.variables,
     embeds: root.embedIds.map((id, i) => embed(id, `embeds.${i}`)),
     components: root.componentIds.map((id, i) =>
       component(id, `components.${i}`),

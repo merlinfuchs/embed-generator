@@ -26,6 +26,32 @@ type MessageWithActions struct {
 	Poll            *Poll                    `json:"poll,omitempty"`
 	Actions         map[string]ActionSet     `json:"actions,omitempty"`
 	Flags           discord.MessageFlags     `json:"flags,omitempty"`
+	// Variables picks the engine that fills in the variables of the message's texts.
+	Variables Variables `json:"variables,omitempty"`
+}
+
+// Variables names the engine that fills in variables. Messages, commands and forms saved before
+// there was a choice don't have the field and keep the legacy Go templates.
+type Variables string
+
+const (
+	// VariablesLegacy is Go templates, like {{ .Interaction.User.Mention }}.
+	VariablesLegacy Variables = ""
+	// VariablesExpr is expressions in single braces, like {user.mention}.
+	VariablesExpr Variables = "expr"
+)
+
+func (v *Variables) UnmarshalJSON(data []byte) error {
+	var s string
+	if err := json.Unmarshal(data, &s); err != nil {
+		return err
+	}
+	switch Variables(s) {
+	case VariablesLegacy, VariablesExpr:
+		*v = Variables(s)
+		return nil
+	}
+	return fmt.Errorf("unknown variables %q, use \"expr\" or leave it out", s)
 }
 
 // Embed is an embed as the editor saves it. MessageWithActions.UnmarshalJSON decodes it, as the
@@ -352,6 +378,19 @@ type Action struct {
 
 type ActionSet struct {
 	Actions []Action `json:"actions"`
+	// Variables picks the engine for the texts of the actions. The action sets of a message take
+	// the message's, see parser.CreateActionsForMessage. A saved message an action responds with
+	// uses its own.
+	Variables Variables `json:"variables,omitempty"`
+}
+
+// VariablesOfActionSets is the engine of the message that the action sets were sent with. They
+// all took the message's, see parser.CreateActionsForMessage, so a restored message gets it back.
+func VariablesOfActionSets(sets map[string]ActionSet) Variables {
+	for _, set := range sets {
+		return set.Variables
+	}
+	return VariablesLegacy
 }
 
 type ActionDerivedPermissions struct {

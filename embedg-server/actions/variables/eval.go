@@ -1,6 +1,7 @@
 package variables
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,6 +13,8 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/expr-lang/expr"
 	"github.com/merlinfuchs/embed-generator/embedg-server/actions"
+	"github.com/merlinfuchs/embed-generator/embedg-server/common"
+	"github.com/merlinfuchs/embed-generator/embedg-server/guildstate"
 )
 
 const (
@@ -82,6 +85,27 @@ func NewContext(providers ...Provider) *Context {
 
 func (c *Context) ParseAndExecuteMessage(m *actions.MessageWithActions) error {
 	return m.RenderText(c.ParseAndExecute)
+}
+
+// EscapeMessage escapes every text of a message so it's sent as written, like one restored from
+// Discord, whose texts are what was sent and not what was written.
+func EscapeMessage(m *actions.MessageWithActions) {
+	_ = m.RenderText(func(text string) (string, error) {
+		return Escape(text), nil
+	})
+}
+
+// FillChannelMessage fills in the placeholders of a message sent to a channel outside of an
+// interaction, with the server and channel as variables. channel may be nil. internalErr is a
+// lookup that failed on our side. err is the user's to fix, which can only be the message growing
+// too long, as a placeholder that doesn't resolve is sent as written.
+func FillChannelMessage(ctx context.Context, guildState *guildstate.Provider, guildID, channelID common.ID, channel discord.GuildChannel, m *actions.MessageWithActions) (internalErr, err error) {
+	src := NewSource(ctx, guildState)
+	err = NewContext(
+		NewGuildProvider(src, guildID, nil),
+		NewChannelProvider(src, channelID, channel),
+	).ParseAndExecuteMessage(m)
+	return src.Err(), err
 }
 
 // ParseAndExecute replaces the placeholders of text with their values.
