@@ -10,6 +10,7 @@ import ActionMemberSelect from "./ActionMemberSelect";
 import PermissionsSelect from "./PermissionsSelect";
 import PremiumSuggest from "./PremiumSuggest";
 import { RolesSelect } from "./RolesSelect";
+import { useVariablesSettings } from "../state/variables";
 
 interface Props {
   guildId: string | null;
@@ -62,6 +63,9 @@ export default function ActionConditions({
   advancedLocked,
 }: Props) {
   const firstOther = userSources?.[0]?.ref;
+  const channelVariable = useVariablesSettings()?.enabled
+    ? "{channel.id}"
+    : "{{.Channel.ID}}";
 
   function update(j: number, condition: ActionCondition) {
     onChange(conditions.map((c, k) => (k === j ? condition : c)));
@@ -178,7 +182,7 @@ export default function ActionConditions({
                         className={`${inputClass} md:flex-1`}
                         maxLength={ACTION_CONDITION_TEXT_LIMIT}
                         value={condition.text}
-                        placeholder="{{.Channel.ID}}"
+                        placeholder={channelVariable}
                         onChange={(e) =>
                           update(j, { ...condition, text: e.target.value })
                         }
@@ -212,7 +216,7 @@ export default function ActionConditions({
                       />
                     </div>
                     <div className="text-mist-500 text-sm">
-                      Variables like {"{{.Channel.ID}}"} are filled in. Case and
+                      Variables like {channelVariable} are filled in. Case and
                       spaces at either end don't matter.
                     </div>
                   </div>

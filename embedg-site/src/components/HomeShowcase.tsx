@@ -345,8 +345,7 @@ export default function HomeShowcase(): JSX.Element {
         <Note>
           The reply to a Verify button, written as{" "}
           <code className="rounded bg-ink-700 px-1 text-mist-300">
-            Welcome {"{{"} .Interaction.User.Mention {"}}"}! You're member #
-            {"{{"} .Server.MemberCount {"}}"}
+            Welcome {"{user}"}! You're member #{"{server.member_count}"}
           </code>
         </Note>
       </Message>

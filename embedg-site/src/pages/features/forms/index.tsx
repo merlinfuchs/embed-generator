@@ -102,7 +102,7 @@ const faq: Faq[] = [
   },
   {
     q: "Can I see who sent a form?",
-    a: "Yes. Put {{.User.Mention}} in the reply or the staff channel post to mention the member who submitted the form.",
+    a: "Yes. Put {user} in the reply or the staff channel post to mention the member who submitted the form.",
   },
   {
     q: "Does the bot have to be in my server?",
@@ -277,7 +277,7 @@ const fields = [
 const actions = [
   {
     type: "Text Response",
-    detail: "Thanks {{.User.Mention}}, the mods will take a look.",
+    detail: "Thanks {user}, the mods will take a look.",
     note: "only visible to the member",
   },
   {

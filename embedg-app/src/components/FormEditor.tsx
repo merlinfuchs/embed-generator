@@ -2,7 +2,12 @@ import type { FormFieldWire } from "../api/wire";
 import { useFormActionsStore } from "../state/actions";
 import CommandActionSet from "./CommandActionSet";
 import EditorInput from "./EditorInput";
-import FormFields, { answersText } from "./FormFields";
+import { useMemo } from "react";
+import FormFields, {
+  answersText,
+  formVariableFields,
+  useFormVariables,
+} from "./FormFields";
 import FormPreview from "./FormPreview";
 import FormSigningSecret from "./FormSigningSecret";
 import { formUserSources } from "./actionUserSources";
@@ -30,6 +35,9 @@ export default function FormEditor({
   setFields,
   signingSecret,
 }: Props) {
+  const variables = useFormVariables(formId);
+  const variableFields = useMemo(() => formVariableFields(fields), [fields]);
+
   return (
     <div className="lg:flex lg:items-start lg:gap-6">
       <div className="min-w-0 flex-1 space-y-5">
@@ -54,8 +62,9 @@ export default function FormEditor({
           cmdId={formId}
           store={useFormActionsStore}
           inForm
-          answersText={answersText(fields)}
+          answersText={answersText(fields, variables)}
           userSources={formUserSources(fields)}
+          variableFields={variableFields}
         />
         <FormSigningSecret formId={formId} secret={signingSecret} />
       </div>

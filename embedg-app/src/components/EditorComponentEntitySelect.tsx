@@ -5,6 +5,7 @@ import {
   useDocumentStoreApi,
 } from "../state/document";
 import { nodeField } from "../state/validationError";
+import { useVariablesSettings } from "../state/variables";
 import type { ActionUserSource } from "./Action";
 import EditorActionSet from "./EditorActionSet";
 import EditorInput from "./EditorInput";
@@ -28,6 +29,9 @@ function toCount(value: string): number | undefined {
 export default function EditorComponentEntitySelect({ id }: Props) {
   const data = useNode<EntitySelectNode>(id);
   const { update } = useDocumentStoreApi().getState();
+  const selected = useVariablesSettings()?.enabled
+    ? "{selected}"
+    : "{{.Selected}}";
 
   if (!data) return null;
 
@@ -35,7 +39,7 @@ export default function EditorComponentEntitySelect({ id }: Props) {
     <div className="space-y-4">
       <div className="text-sm text-mist-300">
         Members pick from your server, so there are no options to set up. Use{" "}
-        <code>{"{{.Selected}}"}</code> in an action to mention what they picked.
+        <code>{selected}</code> in an action to mention what they picked.
       </div>
       <EditorSelectMenuSettings id={id} />
       <div className="flex gap-3">
@@ -48,6 +52,7 @@ export default function EditorComponentEntitySelect({ id }: Props) {
             update<EntitySelectNode>(id, { min_values: toCount(v) })
           }
           className="flex-1"
+          variables={false}
           validationPath={nodeField<EntitySelectNode>(id, "min_values")}
         />
         <EditorInput
@@ -59,6 +64,7 @@ export default function EditorComponentEntitySelect({ id }: Props) {
             update<EntitySelectNode>(id, { max_values: toCount(v) })
           }
           className="flex-1"
+          variables={false}
           validationPath={nodeField<EntitySelectNode>(id, "max_values")}
         />
       </div>

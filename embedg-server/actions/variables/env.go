@@ -42,7 +42,7 @@ type UserEnv struct {
 	DisplayName      string `expr:"display_name" desc:"The display name of the account, or the username without one"`
 	Discriminator    string `expr:"discriminator" desc:"0 for accounts without one"`
 	Tag              string `expr:"tag" desc:"The username, with #discriminator for accounts that still have one"`
-	Mention          string `expr:"mention"`
+	Mention          string `expr:"mention" desc:"Shows as @name"`
 	AvatarURL        string `expr:"avatar_url" desc:"The avatar in the server, or the default avatar without one"`
 	DefaultAvatarURL string `expr:"default_avatar_url"`
 	BannerURL        string `expr:"banner_url" desc:"Empty if the user has no banner"`
@@ -52,8 +52,8 @@ type UserEnv struct {
 	// The fields below are only filled for members of a server, and empty otherwise.
 	Nick     string     `expr:"nick" desc:"The nickname in the server, empty without one"`
 	JoinedAt int64      `expr:"joined_at" desc:"When the user joined the server, as a Unix timestamp in seconds"`
-	RoleIDs  []string   `expr:"role_ids"`
-	Roles    []*RoleEnv `expr:"roles"`
+	RoleIDs  []string   `expr:"role_ids" desc:"The IDs, separated by commas"`
+	Roles    []*RoleEnv `expr:"roles" desc:"Shows as role mentions, separated by commas"`
 }
 
 func (u UserEnv) String() string {
@@ -133,7 +133,7 @@ type serverLazyFields struct {
 	Description string `expr:"description"`
 	IconURL     string `expr:"icon_url" desc:"Empty if the server has no icon"`
 	BannerURL   string `expr:"banner_url" desc:"Empty if the server has no banner"`
-	MemberCount int    `expr:"member_count" desc:"Approximate"`
+	MemberCount int    `expr:"member_count" desc:"An estimate from Discord"`
 	Members     int    `expr:"members" desc:"Same as member_count"`
 	BoostCount  int    `expr:"boost_count"`
 	Boosts      int    `expr:"boosts" desc:"Same as boost_count"`
@@ -224,7 +224,7 @@ type ChannelEnv struct {
 	name string
 
 	ID      string `expr:"id"`
-	Mention string `expr:"mention"`
+	Mention string `expr:"mention" desc:"Shows as #name"`
 }
 
 type channelLazyFields struct {
@@ -287,7 +287,7 @@ type RoleEnv struct {
 	role func() (*discord.Role, error)
 
 	ID      string `expr:"id"`
-	Mention string `expr:"mention"`
+	Mention string `expr:"mention" desc:"Shows as @role"`
 }
 
 type roleLazyFields struct {
@@ -353,7 +353,7 @@ func (r RoleEnv) String() string {
 type CommandEnv struct {
 	ID      string `expr:"id"`
 	Name    string `expr:"name" desc:"The name, with the names of the subcommand and its group after it"`
-	Mention string `expr:"mention"`
+	Mention string `expr:"mention" desc:"Shows as /name, which members can click to use the command"`
 }
 
 func newCommandEnv(data discord.ApplicationCommandInteractionData) *CommandEnv {

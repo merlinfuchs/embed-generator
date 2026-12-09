@@ -21,6 +21,11 @@ export const changelog: ChangeDay[] = [
     date: "2026-12-14",
     changes: [
       {
+        title: "Variables in single braces",
+        text: 'Write variables like {user.mention} or {server.member_count} in single braces. A variable can hold a condition, like {server.member_count > 1000 ? "big" : "small"}, and functions for lists and timestamps. Placeholders from Discohook work too. Messages, commands, and forms with the old double-brace variables keep working.',
+        href: "/docs/guides/variables",
+      },
+      {
         title: "The AI assistant can read links",
         text: "Paste links to your docs, rules or any other page in the AI assistant and ask for a FAQ or guide. It reads the pages and builds from what they say.",
         href: "/docs/features/ai-assistant#reading-links",
