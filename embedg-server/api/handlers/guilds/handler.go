@@ -23,28 +23,24 @@ import (
 )
 
 type GuildsHanlder struct {
-	customBotStore  store.CustomBotStore
-	botProfileStore store.BotProfileStore
-	appContext      store.AppContext
-	guildStore      store.GuildStore
-	guildState      *guildstate.Provider
-	am              *access.AccessManager
-	planStore       store.PlanStore
-	auditLog        *audit.Logger
-	rest            rest.Rest
+	customBotStore store.CustomBotStore
+	guildStore     store.GuildStore
+	guildState     *guildstate.Provider
+	am             *access.AccessManager
+	planStore      store.PlanStore
+	auditLog       *audit.Logger
+	rest           rest.Rest
 }
 
-func New(customBotStore store.CustomBotStore, botProfileStore store.BotProfileStore, appContext store.AppContext, guildStore store.GuildStore, guildState *guildstate.Provider, am *access.AccessManager, planStore store.PlanStore, auditLog *audit.Logger, rest rest.Rest) *GuildsHanlder {
+func New(customBotStore store.CustomBotStore, guildStore store.GuildStore, guildState *guildstate.Provider, am *access.AccessManager, planStore store.PlanStore, auditLog *audit.Logger, rest rest.Rest) *GuildsHanlder {
 	return &GuildsHanlder{
-		customBotStore:  customBotStore,
-		botProfileStore: botProfileStore,
-		appContext:      appContext,
-		guildStore:      guildStore,
-		guildState:      guildState,
-		am:              am,
-		planStore:       planStore,
-		auditLog:        auditLog,
-		rest:            rest,
+		customBotStore: customBotStore,
+		guildStore:     guildStore,
+		guildState:     guildState,
+		am:             am,
+		planStore:      planStore,
+		auditLog:       auditLog,
+		rest:           rest,
 	}
 }
 
@@ -305,17 +301,9 @@ func (h *GuildsHanlder) HandleGetGuildBranding(c *fiber.Ctx) error {
 			common.DiscordAvatarURL(customBot.UserID, customBot.UserDiscriminator, customBot.UserAvatar.String),
 			true,
 		)
-	} else {
-		// Without a custom bot the main bot replies, with the server's profile if it has one.
-		profile, err := h.botProfileStore.GetBotProfile(c.UserContext(), guildID)
-		if err != nil && !errors.Is(err, store.ErrNotFound) {
-			return err
-		}
-		if profile != nil {
-			res.DefaultUsername = profile.Nick
-			res.DefaultAvatarURL = profile.AvatarURL(h.appContext.ApplicationID())
-		}
 	}
+	// The bot profile isn't a default here. Messages without a custom bot are sent through a
+	// webhook, which keeps the Embed Generator name and avatar.
 
 	return c.JSON(wire.GetGuildBrandingResponseWire{
 		Success: true,

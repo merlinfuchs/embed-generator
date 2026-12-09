@@ -89,7 +89,7 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 	assistantGroup.Get("/usage", assistantHandler.HandleGetUsage)
 	assistantGroup.Post("/chat", handlers.WithRequestBodyValidated(assistantHandler.HandleChat))
 
-	guildsHanlder := guilds.New(env.CustomBotStore, env.BotProfileStore, env.AppContext, env.GuildStore, env.GuildState, env.AccessManager, env.PremiumManager, env.AuditLogger, env.Rest)
+	guildsHanlder := guilds.New(env.CustomBotStore, env.GuildStore, env.GuildState, env.AccessManager, env.PremiumManager, env.AuditLogger, env.Rest)
 	guildsGroup := app.Group("/api/guilds", sessionMiddleware.SessionRequired())
 	guildsGroup.Get("/", guildsHanlder.HandleListGuilds)
 	guildsGroup.Get("/:guildID", guildsHanlder.HandleGetGuild)

@@ -172,3 +172,31 @@ func TestUpdateStoresWhatDiscordReturned(t *testing.T) {
 		t.Error("an update back to the bot's own profile kept a row")
 	}
 }
+
+// nickRest refuses any update with a nick, like Discord does without Change Nickname.
+type nickRest struct {
+	fakeRest
+}
+
+func (f *nickRest) UpdateCurrentMember(guildID snowflake.ID, update discord.CurrentMemberUpdate, opts ...rest.RequestOpt) (*discord.Member, error) {
+	if update.Nick != nil {
+		return nil, &rest.Error{Response: &http.Response{StatusCode: http.StatusForbidden}, Code: rest.JSONErrorCodeLackPermissionsToPerformAction}
+	}
+	return f.fakeRest.UpdateCurrentMember(guildID, update, opts...)
+}
+
+func TestResetWithoutChangeNicknameClearsTheRest(t *testing.T) {
+	s := newFakeStore(1)
+	r := &nickRest{fakeRest{updates: map[common.ID]discord.CurrentMemberUpdate{}}}
+	m := NewBotProfileManager(s, fakePlans{}, r, common.NewShards(1, nil))
+
+	if err := m.Reset(context.Background(), 1); err != nil {
+		t.Fatalf("reset failed: %v", err)
+	}
+	if update, ok := r.updates[1]; !ok || update.Avatar.Value != nil || !update.Avatar.OK {
+		t.Error("the avatar wasn't removed when the nick couldn't be")
+	}
+	if _, ok := s.profiles[1]; ok {
+		t.Error("the profile was kept after the reset")
+	}
+}

@@ -196,7 +196,6 @@ type Env struct {
 	ImageStore            store.ImageStore
 	EmbedLinkStore        store.EmbedLinkStore
 	CustomBotManager      *custom_bot.CustomBotManager
-	BotProfileStore       store.BotProfileStore
 	BotProfileManager     *bot_profile.BotProfileManager
 	KVEntryStore          store.KVEntryStore
 	EntitlementStore      store.EntitlementStore
