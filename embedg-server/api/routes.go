@@ -194,7 +194,7 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 			return c.Locals("session").(*session.Session).UserID.String() + ":" + c.Query("guild_id")
 		},
 		LimitReached: func(c *fiber.Ctx) error {
-			return handlers.TooManyRequests("rate_limited", "The bot's profile can change twice a minute. Wait a bit and try again.")
+			return handlers.TooManyRequests("rate_limited", "You can change the bot's profile twice a minute. Try again in a minute.")
 		},
 	})
 	app.Get("/api/bot-profile", sessionMiddleware.SessionRequired(), botProfileHandler.HandleGetBotProfile)

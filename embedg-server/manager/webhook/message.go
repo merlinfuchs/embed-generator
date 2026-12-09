@@ -196,7 +196,7 @@ func (m *WebhookManager) updateAsSender(ctx context.Context, channel discord.Gui
 
 	// Sent by the custom bot itself, which may have been removed or replaced since.
 	if customBot == nil {
-		return nil, notEditable("The custom bot that sent this message is paused or isn't set up anymore.")
+		return nil, notEditable("Your custom bot sent this message, and it's paused or was removed. Renew Premium or set the bot up again to edit it.")
 	}
 
 	newMessage, err := restClient.UpdateMessage(channel.ID(), messageID, discord.MessageUpdate{

@@ -87,7 +87,7 @@ func (h *BotProfileHandler) HandleUpdateBotProfile(c *fiber.Ctx, req wire.BotPro
 	}
 
 	if !features.BotProfile {
-		return handlers.Forbidden("insufficient_plan", "This feature is not available on your plan!")
+		return handlers.Forbidden("insufficient_plan", "Changing the bot's profile needs Embed Generator Premium.")
 	}
 
 	avatar, err := parseImage(req.Avatar)

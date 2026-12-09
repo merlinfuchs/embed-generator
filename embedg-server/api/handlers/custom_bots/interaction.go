@@ -75,7 +75,7 @@ func (h *CustomBotsHandler) HandleCustomBotInteraction(c *fiber.Ctx) error {
 			return c.JSON(discord.InteractionResponse{
 				Type: discord.InteractionResponseTypeCreateMessage,
 				Data: discord.MessageCreate{
-					Content: "This bot is paused because this server no longer has Embed Generator Premium. Ask an admin to renew it.",
+					Content: "This bot is paused because this server no longer has Embed Generator Premium. Ask a server admin to renew Premium.",
 					Flags:   discord.MessageFlagEphemeral,
 				},
 			})
