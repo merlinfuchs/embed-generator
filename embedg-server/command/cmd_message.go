@@ -13,6 +13,7 @@ import (
 	"github.com/disgoorg/disgo/rest"
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/merlinfuchs/embed-generator/embedg-server/actions"
+	"github.com/merlinfuchs/embed-generator/embedg-server/actions/variables"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 )
@@ -206,8 +207,13 @@ func (g *CommandHandler) dumpMessage(ctx context.Context, message *discord.Messa
 		Embeds:     actions.EmbedsFromDiscord(message.Embeds),
 		Components: components,
 		Actions:    actionSets,
+		Variables:  actions.VariablesOfActionSets(actionSets),
 		// The other flags describe the message as it is now, like it being silent.
 		Flags: message.Flags & (discord.MessageFlagIsComponentsV2 | discord.MessageFlagSuppressEmbeds),
+	}
+	if data.Variables == actions.VariablesExpr {
+		// The texts are what was sent, which has to send the same again.
+		variables.EscapeMessage(&data)
 	}
 	data.ShowEmbeds()
 	return json.MarshalIndent(data, "", "  ")

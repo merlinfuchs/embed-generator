@@ -17,6 +17,7 @@ import (
 	"github.com/disgoorg/disgo/rest"
 	"github.com/gofiber/fiber/v2"
 	"github.com/merlinfuchs/embed-generator/embedg-server/actions"
+	"github.com/merlinfuchs/embed-generator/embedg-server/actions/variables"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/wire"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
@@ -52,7 +53,7 @@ func (h *SendMessageHandler) HandleRestoreMessageFromChannel(c *fiber.Ctx, req w
 		return fmt.Errorf("Failed to retrieve actions for message: %w", err)
 	}
 
-	return restoreResponse(c, &actions.MessageWithActions{
+	restored := &actions.MessageWithActions{
 		Content:    msg.Content,
 		Username:   msg.Author.Username,
 		AvatarURL:  msg.Author.EffectiveAvatarURL(discord.WithSize(512)),
@@ -61,7 +62,13 @@ func (h *SendMessageHandler) HandleRestoreMessageFromChannel(c *fiber.Ctx, req w
 		Poll:       actions.PollFromMessage(msg.Poll, msg.CreatedAt),
 		Actions:    actionSets,
 		Flags:      msg.Flags,
-	}, msg.Attachments, true)
+		Variables:  actions.VariablesOfActionSets(actionSets),
+	}
+	if restored.Variables == actions.VariablesExpr {
+		// The texts are what was sent, which has to send the same again.
+		variables.EscapeMessage(restored)
+	}
+	return restoreResponse(c, restored, msg.Attachments, true)
 }
 
 func (h *SendMessageHandler) HandleRestoreMessageFromWebhook(c *fiber.Ctx, req wire.MessageRestoreFromWebhookRequestWire) error {

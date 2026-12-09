@@ -66,6 +66,7 @@ export type MessageNode = BaseNode & {
   flags?: number;
   allowed_mentions?: Message["allowed_mentions"];
   poll?: Message["poll"];
+  variables?: Message["variables"];
   embedIds: NodeId[];
   componentIds: NodeId[];
 };
@@ -584,6 +585,7 @@ export const createDocumentStore = (
                     ((message.flags ?? 0) &
                       (SUPPRESS_NOTIFICATIONS_FLAG | SUPPRESS_EMBEDS_FLAG)),
                   allowed_mentions: message.allowed_mentions,
+                  variables: message.variables,
                   components,
                   actions: Object.fromEntries(
                     Object.entries(message.actions).filter(([id]) =>
