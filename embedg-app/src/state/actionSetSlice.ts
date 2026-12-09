@@ -210,7 +210,7 @@ export function createActionSetSlice<T extends ActionSetState>(
         if (actionSet) {
           actionSet.actions.push(action);
         } else {
-          state.actions[id] = { actions: [action] };
+          state.actions[id] = { actions: [action], variables: "expr" };
         }
       }),
 

@@ -1,102 +1,234 @@
 ---
 sidebar_position: 7
-description: "List of message variables in Embed Generator, like the user mention, member count or channel name, with loop and if-else examples for custom commands and component responses."
+description: "Message variables in Embed Generator, like {user.mention} or {server.member_count}, filled in when the bot sends a message. Where each one works, conditions, lists, timestamps and functions."
 ---
 
-# Message Variables
+# Message variables
 
-Message variables are a way to dynamically adjust the content of your message based on the context. This is especially useful in responses to custom commands and interactive components.
+Variables fill in details when a message goes out, like the member who clicked a button or the server's member count. Write a variable in single braces anywhere in the text of a message. For example, `{user.mention}` in the reply to a button mentions whoever clicked it.
 
-To use a variable in your message just put `{{ .VariableName }}` where you want the value to appear. For example put `{{ .Interaction.User.Mention }}` in your message content to ping the user that has used a command.
-Please notice the dot (`.`) in front of each variable name!
+```
+Hey {user}! Your user ID is `{user.id}`.
 
-![Variables in Button](./variables-button.webp)
-![Variables in response](./variables-response.webp)
-
-## List of Variables
-
-| Variable                         | Type                                      | Description                                                                                                                                                                                                                             |
-| -------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| .Interaction.User                | text                                      | Mention the user that has used the command or interactive component.                                                                                                                                                                    |
-| .Interaction.User.ID             | text                                      | The ID of the user that has used the command or interactive component.                                                                                                                                                                  |
-| .Interaction.User.Name           | text                                      | The display name or username of the user that has used the command or interactive component.                                                                                                                                            |
-| .Interaction.User.Username       | text                                      | The username of the user that has used the command or interactive component.                                                                                                                                                            |
-| .Interaction.User.Discriminator  | text                                      | The discriminator of the user that has used the command or interactive component.                                                                                                                                                       |
-| .Interaction.User.Avatar         | text                                      | The avatar hash of the user that has used the command or interactive component.                                                                                                                                                         |
-| .Interaction.User.AvatarURL      | text                                      | The avatar URL of the user that has used the command or interactive component.                                                                                                                                                          |
-| .Interaction.User.GlobalName     | text                                      | The display name of the user that has used the command or interactive component.                                                                                                                                                        |
-| .Interaction.User.Mention        | text                                      | Mention the user that has used the command or interactive component.                                                                                                                                                                    |
-| .Server                          | text                                      | The name of the server where the command or interactive component has been used.                                                                                                                                                        |
-| .Server.ID                       | text                                      | The ID of the server where the command or interactive component has been used.                                                                                                                                                          |
-| .Server.Name                     | text                                      | The name of the server where the command or interactive component has been used.                                                                                                                                                        |
-| .Server.Description              | text                                      | The description of the server where the command or interactive component has been used.                                                                                                                                                 |
-| .Server.Icon                     | text                                      | The icon hash of the server where the command or interactive component has been used.                                                                                                                                                   |
-| .Server.IconURL                  | text                                      | The icon URL of the server where the command or interactive component has been used.                                                                                                                                                    |
-| .Server.Banner                   | text                                      | The banner hash of the server where the command or interactive component has been used.                                                                                                                                                 |
-| .Server.BannerURL                | text                                      | The banner URL of the server where the command or interactive component has been used.                                                                                                                                                  |
-| .Server.MemberCount              | text                                      | The approximate member count of the server where the command or interactive component has been used. (might be inaccurate)                                                                                                              |
-| .Server.BoostCount               | text                                      | The boost count of the server where the command or interactive component has been used.                                                                                                                                                 |
-| .Server.BoostLevel               | text                                      | The boost level of the server where the command or interactive component has been used.                                                                                                                                                 |
-| .Channel                         | text                                      | Mention the channel where the command or interactive component has been used.                                                                                                                                                           |
-| .Channel.ID                      | text                                      | The ID of the channel where the command or interactive component has been used.                                                                                                                                                         |
-| .Channel.Name                    | text                                      | The name of the channel where the command or interactive component has been used.                                                                                                                                                       |
-| .Channel.Mention                 | text                                      | Mention the channel where the command or interactive component has been used.                                                                                                                                                           |
-| .Channel.Topic                   | text                                      | The topic of the channel where the command or interactive component has been used.                                                                                                                                                      |
-| .Interaction.Command             | text                                      | Mention the command that was used.                                                                                                                                                                                                      |
-| .Interaction.Command.ID          | text                                      | The ID of the command that was used.                                                                                                                                                                                                    |
-| .Interaction.Command.Name        | text                                      | The name of the command that was used.                                                                                                                                                                                                  |
-| .Interaction.Command.Args.my_arg | text / user / channel / role / attachment | The value of one of the command arguments. Replace `my_arg` with the name of the argument. Depending on the type of the command argument this might have sub variables like `.Interaction.Command.Args.my_arg.ID` for the id of a user. |
-| .Form.my_field                   | text                                      | What a member typed into a field of a form, the mentions of what they picked in a user, role or channel select, the labels of the options they picked, or Yes or No for a checkbox. Only available in the actions of a form. Replace `my_field` with the variable name of the field. See the [forms guide](./forms). |
-| .FormIDs.my_field                | text                                      | The IDs of what a member picked in a user, role or channel select of a form, the values of the options they picked, or true or false for a checkbox. Only available in the actions of a form. |
-| .Selected | text | The mentions of what a member picked in a user, role, user & role or channel select, separated by spaces. Only available in the actions of those [select menus](./interactive-components#user-role-and-channel-selects). |
-| .SelectedIDs | text | The IDs of what a member picked in one of those select menus, separated by spaces. |
-
-## Advanced Usage
-
-Under the hood message variables are powered by [Go Templates](https://pkg.go.dev/text/template) which supports more than just basic variables. You can do if statements, loops, and a lot more!
-
-Below there are some example of what you can do, but for more information pleae read the [Go Template documentation](https://pkg.go.dev/text/template).
-
-### Loop Example
-
-List the roles of the user that has used the custom command or interactive component:
-
-```go
-{{ range .Interaction.User.Roles -}}
-   {{- .Mention -}}
-{{- end }}
+{user.avatar_url}
 ```
 
-Notice the dot (`.`, also known as cursor) encompasses all active data available for use in the templating system, in other words it always refers to current context. In the loop it refers to the current item, in this case one of the roles.
+![A reply with the member's mention, ID and avatar filled in](./variables-response.webp)
 
-Also notice the dash (`-`) inside each of the actions which is used to strip all whitespaces from that side.
+## Placeholders
 
-### If-Else Example
+A placeholder starts with `{` followed directly by a letter or `_`. It ends at the matching `}` on the same line. Any other braces are plain text, so `{ x }`, `{}`, `{"a": 1}`, and `{{` are sent as they are.
 
-Check if the server has more than 5 boosts and respond based on it.
+To write a `{` that would start a placeholder, put a backslash in front of it. `\{user}` is sent as `{user}`. This works everywhere in the message, also inside code blocks.
 
-```go
-{{ if gt .Server.BoostCount 5 -}}
-   Your server has a lot of boosts!
-{{- else -}}
-   Your server doesn't have a lot of boosts yet :(
-{{- end }}
+A placeholder that can't be filled in is sent exactly as you wrote it. That happens when the name is misspelled, when the variable isn't available where the message is sent, or when it has no value, like a command option the member left empty. Text like `{reason}` that you wrote for another bot is sent unchanged too. The editor warns you about placeholders that won't be filled in.
+
+## Where variables work
+
+| Where the message is sent                                          | Variables                                         |
+| ------------------------------------------------------------------ | ------------------------------------------------- |
+| Through a webhook                                                  | None, placeholders are sent as written            |
+| By the bot to a channel, also as a scheduled or sticky message     | `server`, `channel`                               |
+| Reply to a button or select menu                                   | `server`, `channel`, `user`                       |
+| Reply to a User, Role, User & Role, or Channel Select              | `server`, `channel`, `user`, `selected`, `selected_ids` |
+| Reply to a [custom command](./custom-commands)                     | `server`, `channel`, `user`, `command`, `args`    |
+| Reply to a [form](./forms)                                         | `server`, `channel`, `user`, `form`, `form_ids`   |
+
+`member` is the same as `user` everywhere `user` works.
+
+## Variables
+
+### Members
+
+`{user}` mentions whoever used the button, select menu, command, or form.
+
+| Variable                  | What it is                                                                     |
+| ------------------------- | ------------------------------------------------------------------------------ |
+| `user.mention`            | The mention, like `{user}`                                                     |
+| `user.id`                 | The user ID                                                                    |
+| `user.name`               | The username. `user.username` is the same                                      |
+| `user.display_name`       | The display name of the account, or the username if there is none              |
+| `user.nick`               | The nickname in this server, empty if there is none                            |
+| `user.tag`                | The username, with #1234 for accounts that still have a discriminator          |
+| `user.discriminator`      | `0` for accounts without one                                                   |
+| `user.avatar_url`         | The avatar in this server, or the default avatar if there is none              |
+| `user.default_avatar_url` | The default avatar                                                             |
+| `user.banner_url`         | The banner, empty if there is none                                             |
+| `user.bot`                | `true` for bots                                                                |
+| `user.roles`              | The member's roles. Each role has the fields below                             |
+| `user.role_ids`           | The IDs of the member's roles                                                  |
+| `user.joined_at`          | When the member joined the server, as a Unix timestamp in seconds              |
+| `user.created`            | When the account was created, as a date                                        |
+| `user.created_long`       | When the account was created, as a date and time                               |
+| `user.created_relative`   | When the account was created, like "3 years ago"                               |
+| `user.created_at`         | When the account was created, as a Unix timestamp in seconds                   |
+
+### Roles
+
+Roles come from `user.roles` and from role options of a command. A role on its own prints its mention. Each role has these fields:
+
+| Field     | What it is                                      |
+| --------- | ----------------------------------------------- |
+| `mention` | The mention                                     |
+| `id`      | The role ID                                     |
+| `name`    | The name                                        |
+| `color`   | The color, like `#5865f2`, empty if it has none |
+
+### Server
+
+`{server}` is the server's name.
+
+| Variable                  | What it is                                                  |
+| ------------------------- | ----------------------------------------------------------- |
+| `server.name`             | The name                                                    |
+| `server.id`               | The server ID                                               |
+| `server.description`      | The description                                             |
+| `server.icon_url`         | The icon, empty if there is none                            |
+| `server.banner_url`       | The banner, empty if there is none                          |
+| `server.member_count`     | The number of members, which Discord gives as an estimate   |
+| `server.boost_count`      | The number of boosts                                        |
+| `server.boost_level`      | The boost level, 0 to 3                                     |
+| `server.created`          | When the server was created, as a date                      |
+| `server.created_long`     | When the server was created, as a date and time             |
+| `server.created_relative` | When the server was created, like "3 years ago"             |
+| `server.created_at`       | When the server was created, as a Unix timestamp in seconds |
+
+### Channel
+
+`{channel}` mentions the channel the message is sent to, or where the button, select menu, command, or form was used.
+
+| Variable          | What it is                          |
+| ----------------- | ----------------------------------- |
+| `channel.mention` | The mention                         |
+| `channel.id`      | The channel ID                      |
+| `channel.name`    | The name                            |
+| `channel.topic`   | The topic, empty if there is none   |
+
+### Commands
+
+`{command}` mentions the command that was used, so members can click it to run it again. `command.name` is its name, with the subcommand after it. `command.id` is its ID.
+
+`{args.my_option}` is what the member entered for an option of the command. Replace `my_option` with the name of the option. Text, number, and true or false options give the value itself. The other types have fields:
+
+- A user option has the same fields as `user`, like `{args.target.display_name}`. On its own it prints the mention.
+- A role option has the fields of a role and prints the mention.
+- A channel option has the fields of a channel and prints the mention.
+- A file option has `url`, `filename`, `size` in bytes, and `id`. On its own it prints the URL.
+
+### Forms
+
+`{form.my_field}` is the answer to a field of the form, and `{form_ids.my_field}` the IDs or values of what was picked. Replace `my_field` with the variable name of the field. The [forms guide](./forms#using-what-members-entered) lists what each type of field gives you.
+
+### Select menus
+
+In the reply to a User, Role, User & Role, or Channel Select, `{selected}` mentions what the member picked and `{selected_ids}` lists the IDs. Both are separated by spaces. See [user, role, and channel selects](./interactive-components#user-role-and-channel-selects).
+
+### Names from Discohook
+
+Placeholders written for Discohook work too, so messages you [move from Discohook](./migrating-discohook) keep them. `member` is the same as `user`, and `{member.tag}`, `{user.created}`, `{user.created_relative}`, and `{user.created_long}` work as written. `{server.members}` is the same as `{server.member_count}`, and `{server.boosts}` the same as `{server.boost_count}`.
+
+## How values are shown
+
+- `{user}`, `{channel}`, `{command}`, and roles print their mention. `{server}` prints the server's name.
+- Times print as Discord timestamps. Discord shows them to every reader in their own timezone.
+- Lists print with a comma between the items. `{user.roles}` sends something like `@Moderator, @Gamer`.
+- True and false print as `true` and `false`.
+
+## Expressions
+
+A placeholder can hold an expression instead of a single variable. Compare values, pick between two texts, or call one of the [functions](#functions).
+
+Pick a text with `condition ? "if yes" : "if no"`:
+
+```
+Your server is {server.member_count > 1000 ? "big" : "small"}.
+You bought {args.amount} {args.amount > 1 ? "items" : "item"}.
 ```
 
-Notice the dash (`-`) inside each of the actions which is used to strip all whitespaces from that side.
+Compare with `==`, `!=`, `<`, `>`, `<=`, and `>=`. Combine conditions with `and`, `or`, and `not`. Join texts with `+`.
 
-### Dates and Times
+`user.nick` is empty for members without a nickname. To show the nickname or else the display name, check for the empty text:
 
-`currentTime` is the time the message is sent, in UTC. In a scheduled message that is the time of each run. `discordTimestamp` turns a time into a Discord timestamp, which every viewer sees in their own timezone:
-
-```go
-Sent {{ discordTimestamp currentTime "R" }}, the event starts {{ discordTimestamp (newDate 2026 10 2 18 0 0) "F" }}
+```
+{user.nick != "" ? user.nick : user.display_name}
 ```
 
-The second argument is the style: `t` (16:20), `T` (16:20:30), `d` (20/04/2021), `D` (20 April 2021), `f` (20 April 2021 16:20), `F` (Tuesday, 20 April 2021 16:20) or `R` (2 months ago). Leave it out for `f`. `newDate` takes year, month, day, hour, minute and second in UTC. `discordTimestamp` also accepts a Unix timestamp in seconds.
+`??` picks the second value when the first has none, like a command option the member left empty:
 
-Because Discord shows timestamps in the viewer's timezone, a date can land on a different day for some people. Midnight UTC on October 2 shows as October 1 for anyone in the Americas. To show the UTC date to everyone, format it as text instead:
-
-```go
-{{ currentTime.Format "January 2, 2006" }}
 ```
+Reason: {args.reason ?? "No reason given"}
+```
+
+This mentions the member picked in a `target` option, or whoever used the command if no one was picked:
+
+```
+{args.target ?? user}
+```
+
+Lists work with `map`, `join`, and `len`. This mentions every role of the member, separated by commas, and counts them:
+
+```
+Your roles: {join(map(user.roles, .mention), ", ")}
+That's {len(user.roles)} roles.
+```
+
+`discord_timestamp` turns a time or Unix timestamp into a Discord timestamp. The second value is the style:
+
+```
+Sent {discord_timestamp(now(), "R")}
+You joined {discord_timestamp(user.joined_at, "D")}
+The event starts {discord_timestamp(date("2026-12-24T18:00:00Z"), "F")}
+```
+
+| Style | Shows as                       |
+| ----- | ------------------------------ |
+| `t`   | 16:20                          |
+| `T`   | 16:20:30                       |
+| `d`   | 20/04/2021                     |
+| `D`   | 20 April 2021                  |
+| `f`   | 20 April 2021 16:20            |
+| `F`   | Tuesday, 20 April 2021 16:20   |
+| `R`   | 2 months ago                   |
+
+Leave the style out for `f`. In a scheduled message, `now()` is the time of each send.
+
+Because Discord shows timestamps in each reader's timezone, a date can land on a different day for some people. Midnight UTC on October 2 shows as October 1 for anyone in the Americas. To show the same date to everyone, turn it into text with `format_time`. The layout is written as Go writes the date January 2, 2006 at 15:04:05, and the last value is the timezone:
+
+```
+{format_time(now(), "January 2, 2006", "Europe/Berlin")}
+```
+
+Without a timezone, `format_time` uses UTC.
+
+Some more:
+
+```
+{upper(user.name)}
+You rolled a {rand_int(1, 7)}
+```
+
+## Functions
+
+| Function                                            | What it does                                                                     |
+| --------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `now()`                                             | The current time                                                                 |
+| `date("2026-12-24")`                                | A time from a text                                                               |
+| `discord_timestamp(time, "R")`                      | A time or Unix timestamp as a Discord timestamp, in one of the styles above      |
+| `format_time(time, "2006-01-02", "Europe/Berlin")`  | A time as text in a layout, with an optional timezone                            |
+| `rand_int(1, 7)`                                    | A random whole number from the first up to but not including the second, here 1 to 6 |
+| `upper(text)`                                       | The text in upper case                                                           |
+| `lower(text)`                                       | The text in lower case                                                           |
+| `len(list)`                                         | The number of items, or of characters in a text                                  |
+| `join(list, ", ")`                                  | The items as one text, with the separator between them                           |
+| `map(list, .name)`                                  | Each item replaced by what follows, here its name                                |
+| `filter(list, .name != "")`                         | The items that match the condition                                               |
+
+Expressions are written in [Expr](https://expr-lang.org/docs/language-definition), and its other functions work too.
+
+## Loops and blocks
+
+Loops and if-else blocks that span several lines aren't supported yet. A placeholder has to fit on one line. Messages that use them with the old syntax keep working.
+
+## Old syntax
+
+Messages, custom commands, and forms made before single-brace variables use double braces, like `{{ .Interaction.User.Mention }}`. They keep working as they are. See [legacy variables](./legacy-variables) for that syntax.

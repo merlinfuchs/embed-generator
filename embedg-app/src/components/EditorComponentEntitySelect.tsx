@@ -48,6 +48,7 @@ export default function EditorComponentEntitySelect({ id }: Props) {
             update<EntitySelectNode>(id, { min_values: toCount(v) })
           }
           className="flex-1"
+          variables={false}
           validationPath={nodeField<EntitySelectNode>(id, "min_values")}
         />
         <EditorInput
@@ -59,6 +60,7 @@ export default function EditorComponentEntitySelect({ id }: Props) {
             update<EntitySelectNode>(id, { max_values: toCount(v) })
           }
           className="flex-1"
+          variables={false}
           validationPath={nodeField<EntitySelectNode>(id, "max_values")}
         />
       </div>

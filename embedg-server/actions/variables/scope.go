@@ -112,7 +112,7 @@ var Functions = []Function{
 	{"discord_timestamp", `discord_timestamp(time, "R")`, "A time or Unix timestamp as a Discord timestamp. Styles are t, T, d, D, f, F and R"},
 	{"format_time", `format_time(time, "2006-01-02", "Europe/Berlin")`, "A time as text in a Go layout and an optional timezone"},
 	{"date", `date("2026-12-24")`, "A time from text"},
-	{"rand_int", "rand_int(1, 6)", "A random whole number between the two, both included"},
+	{"rand_int", "rand_int(1, 7)", "A random whole number from the first up to the second, without the second"},
 	{"upper", "upper(text)", "The text in upper case"},
 	{"lower", "lower(text)", "The text in lower case"},
 	{"len", "len(list)", "The number of items, or of characters in a text"},

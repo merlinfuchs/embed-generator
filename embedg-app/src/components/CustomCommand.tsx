@@ -7,7 +7,8 @@ import {
   TrashIcon,
   XMarkIcon,
 } from "@heroicons/react/20/solid";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { commandArgFields } from "../state/variables";
 import { AutoAnimate } from "../util/autoAnimate";
 import {
   useCustomCommandDeleteMutation,
@@ -35,6 +36,10 @@ export default function CustomCommand({ cmd }: { cmd: CustomCommandWire }) {
   const [name, setName] = useState(cmd.name);
   const [description, setDescription] = useState(cmd.description);
   const [parameters, setParameters] = useState(cmd.parameters);
+  const argFields = useMemo(
+    () => commandArgFields(parameters || []),
+    [parameters],
+  );
   const [permissions, setPermissions] = useState(
     cmd.default_member_permissions,
   );
@@ -208,6 +213,7 @@ export default function CustomCommand({ cmd }: { cmd: CustomCommandWire }) {
               <CommandActionSet
                 cmdId={cmd.id}
                 userSources={commandUserSources(parameters || [])}
+                variableFields={argFields}
                 restricted={!!permissions}
               />
             </div>

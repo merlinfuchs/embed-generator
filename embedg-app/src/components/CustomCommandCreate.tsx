@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { commandArgFields } from "../state/variables";
 import { useCustomCommandCreateMutation } from "../api/mutations";
 import { useSendSettingsStore } from "../state/sendSettings";
 import { useQueryClient } from "@tanstack/react-query";
@@ -28,6 +29,7 @@ export default function CustomCommandCreate({
   const [parameters, setParameters] = useState<CustomCommandParameterWire[]>(
     [],
   );
+  const argFields = useMemo(() => commandArgFields(parameters), [parameters]);
   const [permissions, setPermissions] = useState<string | null>(null);
 
   const queryClient = useQueryClient();
@@ -138,6 +140,7 @@ export default function CustomCommandCreate({
         <CommandActionSet
           cmdId="new"
           userSources={commandUserSources(parameters || [])}
+          variableFields={argFields}
           restricted={!!permissions}
         />
       </div>
