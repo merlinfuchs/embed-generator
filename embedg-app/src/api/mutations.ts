@@ -51,6 +51,9 @@ import type {
   StickyMessageDeleteResponseWire,
   StickyMessageSaveRequestWire,
   StickyMessageSaveResponseWire,
+  EventTriggerDeleteResponseWire,
+  EventTriggerSaveRequestWire,
+  EventTriggerSaveResponseWire,
   UpdateAccessPolicyRequestWire,
   UpdateAccessPolicyResponseWire,
   UploadImageResponseWire,
@@ -753,6 +756,55 @@ export function useStickyMessageDeleteMutation() {
         method: "DELETE",
       }).then((res) =>
         handleApiResponse<StickyMessageDeleteResponseWire>(res.json()),
+      );
+    },
+  });
+}
+
+/** Creates an event trigger, or saves the one with triggerId. */
+export function useEventTriggerSaveMutation() {
+  return useMutation({
+    mutationFn: ({
+      guildId,
+      triggerId,
+      req,
+    }: {
+      guildId: string;
+      triggerId: string | null;
+      req: EventTriggerSaveRequestWire;
+    }) => {
+      const path = triggerId ? `/${triggerId}` : "";
+      return fetch(`/api/event-triggers${path}?guild_id=${guildId}`, {
+        method: triggerId ? "PUT" : "POST",
+        body: JSON.stringify(req),
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }).then((res) =>
+        handleApiResponse<EventTriggerSaveResponseWire>(res.json()),
+      );
+    },
+    onSuccess: (res, { triggerId }) => {
+      if (res.success && !triggerId) {
+        op.track("event_trigger_created", { event: res.data.event });
+      }
+    },
+  });
+}
+
+export function useEventTriggerDeleteMutation() {
+  return useMutation({
+    mutationFn: ({
+      triggerId,
+      guildId,
+    }: {
+      triggerId: string;
+      guildId: string;
+    }) => {
+      return fetch(`/api/event-triggers/${triggerId}?guild_id=${guildId}`, {
+        method: "DELETE",
+      }).then((res) =>
+        handleApiResponse<EventTriggerDeleteResponseWire>(res.json()),
       );
     },
   });

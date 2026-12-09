@@ -33,6 +33,7 @@ const names: [path: string, name: string][] = [
   ["/commands", "Commands"],
   ["/forms", "Forms"],
   ["/sticky", "Sticky Messages"],
+  ["/events", "Event Triggers"],
   ["/premium", "Premium"],
   ["/settings", "Server Settings"],
   ["/app-settings", "App Settings"],

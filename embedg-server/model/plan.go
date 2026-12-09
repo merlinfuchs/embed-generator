@@ -64,9 +64,12 @@ type PlanFeatures struct {
 	MaxPeriodicScheduledMessages int `toml:"max_periodic_scheduled_messages"`
 	// MaxStickyMessages is how many channels can have a sticky message.
 	MaxStickyMessages int `toml:"max_sticky_messages"`
-	MaxForms          int `toml:"max_forms"`
-	MaxTemplateOps    int `toml:"max_template_ops"`
-	MaxKVKeys         int `toml:"max_kv_keys"`
+	// MaxEventTriggers is how many event triggers, like welcome messages, a server can have. They
+	// need a custom bot to listen for the events.
+	MaxEventTriggers int `toml:"max_event_triggers"`
+	MaxForms         int `toml:"max_forms"`
+	MaxTemplateOps   int `toml:"max_template_ops"`
+	MaxKVKeys        int `toml:"max_kv_keys"`
 	// MaxAIPromptsPerMonth is how many prompts that change the message the AI assistant takes a
 	// month. 0 turns it off.
 	MaxAIPromptsPerMonth int `toml:"max_ai_prompts_per_month"`
@@ -104,6 +107,9 @@ func (f *PlanFeatures) Merge(b PlanFeatures) {
 	}
 	if b.MaxStickyMessages > f.MaxStickyMessages {
 		f.MaxStickyMessages = b.MaxStickyMessages
+	}
+	if b.MaxEventTriggers > f.MaxEventTriggers {
+		f.MaxEventTriggers = b.MaxEventTriggers
 	}
 	if b.MaxForms > f.MaxForms {
 		f.MaxForms = b.MaxForms

@@ -23,6 +23,7 @@ type GetPremiumPlanFeaturesResponseDataWire struct {
 	MaxScheduledMessages         int    `json:"max_scheduled_messages"`
 	MaxPeriodicScheduledMessages int    `json:"max_periodic_scheduled_messages"`
 	MaxStickyMessages            int    `json:"max_sticky_messages"`
+	MaxEventTriggers             int    `json:"max_event_triggers"`
 	MaxForms                     int    `json:"max_forms"`
 	MaxTemplateOps               int    `json:"max_template_ops"`
 	MaxKVKeys                    int    `json:"max_kv_keys"`

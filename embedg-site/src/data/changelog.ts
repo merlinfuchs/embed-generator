@@ -18,6 +18,16 @@ export interface ChangeDay {
 
 export const changelog: ChangeDay[] = [
   {
+    date: "2026-12-08",
+    changes: [
+      {
+        title: "Event triggers",
+        text: "Send a saved message when a member joins or leaves your server, like a welcome or goodbye message. Your custom bot sends it, and variables like the member's mention fill in who it was.",
+        href: "/docs/guides/event-triggers",
+      },
+    ],
+  },
+  {
     date: "2026-12-07",
     changes: [
       {

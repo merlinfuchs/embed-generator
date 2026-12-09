@@ -19,6 +19,7 @@ describe("getPageTitle", () => {
     expect(getPageTitle("/commands")).toBe("Commands | Embed Generator");
     expect(getPageTitle("/forms")).toBe("Forms | Embed Generator");
     expect(getPageTitle("/sticky")).toBe("Sticky Messages | Embed Generator");
+    expect(getPageTitle("/events")).toBe("Event Triggers | Embed Generator");
     expect(getPageTitle("/premium")).toBe("Premium | Embed Generator");
     expect(getPageTitle("/app-settings")).toBe(
       "App Settings | Embed Generator",

@@ -19,6 +19,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/auth"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/custom_bots"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/embed_links"
+	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/event_triggers"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/forms"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/guild_webhooks"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/guilds"
@@ -233,6 +234,20 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 	stickyMessagesGroup.Post("/", handlers.WithRequestBodyValidated(stickyMessagesHandler.HandleCreateStickyMessage))
 	stickyMessagesGroup.Put("/:stickyID", handlers.WithRequestBodyValidated(stickyMessagesHandler.HandleUpdateStickyMessage))
 	stickyMessagesGroup.Delete("/:stickyID", stickyMessagesHandler.HandleDeleteStickyMessage)
+
+	eventTriggersHandler := event_triggers.New(
+		env.EventTriggerStore,
+		env.AccessManager,
+		env.PremiumManager,
+		env.EventTriggerManager,
+		env.CustomBotManager,
+		env.AuditLogger,
+	)
+	eventTriggersGroup := app.Group("/api/event-triggers", sessionMiddleware.SessionRequired())
+	eventTriggersGroup.Get("/", eventTriggersHandler.HandleListEventTriggers)
+	eventTriggersGroup.Post("/", handlers.WithRequestBodyValidated(eventTriggersHandler.HandleCreateEventTrigger))
+	eventTriggersGroup.Put("/:triggerID", handlers.WithRequestBodyValidated(eventTriggersHandler.HandleUpdateEventTrigger))
+	eventTriggersGroup.Delete("/:triggerID", eventTriggersHandler.HandleDeleteEventTrigger)
 
 	embedLinksHandler := embed_links.New(embed_links.EmbedLinksHandlerConfig{
 		APIPublicURL: config.APIPublicURL,

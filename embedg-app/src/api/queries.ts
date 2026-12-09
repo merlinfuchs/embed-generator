@@ -33,6 +33,7 @@ import type {
   ScheduledMessageRunsResponseWire,
   ScheduledMessageScheduleWire,
   StickyMessageListResponseWire,
+  EventTriggerListResponseWire,
 } from "./wire";
 import type { APIResponse } from "./base";
 
@@ -414,6 +415,19 @@ export function useStickyMessagesQuery(guildId: string | null) {
     enabled: !!guildId,
     // Posting and stopping happen on the server, a moment after saving.
     refetchInterval: 15_000,
+  });
+}
+
+export function useEventTriggersQuery(guildId: string | null) {
+  return useQuery<EventTriggerListResponseWire>({
+    queryKey: ["event-triggers", guildId],
+    queryFn: () =>
+      fetch(`/api/event-triggers?guild_id=${guildId}`).then((res) =>
+        handleApiResponse(res.json()),
+      ),
+    enabled: !!guildId,
+    // Triggers run and stop on the server, whenever members join or leave.
+    refetchInterval: 30_000,
   });
 }
 

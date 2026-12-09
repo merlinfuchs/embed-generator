@@ -7,6 +7,7 @@ import (
 	"maps"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/disgoorg/disgo/gateway"
@@ -34,6 +35,14 @@ type CustomBotManager struct {
 
 	botsMu sync.Mutex
 	bots   map[common.ID]*runningBot
+
+	// Set by ListenForMembers.
+	eventTriggers eventTriggerStore
+	memberHandler MemberEventHandler
+	// memberGuilds is read by the gateways of the bots, see onEvent.
+	memberGuilds atomic.Pointer[memberGuilds]
+	// lastTriggerGuilds is what the last sync saw, only used from Run.
+	lastTriggerGuilds map[common.ID]struct{}
 }
 
 func NewCustomBotManager(
@@ -53,18 +62,34 @@ func NewCustomBotManager(
 func (m *CustomBotManager) Run(ctx context.Context) {
 	syncTicker := time.NewTicker(syncInterval)
 	defer syncTicker.Stop()
+	memberTicker := time.NewTicker(memberCheckInterval)
+	defer memberTicker.Stop()
 
 	for {
 		if err := m.syncCustomBots(ctx); err != nil {
 			slog.Error("Failed to sync custom bots", slog.Any("error", err))
 		}
 
-		select {
-		case <-syncTicker.C:
-		case <-m.syncRequests:
-		case <-ctx.Done():
+		if !m.waitForSync(ctx, syncTicker, memberTicker) {
 			m.stopAll()
 			return
+		}
+	}
+}
+
+// waitForSync waits until the bots are due for a sync, and looks for servers that got or lost
+// event triggers in the meantime. It reports false once ctx is done.
+func (m *CustomBotManager) waitForSync(ctx context.Context, syncTicker, memberTicker *time.Ticker) bool {
+	for {
+		select {
+		case <-syncTicker.C:
+			return true
+		case <-m.syncRequests:
+			return true
+		case <-memberTicker.C:
+			m.checkTriggerGuilds(ctx)
+		case <-ctx.Done():
+			return false
 		}
 	}
 }
@@ -88,12 +113,16 @@ func (m *CustomBotManager) DeleteCustomBot(ctx context.Context, guildID common.I
 // already pending covers the request.
 func (m *CustomBotManager) syncAfterWrite(customBot *model.CustomBot, err error) (*model.CustomBot, error) {
 	if err == nil {
-		select {
-		case m.syncRequests <- struct{}{}:
-		default:
-		}
+		m.requestSync()
 	}
 	return customBot, err
+}
+
+func (m *CustomBotManager) requestSync() {
+	select {
+	case m.syncRequests <- struct{}{}:
+	default:
+	}
 }
 
 // syncCustomBots reconciles the running gateway connections with the custom bots in the database.
@@ -101,6 +130,19 @@ func (m *CustomBotManager) syncCustomBots(ctx context.Context) error {
 	customBots, err := m.GetCustomBots(ctx)
 	if err != nil {
 		return err
+	}
+
+	// Without the list the bots keep listening as they do, new ones start without members.
+	triggerGuilds, err := m.triggerGuilds(ctx)
+	keepMembers := err != nil
+	if err != nil {
+		slog.Error("Failed to get servers with event triggers", slog.Any("error", err))
+	} else {
+		m.lastTriggerGuilds = triggerGuilds
+	}
+	members, guilds := wantsMembers(customBots, triggerGuilds)
+	if !keepMembers {
+		m.memberGuilds.Store(&guilds)
 	}
 
 	var group errgroup.Group
@@ -121,17 +163,22 @@ func (m *CustomBotManager) syncCustomBots(ctx context.Context) error {
 
 		running, ok := m.runningBot(customBot.ApplicationID)
 		presence := presenceConfigFromCustomBot(&customBot)
+		listen := members[customBot.ApplicationID]
+		if keepMembers && ok {
+			listen = running.members
+		}
 
 		switch {
 		case !ok:
 			group.Go(func() error {
-				m.startBot(ctx, customBot)
+				m.startBot(ctx, customBot, listen)
 				return nil
 			})
-		case running.token != customBot.Token:
+		// The intents are only sent when connecting.
+		case running.token != customBot.Token || running.members != listen:
 			group.Go(func() error {
 				m.stopBot(customBot.ApplicationID)
-				m.startBot(ctx, customBot)
+				m.startBot(ctx, customBot, listen)
 				return nil
 			})
 		case running.presence != presence:
@@ -154,16 +201,20 @@ func (m *CustomBotManager) syncCustomBots(ctx context.Context) error {
 	return group.Wait()
 }
 
-func (m *CustomBotManager) startBot(ctx context.Context, customBot model.CustomBot) {
+func (m *CustomBotManager) startBot(ctx context.Context, customBot model.CustomBot, members bool) {
 	ref := refFromCustomBot(&customBot)
 	presence := presenceConfigFromCustomBot(&customBot)
 
-	gw, err := openGateway(ctx, ref, customBot.Token, presence, func(gw gateway.Gateway, err error, _ bool) {
+	gw, err := openGateway(ctx, ref, customBot.Token, presence, members, m.onEvent(ref.applicationID), func(gw gateway.Gateway, err error, _ bool) {
 		m.onGatewayClose(ref, gw, err)
 	})
 	if err != nil {
 		if errors.Is(err, context.Canceled) {
 			// Shutting down mid connect, not a failure.
+		} else if members && isDisallowedIntent(err) {
+			// The bot still shows its presence without members.
+			m.stopMemberTriggers(ref)
+			m.startBot(ctx, customBot, false)
 		} else if isAuthenticationFailure(err) {
 			m.markTokenInvalid(ref)
 		} else {
@@ -182,6 +233,7 @@ func (m *CustomBotManager) startBot(ctx context.Context, customBot model.CustomB
 		gateway:  gw,
 		token:    customBot.Token,
 		presence: presence,
+		members:  members,
 	}
 }
 
@@ -234,6 +286,11 @@ func (m *CustomBotManager) updatePresence(applicationID common.ID, gw gateway.Ga
 func (m *CustomBotManager) onGatewayClose(ref botRef, gw gateway.Gateway, err error) {
 	if isAuthenticationFailure(err) {
 		m.markTokenInvalid(ref)
+	}
+	if isDisallowedIntent(err) {
+		// The members intent was turned off while connected. The next sync connects it without.
+		m.stopMemberTriggers(ref)
+		m.requestSync()
 	}
 
 	m.botsMu.Lock()

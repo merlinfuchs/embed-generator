@@ -104,6 +104,8 @@ max_scheduled_messages = 5
 max_periodic_scheduled_messages = 1
 # How many channels can have a sticky message
 max_sticky_messages = 1
+# How many event triggers, like welcome messages, a server can have. They need custom_bot
+max_event_triggers = 0
 max_forms = 3
 max_template_ops = 1000
 max_kv_keys = 10
@@ -133,6 +135,7 @@ max_image_upload_size = 8000000
 max_scheduled_messages = 25
 max_periodic_scheduled_messages = 25
 max_sticky_messages = 10
+max_event_triggers = 10
 max_forms = 10
 max_template_ops = 10000
 max_kv_keys = 1000
@@ -157,6 +160,7 @@ max_image_upload_size = 8000000
 max_scheduled_messages = 100
 max_periodic_scheduled_messages = 100
 max_sticky_messages = 25
+max_event_triggers = 25
 max_forms = 25
 max_template_ops = 10000
 max_kv_keys = 5000
