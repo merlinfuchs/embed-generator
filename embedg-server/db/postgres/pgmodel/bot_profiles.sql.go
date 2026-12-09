@@ -21,7 +21,7 @@ func (q *Queries) DeleteBotProfile(ctx context.Context, guildID string) error {
 }
 
 const getBotProfile = `-- name: GetBotProfile :one
-SELECT guild_id, nick, avatar_hash, banner_hash, bio, updated_by, updated_at FROM bot_profiles WHERE guild_id = $1
+SELECT guild_id, nick, avatar_hash, banner_hash, bio, updated_by, updated_at, plan_lapsed_at FROM bot_profiles WHERE guild_id = $1
 `
 
 func (q *Queries) GetBotProfile(ctx context.Context, guildID string) (BotProfile, error) {
@@ -35,12 +35,13 @@ func (q *Queries) GetBotProfile(ctx context.Context, guildID string) (BotProfile
 		&i.Bio,
 		&i.UpdatedBy,
 		&i.UpdatedAt,
+		&i.PlanLapsedAt,
 	)
 	return i, err
 }
 
 const getBotProfiles = `-- name: GetBotProfiles :many
-SELECT guild_id, nick, avatar_hash, banner_hash, bio, updated_by, updated_at FROM bot_profiles
+SELECT guild_id, nick, avatar_hash, banner_hash, bio, updated_by, updated_at, plan_lapsed_at FROM bot_profiles
 `
 
 func (q *Queries) GetBotProfiles(ctx context.Context) ([]BotProfile, error) {
@@ -60,6 +61,7 @@ func (q *Queries) GetBotProfiles(ctx context.Context) ([]BotProfile, error) {
 			&i.Bio,
 			&i.UpdatedBy,
 			&i.UpdatedAt,
+			&i.PlanLapsedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -71,10 +73,24 @@ func (q *Queries) GetBotProfiles(ctx context.Context) ([]BotProfile, error) {
 	return items, nil
 }
 
+const setBotProfilePlanLapsedAt = `-- name: SetBotProfilePlanLapsedAt :exec
+UPDATE bot_profiles SET plan_lapsed_at = $2 WHERE guild_id = $1
+`
+
+type SetBotProfilePlanLapsedAtParams struct {
+	GuildID      string
+	PlanLapsedAt pgtype.Timestamp
+}
+
+func (q *Queries) SetBotProfilePlanLapsedAt(ctx context.Context, arg SetBotProfilePlanLapsedAtParams) error {
+	_, err := q.db.Exec(ctx, setBotProfilePlanLapsedAt, arg.GuildID, arg.PlanLapsedAt)
+	return err
+}
+
 const upsertBotProfile = `-- name: UpsertBotProfile :one
 INSERT INTO bot_profiles (guild_id, nick, avatar_hash, banner_hash, bio, updated_by, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7)
-ON CONFLICT (guild_id) DO UPDATE SET nick = $2, avatar_hash = $3, banner_hash = $4, bio = $5, updated_by = $6, updated_at = $7
-RETURNING guild_id, nick, avatar_hash, banner_hash, bio, updated_by, updated_at
+ON CONFLICT (guild_id) DO UPDATE SET nick = $2, avatar_hash = $3, banner_hash = $4, bio = $5, updated_by = $6, updated_at = $7, plan_lapsed_at = NULL
+RETURNING guild_id, nick, avatar_hash, banner_hash, bio, updated_by, updated_at, plan_lapsed_at
 `
 
 type UpsertBotProfileParams struct {
@@ -106,6 +122,7 @@ func (q *Queries) UpsertBotProfile(ctx context.Context, arg UpsertBotProfilePara
 		&i.Bio,
 		&i.UpdatedBy,
 		&i.UpdatedAt,
+		&i.PlanLapsedAt,
 	)
 	return i, err
 }

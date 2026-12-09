@@ -4,10 +4,12 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 	"github.com/merlinfuchs/embed-generator/embedg-server/store"
+	"gopkg.in/guregu/null.v4"
 )
 
 type fakePlans struct {
@@ -25,13 +27,13 @@ type pauseStore struct {
 	paused map[common.ID]bool
 }
 
-func (s *pauseStore) SetCustomBotPlanPaused(_ context.Context, guildID common.ID, paused bool) error {
+func (s *pauseStore) SetCustomBotPlanState(_ context.Context, guildID common.ID, paused bool, _ null.Time) error {
 	s.paused[guildID] = paused
 	return nil
 }
 
 func TestSyncPlanPauses(t *testing.T) {
-	paying, lapsed, resubscribed := common.ID(1), common.ID(2), common.ID(3)
+	paying, justLapsed, expired, resubscribed := common.ID(1), common.ID(2), common.ID(3), common.ID(4)
 	plans := fakePlans{features: map[common.ID]model.PlanFeatures{
 		paying:       {CustomBot: true},
 		resubscribed: {CustomBot: true},
@@ -39,20 +41,25 @@ func TestSyncPlanPauses(t *testing.T) {
 	s := &pauseStore{paused: map[common.ID]bool{}}
 	m := NewCustomBotManager(s, plans, nil, common.NewShards(1, nil))
 
+	longAgo := null.TimeFrom(time.Now().Add(-model.PlanGracePeriod - time.Hour))
 	bots := []model.CustomBot{
 		{GuildID: paying, Token: "token"},
-		{GuildID: lapsed, Token: "token"},
-		{GuildID: resubscribed, Token: "token", PlanPaused: true},
+		{GuildID: justLapsed, Token: "token"},
+		{GuildID: expired, Token: "token", PlanLapsedAt: longAgo},
+		{GuildID: resubscribed, Token: "token", PlanPaused: true, PlanLapsedAt: longAgo},
 	}
 	m.syncPlanPauses(context.Background(), bots)
 
 	if _, ok := s.paused[paying]; ok {
 		t.Error("a bot whose plan didn't change was written")
 	}
-	if !s.paused[lapsed] || !bots[1].PlanPaused || bots[1].Active() {
-		t.Error("the bot of a server without the plan wasn't paused")
+	if paused, ok := s.paused[justLapsed]; !ok || paused || !bots[1].PlanLapsedAt.Valid || !bots[1].Active() {
+		t.Error("the bot of a server that just lost the plan wasn't kept running with the lapse noted")
 	}
-	if paused, ok := s.paused[resubscribed]; !ok || paused || !bots[2].Active() {
+	if !s.paused[expired] || !bots[2].PlanPaused || bots[2].Active() {
+		t.Error("the bot wasn't paused after the grace period")
+	}
+	if paused, ok := s.paused[resubscribed]; !ok || paused || bots[3].PlanLapsedAt.Valid || !bots[3].Active() {
 		t.Error("the bot of a server that has the plan again wasn't resumed")
 	}
 }

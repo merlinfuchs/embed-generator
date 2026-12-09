@@ -19,6 +19,9 @@ type BotProfile struct {
 	Bio        null.String
 	UpdatedBy  common.ID
 	UpdatedAt  time.Time
+	// PlanLapsedAt is when the server's plan was first found without a bot profile. The profile is
+	// reset PlanGracePeriod later.
+	PlanLapsedAt null.Time
 }
 
 // AvatarURL and BannerURL are null where the bot's own is used. botUserID is the main bot's.

@@ -137,8 +137,9 @@ func (m *BotProfileManager) Reset(ctx context.Context, guildID common.ID) error 
 	return m.store.DeleteBotProfile(ctx, guildID)
 }
 
-// sweep resets the profiles of the guilds on this instance's shards whose plan doesn't include one
-// anymore. A failed plan lookup keeps the profile rather than taking it from a paying server.
+// sweep resets the profiles of the guilds on this instance's shards whose plan hasn't included one
+// for model.PlanGracePeriod. A failed plan lookup keeps the profile rather than taking it from a
+// paying server.
 func (m *BotProfileManager) sweep(ctx context.Context) error {
 	profiles, err := m.store.GetBotProfiles(ctx)
 	if err != nil {
@@ -155,7 +156,20 @@ func (m *BotProfileManager) sweep(ctx context.Context) error {
 			slog.Error("Failed to get plan features for bot profile", slog.Any("error", err), slog.String("guild_id", profile.GuildID.String()))
 			continue
 		}
-		if features.BotProfile {
+		lapsedAt := null.Time{}
+		if !features.BotProfile {
+			lapsedAt = profile.PlanLapsedAt
+			if !lapsedAt.Valid {
+				lapsedAt = null.TimeFrom(time.Now().UTC())
+			}
+		}
+		if lapsedAt.Valid != profile.PlanLapsedAt.Valid {
+			if err := m.store.SetBotProfilePlanLapsedAt(ctx, profile.GuildID, lapsedAt); err != nil {
+				slog.Error("Failed to update bot profile plan state", slog.Any("error", err), slog.String("guild_id", profile.GuildID.String()))
+			}
+			continue
+		}
+		if !lapsedAt.Valid || time.Since(lapsedAt.Time) < model.PlanGracePeriod {
 			continue
 		}
 

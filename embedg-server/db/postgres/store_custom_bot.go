@@ -79,10 +79,11 @@ func (c *Client) UpdateCustomBotTokenInvalid(ctx context.Context, guildID common
 	return rowToCustomBot(row), nil
 }
 
-func (c *Client) SetCustomBotPlanPaused(ctx context.Context, guildID common.ID, paused bool) error {
-	return c.Q.SetCustomBotPlanPaused(ctx, pgmodel.SetCustomBotPlanPausedParams{
-		GuildID:    guildID.String(),
-		PlanPaused: paused,
+func (c *Client) SetCustomBotPlanState(ctx context.Context, guildID common.ID, paused bool, lapsedAt null.Time) error {
+	return c.Q.SetCustomBotPlanState(ctx, pgmodel.SetCustomBotPlanStateParams{
+		GuildID:      guildID.String(),
+		PlanPaused:   paused,
+		PlanLapsedAt: pgtype.Timestamp{Time: lapsedAt.Time, Valid: lapsedAt.Valid},
 	})
 }
 
@@ -158,6 +159,7 @@ func rowToCustomBot(row pgmodel.CustomBot) *model.CustomBot {
 		CreatedAt:               row.CreatedAt.Time,
 		TokenInvalid:            row.TokenInvalid,
 		PlanPaused:              row.PlanPaused,
+		PlanLapsedAt:            null.NewTime(row.PlanLapsedAt.Time, row.PlanLapsedAt.Valid),
 		GatewayStatus:           row.GatewayStatus,
 		GatewayActivityType:     null.NewInt(int64(row.GatewayActivityType.Int16), row.GatewayActivityType.Valid),
 		GatewayActivityName:     null.NewString(row.GatewayActivityName.String, row.GatewayActivityName.Valid),

@@ -26,9 +26,11 @@ type CustomBot struct {
 	GatewayActivityState    null.String
 	GatewayActivityUrl      null.String
 
-	// PlanPaused is set while the server's plan doesn't include a custom bot. The main bot takes
-	// over until the plan does again.
-	PlanPaused bool
+	// PlanPaused is set once the server's plan has been without a custom bot for PlanGracePeriod.
+	// The main bot takes over until the plan includes it again. PlanLapsedAt is when the plan was
+	// first found without it.
+	PlanPaused   bool
+	PlanLapsedAt null.Time
 }
 
 // TokenUsable reports whether the bot token can still be used. A token Discord rejected stays on
