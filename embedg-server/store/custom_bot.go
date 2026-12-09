@@ -29,6 +29,8 @@ type CustomBotStore interface {
 	UpdateCustomBotPresence(ctx context.Context, params UpdateCustomBotPresenceParams) (*model.CustomBot, error)
 	UpdateCustomBotUser(ctx context.Context, params UpdateCustomBotUserParams) (*model.CustomBot, error)
 	UpdateCustomBotTokenInvalid(ctx context.Context, guildID common.ID) (*model.CustomBot, error)
+	// SetCustomBotPlanPaused stops or resumes the bot for the server's plan, see CustomBot.PlanPaused.
+	SetCustomBotPlanPaused(ctx context.Context, guildID common.ID, paused bool) (*model.CustomBot, error)
 	DeleteCustomBot(ctx context.Context, guildID common.ID) (*model.CustomBot, error)
 	GetCustomBot(ctx context.Context, id string) (*model.CustomBot, error)
 	GetCustomBotByGuildID(ctx context.Context, guildID common.ID) (*model.CustomBot, error)

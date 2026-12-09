@@ -18,6 +18,7 @@ const (
 	AuditLogEntityForm             AuditLogEntity = "form"
 	AuditLogEntityCustomBot        AuditLogEntity = "custom_bot"
 	AuditLogEntityCustomCommand    AuditLogEntity = "custom_command"
+	AuditLogEntityBotProfile       AuditLogEntity = "bot_profile"
 	AuditLogEntityAccess           AuditLogEntity = "access"
 	// AuditLogEntityWebhook entries aren't stored. They come from guild_webhooks when reading, for
 	// webhooks created and deleted outside the bot.
@@ -28,7 +29,7 @@ func (e AuditLogEntity) Valid() bool {
 	switch e {
 	case AuditLogEntityMessage, AuditLogEntitySavedMessage, AuditLogEntityScheduledMessage, AuditLogEntityStickyMessage,
 		AuditLogEntityForm,
-		AuditLogEntityCustomBot, AuditLogEntityCustomCommand, AuditLogEntityAccess, AuditLogEntityWebhook:
+		AuditLogEntityCustomBot, AuditLogEntityCustomCommand, AuditLogEntityBotProfile, AuditLogEntityAccess, AuditLogEntityWebhook:
 		return true
 	}
 	return false

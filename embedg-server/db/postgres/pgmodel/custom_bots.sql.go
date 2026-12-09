@@ -12,7 +12,7 @@ import (
 )
 
 const deleteCustomBot = `-- name: DeleteCustomBot :one
-DELETE FROM custom_bots WHERE guild_id = $1 RETURNING id, guild_id, application_id, token, public_key, user_id, user_name, user_discriminator, user_avatar, handled_first_interaction, created_at, token_invalid, gateway_status, gateway_activity_type, gateway_activity_name, gateway_activity_state, gateway_activity_url
+DELETE FROM custom_bots WHERE guild_id = $1 RETURNING id, guild_id, application_id, token, public_key, user_id, user_name, user_discriminator, user_avatar, handled_first_interaction, created_at, token_invalid, gateway_status, gateway_activity_type, gateway_activity_name, gateway_activity_state, gateway_activity_url, plan_paused
 `
 
 func (q *Queries) DeleteCustomBot(ctx context.Context, guildID string) (CustomBot, error) {
@@ -36,12 +36,13 @@ func (q *Queries) DeleteCustomBot(ctx context.Context, guildID string) (CustomBo
 		&i.GatewayActivityName,
 		&i.GatewayActivityState,
 		&i.GatewayActivityUrl,
+		&i.PlanPaused,
 	)
 	return i, err
 }
 
 const getCustomBot = `-- name: GetCustomBot :one
-SELECT id, guild_id, application_id, token, public_key, user_id, user_name, user_discriminator, user_avatar, handled_first_interaction, created_at, token_invalid, gateway_status, gateway_activity_type, gateway_activity_name, gateway_activity_state, gateway_activity_url FROM custom_bots WHERE id = $1
+SELECT id, guild_id, application_id, token, public_key, user_id, user_name, user_discriminator, user_avatar, handled_first_interaction, created_at, token_invalid, gateway_status, gateway_activity_type, gateway_activity_name, gateway_activity_state, gateway_activity_url, plan_paused FROM custom_bots WHERE id = $1
 `
 
 func (q *Queries) GetCustomBot(ctx context.Context, id string) (CustomBot, error) {
@@ -65,12 +66,13 @@ func (q *Queries) GetCustomBot(ctx context.Context, id string) (CustomBot, error
 		&i.GatewayActivityName,
 		&i.GatewayActivityState,
 		&i.GatewayActivityUrl,
+		&i.PlanPaused,
 	)
 	return i, err
 }
 
 const getCustomBotByGuildID = `-- name: GetCustomBotByGuildID :one
-SELECT id, guild_id, application_id, token, public_key, user_id, user_name, user_discriminator, user_avatar, handled_first_interaction, created_at, token_invalid, gateway_status, gateway_activity_type, gateway_activity_name, gateway_activity_state, gateway_activity_url FROM custom_bots WHERE guild_id = $1
+SELECT id, guild_id, application_id, token, public_key, user_id, user_name, user_discriminator, user_avatar, handled_first_interaction, created_at, token_invalid, gateway_status, gateway_activity_type, gateway_activity_name, gateway_activity_state, gateway_activity_url, plan_paused FROM custom_bots WHERE guild_id = $1
 `
 
 func (q *Queries) GetCustomBotByGuildID(ctx context.Context, guildID string) (CustomBot, error) {
@@ -94,12 +96,13 @@ func (q *Queries) GetCustomBotByGuildID(ctx context.Context, guildID string) (Cu
 		&i.GatewayActivityName,
 		&i.GatewayActivityState,
 		&i.GatewayActivityUrl,
+		&i.PlanPaused,
 	)
 	return i, err
 }
 
 const getCustomBots = `-- name: GetCustomBots :many
-SELECT id, guild_id, application_id, token, public_key, user_id, user_name, user_discriminator, user_avatar, handled_first_interaction, created_at, token_invalid, gateway_status, gateway_activity_type, gateway_activity_name, gateway_activity_state, gateway_activity_url FROM custom_bots
+SELECT id, guild_id, application_id, token, public_key, user_id, user_name, user_discriminator, user_avatar, handled_first_interaction, created_at, token_invalid, gateway_status, gateway_activity_type, gateway_activity_name, gateway_activity_state, gateway_activity_url, plan_paused FROM custom_bots
 `
 
 func (q *Queries) GetCustomBots(ctx context.Context) ([]CustomBot, error) {
@@ -129,6 +132,7 @@ func (q *Queries) GetCustomBots(ctx context.Context) ([]CustomBot, error) {
 			&i.GatewayActivityName,
 			&i.GatewayActivityState,
 			&i.GatewayActivityUrl,
+			&i.PlanPaused,
 		); err != nil {
 			return nil, err
 		}
@@ -149,8 +153,43 @@ func (q *Queries) SetCustomBotHandledFirstInteraction(ctx context.Context, id st
 	return err
 }
 
+const setCustomBotPlanPaused = `-- name: SetCustomBotPlanPaused :one
+UPDATE custom_bots SET plan_paused = $2 WHERE guild_id = $1 RETURNING id, guild_id, application_id, token, public_key, user_id, user_name, user_discriminator, user_avatar, handled_first_interaction, created_at, token_invalid, gateway_status, gateway_activity_type, gateway_activity_name, gateway_activity_state, gateway_activity_url, plan_paused
+`
+
+type SetCustomBotPlanPausedParams struct {
+	GuildID    string
+	PlanPaused bool
+}
+
+func (q *Queries) SetCustomBotPlanPaused(ctx context.Context, arg SetCustomBotPlanPausedParams) (CustomBot, error) {
+	row := q.db.QueryRow(ctx, setCustomBotPlanPaused, arg.GuildID, arg.PlanPaused)
+	var i CustomBot
+	err := row.Scan(
+		&i.ID,
+		&i.GuildID,
+		&i.ApplicationID,
+		&i.Token,
+		&i.PublicKey,
+		&i.UserID,
+		&i.UserName,
+		&i.UserDiscriminator,
+		&i.UserAvatar,
+		&i.HandledFirstInteraction,
+		&i.CreatedAt,
+		&i.TokenInvalid,
+		&i.GatewayStatus,
+		&i.GatewayActivityType,
+		&i.GatewayActivityName,
+		&i.GatewayActivityState,
+		&i.GatewayActivityUrl,
+		&i.PlanPaused,
+	)
+	return i, err
+}
+
 const updateCustomBotPresence = `-- name: UpdateCustomBotPresence :one
-UPDATE custom_bots SET gateway_status = $2, gateway_activity_type = $3, gateway_activity_name = $4, gateway_activity_state = $5, gateway_activity_url = $6 WHERE guild_id = $1 RETURNING id, guild_id, application_id, token, public_key, user_id, user_name, user_discriminator, user_avatar, handled_first_interaction, created_at, token_invalid, gateway_status, gateway_activity_type, gateway_activity_name, gateway_activity_state, gateway_activity_url
+UPDATE custom_bots SET gateway_status = $2, gateway_activity_type = $3, gateway_activity_name = $4, gateway_activity_state = $5, gateway_activity_url = $6 WHERE guild_id = $1 RETURNING id, guild_id, application_id, token, public_key, user_id, user_name, user_discriminator, user_avatar, handled_first_interaction, created_at, token_invalid, gateway_status, gateway_activity_type, gateway_activity_name, gateway_activity_state, gateway_activity_url, plan_paused
 `
 
 type UpdateCustomBotPresenceParams struct {
@@ -190,12 +229,13 @@ func (q *Queries) UpdateCustomBotPresence(ctx context.Context, arg UpdateCustomB
 		&i.GatewayActivityName,
 		&i.GatewayActivityState,
 		&i.GatewayActivityUrl,
+		&i.PlanPaused,
 	)
 	return i, err
 }
 
 const updateCustomBotTokenInvalid = `-- name: UpdateCustomBotTokenInvalid :one
-UPDATE custom_bots SET token_invalid = true WHERE guild_id = $1 RETURNING id, guild_id, application_id, token, public_key, user_id, user_name, user_discriminator, user_avatar, handled_first_interaction, created_at, token_invalid, gateway_status, gateway_activity_type, gateway_activity_name, gateway_activity_state, gateway_activity_url
+UPDATE custom_bots SET token_invalid = true WHERE guild_id = $1 RETURNING id, guild_id, application_id, token, public_key, user_id, user_name, user_discriminator, user_avatar, handled_first_interaction, created_at, token_invalid, gateway_status, gateway_activity_type, gateway_activity_name, gateway_activity_state, gateway_activity_url, plan_paused
 `
 
 func (q *Queries) UpdateCustomBotTokenInvalid(ctx context.Context, guildID string) (CustomBot, error) {
@@ -219,12 +259,13 @@ func (q *Queries) UpdateCustomBotTokenInvalid(ctx context.Context, guildID strin
 		&i.GatewayActivityName,
 		&i.GatewayActivityState,
 		&i.GatewayActivityUrl,
+		&i.PlanPaused,
 	)
 	return i, err
 }
 
 const updateCustomBotUser = `-- name: UpdateCustomBotUser :one
-UPDATE custom_bots SET user_name = $2, user_discriminator = $3, user_avatar = $4 WHERE guild_id = $1 RETURNING id, guild_id, application_id, token, public_key, user_id, user_name, user_discriminator, user_avatar, handled_first_interaction, created_at, token_invalid, gateway_status, gateway_activity_type, gateway_activity_name, gateway_activity_state, gateway_activity_url
+UPDATE custom_bots SET user_name = $2, user_discriminator = $3, user_avatar = $4 WHERE guild_id = $1 RETURNING id, guild_id, application_id, token, public_key, user_id, user_name, user_discriminator, user_avatar, handled_first_interaction, created_at, token_invalid, gateway_status, gateway_activity_type, gateway_activity_name, gateway_activity_state, gateway_activity_url, plan_paused
 `
 
 type UpdateCustomBotUserParams struct {
@@ -260,14 +301,15 @@ func (q *Queries) UpdateCustomBotUser(ctx context.Context, arg UpdateCustomBotUs
 		&i.GatewayActivityName,
 		&i.GatewayActivityState,
 		&i.GatewayActivityUrl,
+		&i.PlanPaused,
 	)
 	return i, err
 }
 
 const upsertCustomBot = `-- name: UpsertCustomBot :one
 INSERT INTO custom_bots (id, guild_id, application_id, user_id, user_name, user_discriminator, user_avatar, token, public_key, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) 
-ON CONFLICT (guild_id) DO UPDATE SET id = $1, application_id = $3, user_id = $4, user_name = $5, user_discriminator = $6, user_avatar = $7, token = $8, public_key = $9, created_at = $10, handled_first_interaction = false, token_invalid = false
-RETURNING id, guild_id, application_id, token, public_key, user_id, user_name, user_discriminator, user_avatar, handled_first_interaction, created_at, token_invalid, gateway_status, gateway_activity_type, gateway_activity_name, gateway_activity_state, gateway_activity_url
+ON CONFLICT (guild_id) DO UPDATE SET id = $1, application_id = $3, user_id = $4, user_name = $5, user_discriminator = $6, user_avatar = $7, token = $8, public_key = $9, created_at = $10, handled_first_interaction = false, token_invalid = false, plan_paused = false
+RETURNING id, guild_id, application_id, token, public_key, user_id, user_name, user_discriminator, user_avatar, handled_first_interaction, created_at, token_invalid, gateway_status, gateway_activity_type, gateway_activity_name, gateway_activity_state, gateway_activity_url, plan_paused
 `
 
 type UpsertCustomBotParams struct {
@@ -315,6 +357,7 @@ func (q *Queries) UpsertCustomBot(ctx context.Context, arg UpsertCustomBotParams
 		&i.GatewayActivityName,
 		&i.GatewayActivityState,
 		&i.GatewayActivityUrl,
+		&i.PlanPaused,
 	)
 	return i, err
 }

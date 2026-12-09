@@ -79,6 +79,20 @@ func (c *Client) UpdateCustomBotTokenInvalid(ctx context.Context, guildID common
 	return rowToCustomBot(row), nil
 }
 
+func (c *Client) SetCustomBotPlanPaused(ctx context.Context, guildID common.ID, paused bool) (*model.CustomBot, error) {
+	row, err := c.Q.SetCustomBotPlanPaused(ctx, pgmodel.SetCustomBotPlanPausedParams{
+		GuildID:    guildID.String(),
+		PlanPaused: paused,
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, store.ErrNotFound
+		}
+		return nil, err
+	}
+	return rowToCustomBot(row), nil
+}
+
 func (c *Client) DeleteCustomBot(ctx context.Context, guildID common.ID) (*model.CustomBot, error) {
 	row, err := c.Q.DeleteCustomBot(ctx, guildID.String())
 	if err != nil {
@@ -150,6 +164,7 @@ func rowToCustomBot(row pgmodel.CustomBot) *model.CustomBot {
 		HandledFirstInteraction: row.HandledFirstInteraction,
 		CreatedAt:               row.CreatedAt.Time,
 		TokenInvalid:            row.TokenInvalid,
+		PlanPaused:              row.PlanPaused,
 		GatewayStatus:           row.GatewayStatus,
 		GatewayActivityType:     null.NewInt(int64(row.GatewayActivityType.Int16), row.GatewayActivityType.Valid),
 		GatewayActivityName:     null.NewString(row.GatewayActivityName.String, row.GatewayActivityName.Valid),

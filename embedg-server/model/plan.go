@@ -55,10 +55,12 @@ type PlanFeatures struct {
 	MaxActionsPerComponent int  `toml:"max_actions_per_component"`
 	AdvancedActionTypes    bool `toml:"advanced_action_types"`
 	CustomBot              bool `toml:"custom_bot"`
-	MaxCustomCommands      int  `toml:"max_custom_commands"`
-	IsPremium              bool `toml:"is_premium"`
-	MaxImageUploadSize     int  `toml:"max_image_upload_size"`
-	MaxScheduledMessages   int  `toml:"max_scheduled_messages"`
+	// BotProfile lets the server change the main bot's name, avatar, banner and bio there.
+	BotProfile           bool `toml:"bot_profile"`
+	MaxCustomCommands    int  `toml:"max_custom_commands"`
+	IsPremium            bool `toml:"is_premium"`
+	MaxImageUploadSize   int  `toml:"max_image_upload_size"`
+	MaxScheduledMessages int  `toml:"max_scheduled_messages"`
 	// MaxPeriodicScheduledMessages is how many scheduled messages can repeat or be sent on more
 	// than one date. The rest can only be sent once.
 	MaxPeriodicScheduledMessages int `toml:"max_periodic_scheduled_messages"`
@@ -124,6 +126,7 @@ func (f *PlanFeatures) Merge(b PlanFeatures) {
 	f.AdvancedActionTypes = f.AdvancedActionTypes || b.AdvancedActionTypes
 	f.IsPremium = f.IsPremium || b.IsPremium
 	f.CustomBot = f.CustomBot || b.CustomBot
+	f.BotProfile = f.BotProfile || b.BotProfile
 	f.RemoveEmbedLinkAttribution = f.RemoveEmbedLinkAttribution || b.RemoveEmbedLinkAttribution
 }
 

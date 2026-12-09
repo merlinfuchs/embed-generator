@@ -23,24 +23,28 @@ import (
 )
 
 type GuildsHanlder struct {
-	customBotStore store.CustomBotStore
-	guildStore     store.GuildStore
-	guildState     *guildstate.Provider
-	am             *access.AccessManager
-	planStore      store.PlanStore
-	auditLog       *audit.Logger
-	rest           rest.Rest
+	customBotStore  store.CustomBotStore
+	botProfileStore store.BotProfileStore
+	appContext      store.AppContext
+	guildStore      store.GuildStore
+	guildState      *guildstate.Provider
+	am              *access.AccessManager
+	planStore       store.PlanStore
+	auditLog        *audit.Logger
+	rest            rest.Rest
 }
 
-func New(customBotStore store.CustomBotStore, guildStore store.GuildStore, guildState *guildstate.Provider, am *access.AccessManager, planStore store.PlanStore, auditLog *audit.Logger, rest rest.Rest) *GuildsHanlder {
+func New(customBotStore store.CustomBotStore, botProfileStore store.BotProfileStore, appContext store.AppContext, guildStore store.GuildStore, guildState *guildstate.Provider, am *access.AccessManager, planStore store.PlanStore, auditLog *audit.Logger, rest rest.Rest) *GuildsHanlder {
 	return &GuildsHanlder{
-		customBotStore: customBotStore,
-		guildStore:     guildStore,
-		guildState:     guildState,
-		am:             am,
-		planStore:      planStore,
-		auditLog:       auditLog,
-		rest:           rest,
+		customBotStore:  customBotStore,
+		botProfileStore: botProfileStore,
+		appContext:      appContext,
+		guildStore:      guildStore,
+		guildState:      guildState,
+		am:              am,
+		planStore:       planStore,
+		auditLog:        auditLog,
+		rest:            rest,
 	}
 }
 
@@ -292,16 +296,25 @@ func (h *GuildsHanlder) HandleGetGuildBranding(c *fiber.Ctx) error {
 	res := wire.GuildBrandingWire{}
 
 	customBot, err := h.customBotStore.GetCustomBotByGuildID(c.UserContext(), guildID)
-	if err != nil {
-		if !errors.Is(err, store.ErrNotFound) {
-			return err
-		}
-	} else {
+	if err != nil && !errors.Is(err, store.ErrNotFound) {
+		return err
+	}
+	if customBot != nil && customBot.Active() {
 		res.DefaultUsername = null.NewString(customBot.UserName, true)
 		res.DefaultAvatarURL = null.NewString(
 			common.DiscordAvatarURL(customBot.UserID, customBot.UserDiscriminator, customBot.UserAvatar.String),
 			true,
 		)
+	} else {
+		// Without a custom bot the main bot replies, with the server's profile if it has one.
+		profile, err := h.botProfileStore.GetBotProfile(c.UserContext(), guildID)
+		if err != nil && !errors.Is(err, store.ErrNotFound) {
+			return err
+		}
+		if profile != nil {
+			res.DefaultUsername = profile.Nick
+			res.DefaultAvatarURL = profile.AvatarURL(h.appContext.ApplicationID())
+		}
 	}
 
 	return c.JSON(wire.GetGuildBrandingResponseWire{

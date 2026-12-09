@@ -98,6 +98,8 @@ advanced_action_types = false
 max_ai_prompts_per_month = 5
 is_premium = false
 custom_bot = false
+# Lets the server change the bot's name, avatar, banner and bio in that server
+bot_profile = false
 max_custom_commands = 0
 max_scheduled_messages = 5
 # How many scheduled messages can repeat or be sent on more than one date.
@@ -128,6 +130,7 @@ advanced_action_types = true
 max_ai_prompts_per_month = 100
 is_premium = true # This is used for handing out cosmetics like a role on the support server
 custom_bot = true
+bot_profile = true
 max_custom_commands = 25
 max_image_upload_size = 8000000
 max_scheduled_messages = 25
@@ -152,6 +155,7 @@ advanced_action_types = true
 max_ai_prompts_per_month = 250
 is_premium = true
 custom_bot = true
+bot_profile = true
 max_custom_commands = 50
 max_image_upload_size = 8000000
 max_scheduled_messages = 100

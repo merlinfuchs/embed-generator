@@ -23,6 +23,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/embedg/rest"
 	"github.com/merlinfuchs/embed-generator/embedg-server/guildstate"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/billing"
+	"github.com/merlinfuchs/embed-generator/embedg-server/manager/bot_profile"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/custom_bot"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/guild"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/phishing"
@@ -118,8 +119,10 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		guildState,
 		forwarder,
 	)
-	customBotManager := custom_bot.NewCustomBotManager(pg, embedg.Rest(), shards)
+	customBotManager := custom_bot.NewCustomBotManager(pg, premiumManager, embedg.Rest(), shards)
 	go customBotManager.Run(ctx)
+	botProfileManager := bot_profile.NewBotProfileManager(pg, premiumManager, embedg.Rest(), shards)
+	go botProfileManager.Run(ctx)
 
 	webhookTracker := webhook.NewWebhookTracker(embedg.Rest(), pg, shards)
 	embedg.Client().AddEventListeners(webhookTracker)
@@ -275,6 +278,8 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		EmbedLinkStore:          pg,
 		SessionManager:          sessionManager,
 		CustomBotManager:        customBotManager,
+		BotProfileStore:         pg,
+		BotProfileManager:       botProfileManager,
 		KVEntryStore:            pg,
 		EntitlementStore:        pg,
 		PremiumManager:          premiumManager,
