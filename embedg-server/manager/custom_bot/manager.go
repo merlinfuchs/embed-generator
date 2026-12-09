@@ -16,6 +16,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 	"github.com/merlinfuchs/embed-generator/embedg-server/store"
 	"golang.org/x/sync/errgroup"
+	"gopkg.in/guregu/null.v4"
 )
 
 const (
@@ -158,9 +159,10 @@ func (m *CustomBotManager) syncCustomBots(ctx context.Context) error {
 	return group.Wait()
 }
 
-// syncPlanPauses pauses the bots of servers whose plan no longer includes a custom bot, and resumes
-// them when it does again. Only the instance running a bot updates it. A failed plan lookup leaves
-// the bot as it is rather than stopping a paying server's bot.
+// syncPlanPauses pauses the bots of servers whose plan hasn't included a custom bot for
+// model.PlanGracePeriod, and resumes them when it does again. Only the instance running a bot
+// updates it. A failed plan lookup leaves the bot as it is rather than stopping a paying server's
+// bot.
 func (m *CustomBotManager) syncPlanPauses(ctx context.Context, customBots []model.CustomBot) {
 	for i := range customBots {
 		customBot := &customBots[i]
@@ -175,16 +177,24 @@ func (m *CustomBotManager) syncPlanPauses(ctx context.Context, customBots []mode
 			continue
 		}
 
-		paused := !features.CustomBot
-		if paused == customBot.PlanPaused {
+		paused, lapsedAt := false, null.Time{}
+		if !features.CustomBot {
+			lapsedAt = customBot.PlanLapsedAt
+			if !lapsedAt.Valid {
+				lapsedAt = null.TimeFrom(time.Now().UTC())
+			}
+			paused = time.Since(lapsedAt.Time) >= model.PlanGracePeriod
+		}
+		if paused == customBot.PlanPaused && lapsedAt.Valid == customBot.PlanLapsedAt.Valid {
 			continue
 		}
 
-		if err := m.CustomBotStore.SetCustomBotPlanPaused(ctx, customBot.GuildID, paused); err != nil {
-			slog.Error("Failed to update custom bot plan pause", slog.Any("error", err), slog.String("guild_id", customBot.GuildID.String()))
+		if err := m.CustomBotStore.SetCustomBotPlanState(ctx, customBot.GuildID, paused, lapsedAt); err != nil {
+			slog.Error("Failed to update custom bot plan state", slog.Any("error", err), slog.String("guild_id", customBot.GuildID.String()))
 			continue
 		}
 		customBot.PlanPaused = paused
+		customBot.PlanLapsedAt = lapsedAt
 	}
 }
 

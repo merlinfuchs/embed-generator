@@ -1,5 +1,7 @@
 package model
 
+import "time"
+
 type Plan struct {
 	ID    string `toml:"id"`
 	SKUID string `toml:"sku_id"`
@@ -146,3 +148,7 @@ func (f PlanFeatures) AuditLogVisibleDays() int {
 	}
 	return 7
 }
+
+// PlanGracePeriod is how long a server keeps its custom bot and bot profile after its plan stops
+// including them, so a failed renewal payment doesn't take them away right away.
+const PlanGracePeriod = 7 * 24 * time.Hour

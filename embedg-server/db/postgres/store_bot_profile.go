@@ -58,14 +58,22 @@ func (c *Client) DeleteBotProfile(ctx context.Context, guildID common.ID) error 
 	return c.Q.DeleteBotProfile(ctx, guildID.String())
 }
 
+func (c *Client) SetBotProfilePlanLapsedAt(ctx context.Context, guildID common.ID, lapsedAt null.Time) error {
+	return c.Q.SetBotProfilePlanLapsedAt(ctx, pgmodel.SetBotProfilePlanLapsedAtParams{
+		GuildID:      guildID.String(),
+		PlanLapsedAt: pgtype.Timestamp{Time: lapsedAt.Time, Valid: lapsedAt.Valid},
+	})
+}
+
 func rowToBotProfile(row pgmodel.BotProfile) *model.BotProfile {
 	return &model.BotProfile{
-		GuildID:    common.DefinitelyID(row.GuildID),
-		Nick:       null.NewString(row.Nick.String, row.Nick.Valid),
-		AvatarHash: null.NewString(row.AvatarHash.String, row.AvatarHash.Valid),
-		BannerHash: null.NewString(row.BannerHash.String, row.BannerHash.Valid),
-		Bio:        null.NewString(row.Bio.String, row.Bio.Valid),
-		UpdatedBy:  common.DefinitelyID(row.UpdatedBy),
-		UpdatedAt:  row.UpdatedAt.Time,
+		GuildID:      common.DefinitelyID(row.GuildID),
+		Nick:         null.NewString(row.Nick.String, row.Nick.Valid),
+		AvatarHash:   null.NewString(row.AvatarHash.String, row.AvatarHash.Valid),
+		BannerHash:   null.NewString(row.BannerHash.String, row.BannerHash.Valid),
+		Bio:          null.NewString(row.Bio.String, row.Bio.Valid),
+		UpdatedBy:    common.DefinitelyID(row.UpdatedBy),
+		UpdatedAt:    row.UpdatedAt.Time,
+		PlanLapsedAt: null.NewTime(row.PlanLapsedAt.Time, row.PlanLapsedAt.Valid),
 	}
 }
