@@ -11,6 +11,7 @@ export interface PlanLimits {
   advanced_action_types: boolean;
   max_ai_prompts_per_month: number;
   custom_bot: boolean;
+  bot_profile: boolean;
   max_custom_commands: number;
   max_image_upload_size: number;
   max_scheduled_messages: number;

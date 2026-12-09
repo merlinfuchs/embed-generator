@@ -193,7 +193,8 @@ function PaidCard({
             previous
               ? [`Everything in ${previous}`]
               : [
-                  "A custom bot with your own name and avatar",
+                  "Your own name and avatar on the bot in your server",
+                  "A custom bot for custom commands",
                   "Buttons and commands that send messages to other channels",
                 ]
           }
@@ -294,6 +295,10 @@ const groups: { title: string; rows: Row[] }[] = [
   {
     title: "Branding and AI",
     rows: [
+      {
+        label: "Bot name, avatar, banner, and bio in your server",
+        cell: (p) => p.bot_profile,
+      },
       { label: "Custom bot", cell: (p) => p.custom_bot },
       {
         label: 'Embed Links without the "Link preview from message.style" line',

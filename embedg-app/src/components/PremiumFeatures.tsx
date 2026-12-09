@@ -29,9 +29,11 @@ export default function PremiumFeatures() {
           <TagIcon className="h-4 w-4" />
         </span>
         <div className="text-mist-300 text-sm">
-          Add your <span className="font-medium text-white">custom bot</span> to
-          change the username and avatar on interaction responses and custom
-          commands
+          Give the bot{" "}
+          <span className="font-medium text-white">
+            your own name and avatar
+          </span>{" "}
+          in your server, or add a custom bot for custom commands
         </div>
       </div>
       <div className="flex items-center gap-4">

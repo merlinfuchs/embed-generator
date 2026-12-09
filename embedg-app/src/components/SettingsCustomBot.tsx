@@ -139,10 +139,15 @@ export default function SettingsCustomBot() {
 
   return (
     <div className="bg-ink-700 rounded-lg p-5">
-      <h2 className="text-mist-100 text-lg font-semibold mb-6 flex items-center gap-2.5">
+      <h2 className="text-mist-100 text-lg font-semibold mb-3 flex items-center gap-2.5">
         <SparklesIcon className="h-5 w-5 text-amber-300" />
         Custom Bot
       </h2>
+      <div className="text-mist-400 font-light text-sm mb-6">
+        This is your own bot, with its name and avatar in every server. It
+        replies to buttons, select menus, and custom commands here instead of
+        Embed Generator. The bot profile above only changes Embed Generator.
+      </div>
       {!customBot?.success || confiure ? (
         customBotAllowed ? (
           <div>
@@ -210,6 +215,15 @@ export default function SettingsCustomBot() {
             </div>
           </div>
           <div className="flex flex-col text-mist-300 space-y-5 mb-10">
+            {customBot.data.plan_paused && (
+              <div className="flex items-center space-x-2">
+                <XCircleIcon className="h-6 w-6 text-red flex-none" />
+                <div>
+                  The bot is paused because this server no longer has Premium.
+                  It starts again on its own when you renew.
+                </div>
+              </div>
+            )}
             <div className="flex items-center space-x-2">
               {customBot.data.token_valid ? (
                 <>

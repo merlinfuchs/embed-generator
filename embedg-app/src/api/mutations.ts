@@ -1,4 +1,8 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type {
   AssistantChatRequestWire,
   AssistantChatResponseWire,
@@ -9,6 +13,9 @@ import type {
   SubscriptionActionResponseWire,
   SubscriptionChangePlanPreviewResponseWire,
   SubscriptionChangePlanRequestWire,
+  BotProfileResetResponseWire,
+  BotProfileUpdateRequestWire,
+  BotProfileUpdateResponseWire,
   CustomBotConfigureRequestWire,
   CustomBotConfigureResponseWire,
   CustomBotDisableResponseWire,
@@ -380,6 +387,61 @@ export function useAccessPolicyUpdateMutation() {
       }
       trackOnSuccess("access_policy_updated")(res, vars);
     },
+  });
+}
+
+// The profile also changes the name and avatar in the editor preview, so it refetches the branding.
+function onBotProfileChanged(
+  queryClient: QueryClient,
+  guildId: string,
+  res: BotProfileUpdateResponseWire,
+) {
+  if (!res.success) return;
+  queryClient.setQueryData(["bot-profile", guildId], res);
+  queryClient.invalidateQueries({ queryKey: ["guild", guildId, "branding"] });
+}
+
+export function useBotProfileUpdateMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      guildId,
+      req,
+    }: {
+      guildId: string;
+      req: BotProfileUpdateRequestWire;
+    }) => {
+      return fetch(`/api/bot-profile?guild_id=${guildId}`, {
+        method: "PUT",
+        body: JSON.stringify(req),
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }).then((res) =>
+        handleApiResponse<BotProfileUpdateResponseWire>(res.json()),
+      );
+    },
+    onSuccess: (res, vars) => {
+      onBotProfileChanged(queryClient, vars.guildId, res);
+      trackOnSuccess("bot_profile_updated")(res, vars);
+    },
+  });
+}
+
+export function useBotProfileResetMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ guildId }: { guildId: string }) => {
+      return fetch(`/api/bot-profile?guild_id=${guildId}`, {
+        method: "DELETE",
+      }).then((res) =>
+        handleApiResponse<BotProfileResetResponseWire>(res.json()),
+      );
+    },
+    onSuccess: (res, vars) =>
+      onBotProfileChanged(queryClient, vars.guildId, res),
   });
 }
 

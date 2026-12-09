@@ -9,6 +9,7 @@ import type {
   GetGuildUserResponseWire,
   ListAuditLogResponseWire,
   ListGuildWebhooksResponseWire,
+  BotProfileGetResponseWire,
   CustomBotGetResponseWire,
   GetCheckoutConfigResponseWire,
   GetPremiumPlanFeaturesResponseWire,
@@ -357,6 +358,17 @@ export function usePremiumUserFeaturesQuery() {
       fetch(`/api/premium/features`).then((res) =>
         handleApiResponse(res.json()),
       ),
+  });
+}
+
+export function useBotProfileQuery(guildId: string | null) {
+  return useQuery<BotProfileGetResponseWire>({
+    queryKey: ["bot-profile", guildId],
+    queryFn: () =>
+      fetch(`/api/bot-profile?guild_id=${guildId}`).then((res) =>
+        handleApiResponse(res.json()),
+      ),
+    enabled: !!guildId,
   });
 }
 

@@ -81,9 +81,9 @@ export default function CommandsView() {
           icon={<SparklesIcon className="h-5 w-5 text-amber-300" />}
           count={`${commandCount} / ${maxCommands}`}
         >
-          You can create custom commands to add more functionality to your
-          custom bot. You need to configure a custom bot first which is
-          available to servers with premium in Server Settings.
+          Custom commands are slash commands for your members that reply with
+          your messages. They run on a custom bot, which you set up with Premium
+          in the Bot Profile tab of Server Settings.
         </PageHeader>
         {user?.success ? (
           guildsQuery.isLoading || commandsQuery.isLoading ? (

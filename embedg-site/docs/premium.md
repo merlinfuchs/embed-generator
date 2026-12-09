@@ -11,6 +11,7 @@ The editor, webhooks, buttons and select menus, and one-time scheduled messages 
 
 ## What Premium adds
 
+- A [bot profile](./features/custom-branding#bot-profile), so the bot shows your name, avatar, banner, and bio in your server.
 - A [custom bot](./features/white-label), so replies to buttons, select menus and custom commands use your bot's name and avatar.
 - [Custom commands](./features/custom-commands), slash commands your members can use that reply with your messages.
 - Buttons, select menus and commands that [send a message to another channel](./guides/interactive-components#text-response), like reports to a staff channel.

@@ -1,6 +1,6 @@
 ---
 sidebar_position: 2
-description: Send Discord messages with any username and avatar. Set them per message in the editor when sending through a webhook, or bring your own bot for interaction responses.
+description: Send Discord messages with any username and avatar. Set them per message in the editor when sending through a webhook, and give the bot your own name and avatar in your server with Premium.
 ---
 
 # Custom Branding
@@ -9,7 +9,25 @@ Embed Generator lets you change the username and avatar of the messages you send
 
 This works for every message sent through a webhook. Each message can use a different name and avatar, so one webhook can post as "Mod Team" today and "Event Bot" tomorrow.
 
-Replies to buttons and select menus come from the bot that handles the interaction. If you want those to carry your own name and avatar too, connect a [custom bot](./white-label).
+Replies to buttons, select menus, forms, and commands like /embed come from the Embed Generator bot instead. To brand those too, give the bot its own profile in your server.
+
+## Bot profile
+
+<span className="premium-badge">Premium</span>
+
+With Embed Generator Premium you can change the bot's name, avatar, banner, and bio in your server. Open the **Bot Profile** tab of [Server Settings](https://message.style/app/settings/bot-profile), fill in what you want to change, and click Save. Members see the new profile on the bot's replies and in the member list. Other servers keep the normal Embed Generator profile.
+
+Leave a field empty to keep Embed Generator's own. Reset to default puts everything back.
+
+A few things stay the same. Discord still shows the name Embed Generator above the bot's commands when members type `/`. Messages sent through webhooks keep the name and avatar you set in the editor. If the server's Premium ends, the profile stays for 7 more days and then goes back to the default.
+
+Changing the name needs the Change Nickname permission for the bot, which @everyone has by default. You can save the profile twice a minute.
+
+## Bot profile or custom bot
+
+The bot profile changes Embed Generator itself, only in your server. A [custom bot](./white-label) is a second bot you create in the Discord Developer Portal, with your name and avatar in every server. You need one for custom commands.
+
+You can use both. With a custom bot, buttons, select menus, and custom commands reply as your bot. Embed Generator stays in your server too. It still answers its own commands like /embed and shows in the member list with your bot profile.
 
 ![Custom Branding Feature Preview](./custom-branding-feature.webp)
 
