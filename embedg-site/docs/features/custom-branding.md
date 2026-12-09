@@ -23,7 +23,11 @@ A few things stay the same. Discord still shows the name Embed Generator above t
 
 Changing the profile needs the Change Nickname permission for the bot, which most servers give to everyone. Discord also limits how often a bot's profile can change, so you can save it twice a minute.
 
-If you want custom commands, or a bot with your name in every server, connect a [custom bot](./white-label) instead.
+## Bot profile or custom bot
+
+The bot profile changes Embed Generator itself, only in your server. A [custom bot](./white-label) is a second bot you create in the Discord Developer Portal, with your name and avatar in every server. You need one for custom commands.
+
+You can use both. With a custom bot, buttons, select menus, and custom commands reply as your bot. Embed Generator stays in your server for its own commands like /embed and in the member list, and the bot profile keeps applying to it there.
 
 ![Custom Branding Feature Preview](./custom-branding-feature.webp)
 

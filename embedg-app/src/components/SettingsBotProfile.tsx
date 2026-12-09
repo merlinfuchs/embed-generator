@@ -54,9 +54,12 @@ export default function SettingsBotProfile() {
             <div className="flex-auto">
               <div className="font-medium text-mist-300 mb-1">Custom bot</div>
               <div className="text-mist-400 font-light text-sm">
-                Custom commands need a bot you create in the Discord Developer
-                Portal. It replies to buttons, select menus, and commands
-                instead of Embed Generator, and has your name in every server.
+                A custom bot is a second bot you create in the Discord Developer
+                Portal. It joins your server next to Embed Generator and has
+                your name everywhere. You need one for custom commands. It
+                replies to buttons, select menus, and custom commands, while
+                Embed Generator keeps this profile for its own commands like
+                /embed.
               </div>
             </div>
             <button
@@ -176,8 +179,8 @@ function BotProfileForm({
       {customBotActive && (
         <div className="bg-ink-800 rounded-lg px-4 py-3 text-mist-300 text-sm mb-10">
           Your custom bot replies to buttons, select menus, and custom commands
-          in this server. This profile only changes Embed Generator, like its
-          replies to /embed.
+          in this server. This profile is for Embed Generator, which stays in
+          the member list and still answers its own commands like /embed.
         </div>
       )}
 
