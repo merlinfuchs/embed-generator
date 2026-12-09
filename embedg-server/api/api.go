@@ -23,6 +23,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/guildstate"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/billing"
+	"github.com/merlinfuchs/embed-generator/embedg-server/manager/bot_profile"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/custom_bot"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/phishing"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/premium"
@@ -195,6 +196,7 @@ type Env struct {
 	ImageStore            store.ImageStore
 	EmbedLinkStore        store.EmbedLinkStore
 	CustomBotManager      *custom_bot.CustomBotManager
+	BotProfileManager     *bot_profile.BotProfileManager
 	KVEntryStore          store.KVEntryStore
 	EntitlementStore      store.EntitlementStore
 	SessionManager        *session.SessionManager

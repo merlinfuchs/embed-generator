@@ -17,6 +17,7 @@ type GetPremiumPlanFeaturesResponseDataWire struct {
 	AdvancedActionTypes          bool   `json:"advanced_action_types"`
 	MaxAIPromptsPerMonth         int    `json:"max_ai_prompts_per_month"`
 	CustomBot                    bool   `json:"custom_bot"`
+	BotProfile                   bool   `json:"bot_profile"`
 	MaxCustomCommands            int    `json:"max_custom_commands"`
 	IsPremium                    bool   `json:"is_premium"`
 	MaxImageUploadSize           int    `json:"max_image_upload_size"`

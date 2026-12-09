@@ -37,6 +37,17 @@ type AuditLog struct {
 	CreatedAt pgtype.Timestamp
 }
 
+type BotProfile struct {
+	GuildID      string
+	Nick         pgtype.Text
+	AvatarHash   pgtype.Text
+	BannerHash   pgtype.Text
+	Bio          pgtype.Text
+	UpdatedBy    string
+	UpdatedAt    pgtype.Timestamp
+	PlanLapsedAt pgtype.Timestamp
+}
+
 type CustomBot struct {
 	ID                      string
 	GuildID                 string
@@ -55,6 +66,8 @@ type CustomBot struct {
 	GatewayActivityName     pgtype.Text
 	GatewayActivityState    pgtype.Text
 	GatewayActivityUrl      pgtype.Text
+	PlanPaused              bool
+	PlanLapsedAt            pgtype.Timestamp
 }
 
 type CustomCommand struct {

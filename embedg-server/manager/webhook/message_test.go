@@ -136,7 +136,7 @@ func notFound() error {
 }
 
 func newTestManager(f *fakeRest) *WebhookManager {
-	return NewWebhookManager(f, guildstate.New(f), custom_bot.NewCustomBotManager(noCustomBots{}, f, common.Shards{}), NewWebhookTracker(f, nil, common.Shards{}))
+	return NewWebhookManager(f, guildstate.New(f), custom_bot.NewCustomBotManager(noCustomBots{}, nil, f, common.Shards{}), NewWebhookTracker(f, nil, common.Shards{}))
 }
 
 func send(t *testing.T, m *WebhookManager) *discord.Message {

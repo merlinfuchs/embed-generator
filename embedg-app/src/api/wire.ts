@@ -138,7 +138,7 @@ export interface AuditLogEntryWire {
   user_id: null | string;
   /**
    * Entity is what the entry is about: "message", "saved_message", "scheduled_message", "sticky_message", "form",
-   * "custom_bot", "custom_command", "access" or "webhook".
+   * "custom_bot", "custom_command", "bot_profile", "access" or "webhook".
    */
   entity: string;
   /**
@@ -188,6 +188,36 @@ export interface AuditLogWire {
 export type ListAuditLogResponseWire = APIResponse<AuditLogWire>;
 
 //////////
+// source: bot_profile.go
+
+export interface BotProfileWire {
+  /**
+   * Nick, Bio, AvatarURL and BannerURL are null where the bot's own is used.
+   */
+  nick: null | string;
+  bio: null | string;
+  avatar_url: null | string;
+  banner_url: null | string;
+  updated_at: null | string /* RFC3339 */;
+}
+export type BotProfileGetResponseWire = APIResponse<BotProfileWire>;
+/**
+ * BotProfileUpdateRequestWire replaces the whole profile. An empty Nick or Bio uses the bot's own.
+ */
+export interface BotProfileUpdateRequestWire {
+  nick: string;
+  bio: string;
+  /**
+   * Avatar and Banner are a data URL of the new image, an empty string to remove it, or null to
+   * keep the current one.
+   */
+  avatar: null | string;
+  banner: null | string;
+}
+export type BotProfileUpdateResponseWire = APIResponse<BotProfileWire>;
+export type BotProfileResetResponseWire = APIResponse<BotProfileWire>;
+
+//////////
 // source: custom_bots.go
 
 export interface CustomBotInfoWire {
@@ -208,6 +238,11 @@ export interface CustomBotInfoWire {
   gateway_activity_name: null | string;
   gateway_activity_state: null | string;
   gateway_activity_url: null | string;
+  /**
+   * PlanPaused is set while the server's plan doesn't include a custom bot. The main bot replies
+   * until it does again.
+   */
+  plan_paused: boolean;
 }
 export interface CustomBotConfigureRequestWire {
   token: string;
@@ -663,6 +698,7 @@ export interface GetPremiumPlanFeaturesResponseDataWire {
   advanced_action_types: boolean;
   max_ai_prompts_per_month: number /* int */;
   custom_bot: boolean;
+  bot_profile: boolean;
   max_custom_commands: number /* int */;
   is_premium: boolean;
   max_image_upload_size: number /* int */;

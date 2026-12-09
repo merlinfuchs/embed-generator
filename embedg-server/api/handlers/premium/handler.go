@@ -116,6 +116,7 @@ func planFeaturesToWire(plan string, features model.PlanFeatures) wire.GetPremiu
 		AdvancedActionTypes:          features.AdvancedActionTypes,
 		MaxAIPromptsPerMonth:         features.MaxAIPromptsPerMonth,
 		CustomBot:                    features.CustomBot,
+		BotProfile:                   features.BotProfile,
 		MaxCustomCommands:            features.MaxCustomCommands,
 		IsPremium:                    features.IsPremium,
 		MaxImageUploadSize:           features.MaxImageUploadSize,

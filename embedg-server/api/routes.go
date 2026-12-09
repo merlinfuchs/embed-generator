@@ -17,6 +17,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/assistant"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/audit_log"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/auth"
+	bot_profile_handler "github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/bot_profile"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/custom_bots"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/embed_links"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers/forms"
@@ -181,6 +182,24 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 	app.Delete("/api/custom-bot/commands/:commandID", sessionMiddleware.SessionRequired(), customBotHandler.HandleDeleteCustomCommand)
 	app.Post("/api/custom-bot/commands/deploy", sessionMiddleware.SessionRequired(), customBotHandler.HandleDeployCustomCommands)
 	app.Post("/api/gateway/:customBotID", customBotHandler.HandleCustomBotInteraction)
+
+	botProfileHandler := bot_profile_handler.New(env.BotProfileManager, env.AccessManager, env.PremiumManager, env.AppContext, env.AuditLogger)
+	// Discord doesn't say how often the profile can change, and every change is an image upload.
+	// The limit is per instance, like the user lookups above.
+	botProfileLimiter := limiter.New(limiter.Config{
+		Max:        2,
+		Expiration: time.Minute,
+		// Per user too, so someone without access to the server can't use up its limit.
+		KeyGenerator: func(c *fiber.Ctx) string {
+			return c.Locals("session").(*session.Session).UserID.String() + ":" + c.Query("guild_id")
+		},
+		LimitReached: func(c *fiber.Ctx) error {
+			return handlers.TooManyRequests("rate_limited", "You can change the bot's profile twice a minute. Try again in a minute.")
+		},
+	})
+	app.Get("/api/bot-profile", sessionMiddleware.SessionRequired(), botProfileHandler.HandleGetBotProfile)
+	app.Put("/api/bot-profile", sessionMiddleware.SessionRequired(), botProfileLimiter, handlers.WithRequestBodyValidated(botProfileHandler.HandleUpdateBotProfile))
+	app.Delete("/api/bot-profile", sessionMiddleware.SessionRequired(), botProfileLimiter, botProfileHandler.HandleResetBotProfile)
 
 	formsHandler := forms.New(env.FormStore, env.AccessManager, env.PremiumManager, env.ActionParser, env.AuditLogger)
 	app.Get("/api/forms", sessionMiddleware.SessionRequired(), formsHandler.HandleListForms)

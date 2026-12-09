@@ -155,6 +155,7 @@ func (h *CustomBotsHandler) HandleConfigureCustomBot(c *fiber.Ctx, req wire.Cust
 			IsMember:                isMember,
 			HasPermissions:          hasPermissions,
 			HandledFirstInteraction: customBot.HandledFirstInteraction,
+			PlanPaused:              customBot.PlanPaused,
 			InviteURL:               h.botInvite(customBot.ApplicationID, guildID),
 			InteractionEndpointURL:  h.interactionEndpointURL(customBot.ID),
 
@@ -262,14 +263,15 @@ func (h *CustomBotsHandler) HandleGetCustomBot(c *fiber.Ctx) error {
 		return err
 	}
 
-	restClient, customBot, err := h.customBotManager.GetRestForGuild(c.UserContext(), guildID)
-	if err != nil {
+	// Looked up directly rather than through GetRestForGuild, which leaves out paused bots.
+	customBot, err := h.customBotManager.GetCustomBotByGuildID(c.UserContext(), guildID)
+	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return err
 	}
-
-	if customBot == nil {
+	if customBot == nil || !customBot.TokenUsable() {
 		return handlers.NotFound("not_configured", "There is no custom bot configured right now")
 	}
+	restClient := rest.ClientForToken(customBot.Token)
 
 	isMember := true
 	tokenValid := true
@@ -316,6 +318,7 @@ func (h *CustomBotsHandler) HandleGetCustomBot(c *fiber.Ctx) error {
 			IsMember:                isMember,
 			HasPermissions:          hasPermissions,
 			HandledFirstInteraction: customBot.HandledFirstInteraction,
+			PlanPaused:              customBot.PlanPaused,
 			InviteURL:               h.botInvite(customBot.ApplicationID, guildID),
 			InteractionEndpointURL:  h.interactionEndpointURL(customBot.ID),
 

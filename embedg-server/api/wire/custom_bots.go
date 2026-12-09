@@ -34,6 +34,10 @@ type CustomBotInfoWire struct {
 	GatewayActivityName  null.String `json:"gateway_activity_name"`
 	GatewayActivityState null.String `json:"gateway_activity_state"`
 	GatewayActivityURL   null.String `json:"gateway_activity_url"`
+
+	// PlanPaused is set while the server's plan doesn't include a custom bot. The main bot replies
+	// until it does again.
+	PlanPaused bool `json:"plan_paused"`
 }
 
 type CustomBotConfigureRequestWire struct {

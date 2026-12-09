@@ -8,6 +8,7 @@ export const defaultPlanFeatures: GetPremiumPlanFeaturesResponseDataWire = {
   advanced_action_types: false,
   max_ai_prompts_per_month: 5,
   custom_bot: false,
+  bot_profile: false,
   max_custom_commands: 0,
   is_premium: false,
   embed_link_attribution: true,

@@ -16,6 +16,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 	"github.com/merlinfuchs/embed-generator/embedg-server/store"
 	"golang.org/x/sync/errgroup"
+	"gopkg.in/guregu/null.v4"
 )
 
 const (
@@ -27,8 +28,9 @@ const (
 
 type CustomBotManager struct {
 	store.CustomBotStore
-	rest   disrest.Rest
-	shards common.Shards
+	planStore store.PlanStore
+	rest      disrest.Rest
+	shards    common.Shards
 
 	syncRequests chan struct{}
 
@@ -38,11 +40,13 @@ type CustomBotManager struct {
 
 func NewCustomBotManager(
 	customBotStore store.CustomBotStore,
+	planStore store.PlanStore,
 	rest disrest.Rest,
 	shards common.Shards,
 ) *CustomBotManager {
 	return &CustomBotManager{
 		CustomBotStore: customBotStore,
+		planStore:      planStore,
 		rest:           rest,
 		shards:         shards,
 		syncRequests:   make(chan struct{}, 1),
@@ -102,6 +106,7 @@ func (m *CustomBotManager) syncCustomBots(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	m.syncPlanPauses(ctx, customBots)
 
 	var group errgroup.Group
 	group.SetLimit(syncConcurrency)
@@ -111,7 +116,7 @@ func (m *CustomBotManager) syncCustomBots(ctx context.Context) error {
 		customBot := customBots[i]
 		// Partitioned on the application rather than the guild: two guilds can be configured with
 		// the same bot, and hashing the guild would put one connection on each of two instances.
-		if !customBot.TokenUsable() || !m.shards.Owns(customBot.ApplicationID) {
+		if !customBot.Active() || !m.shards.Owns(customBot.ApplicationID) {
 			continue
 		}
 		if _, ok := wanted[customBot.ApplicationID]; ok {
@@ -152,6 +157,45 @@ func (m *CustomBotManager) syncCustomBots(ctx context.Context) error {
 	}
 
 	return group.Wait()
+}
+
+// syncPlanPauses pauses the bots of servers whose plan hasn't included a custom bot for
+// model.PlanGracePeriod, and resumes them when it does again. Only the instance running a bot
+// updates it. A failed plan lookup leaves the bot as it is rather than stopping a paying server's
+// bot.
+func (m *CustomBotManager) syncPlanPauses(ctx context.Context, customBots []model.CustomBot) {
+	for i := range customBots {
+		customBot := &customBots[i]
+		// A bot without a usable token doesn't run either way.
+		if !customBot.TokenUsable() || !m.shards.Owns(customBot.ApplicationID) {
+			continue
+		}
+
+		features, err := m.planStore.GetPlanFeaturesForGuild(ctx, customBot.GuildID)
+		if err != nil {
+			slog.Error("Failed to get plan features for custom bot", slog.Any("error", err), slog.String("guild_id", customBot.GuildID.String()))
+			continue
+		}
+
+		paused, lapsedAt := false, null.Time{}
+		if !features.CustomBot {
+			lapsedAt = customBot.PlanLapsedAt
+			if !lapsedAt.Valid {
+				lapsedAt = null.TimeFrom(time.Now().UTC())
+			}
+			paused = time.Since(lapsedAt.Time) >= model.PlanGracePeriod
+		}
+		if paused == customBot.PlanPaused && lapsedAt.Valid == customBot.PlanLapsedAt.Valid {
+			continue
+		}
+
+		if err := m.CustomBotStore.SetCustomBotPlanState(ctx, customBot.GuildID, paused, lapsedAt); err != nil {
+			slog.Error("Failed to update custom bot plan state", slog.Any("error", err), slog.String("guild_id", customBot.GuildID.String()))
+			continue
+		}
+		customBot.PlanPaused = paused
+		customBot.PlanLapsedAt = lapsedAt
+	}
 }
 
 func (m *CustomBotManager) startBot(ctx context.Context, customBot model.CustomBot) {
@@ -273,7 +317,7 @@ func (m *CustomBotManager) runningIDs() []common.ID {
 }
 
 // GetRestForGuild returns the rest client for the given guild.
-// If a custom bot is configured for the guild, the token of the custom bot will be used to create the rest client.
+// If an active custom bot is configured for the guild, the token of the custom bot will be used to create the rest client.
 // Otherwise, the default rest client will be returned.
 func (m *CustomBotManager) GetRestForGuild(ctx context.Context, guildID common.ID) (disrest.Rest, *model.CustomBot, error) {
 	customBot, err := m.CustomBotStore.GetCustomBotByGuildID(ctx, guildID)
@@ -284,7 +328,7 @@ func (m *CustomBotManager) GetRestForGuild(ctx context.Context, guildID common.I
 		return nil, nil, err
 	}
 
-	if !customBot.TokenUsable() {
+	if !customBot.Active() {
 		return m.rest, nil, nil
 	}
 

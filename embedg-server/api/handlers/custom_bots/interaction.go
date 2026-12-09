@@ -15,7 +15,9 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/actions"
 	"github.com/merlinfuchs/embed-generator/embedg-server/actions/handler"
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/handlers"
+	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/embedg/rest"
+	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 	"github.com/merlinfuchs/embed-generator/embedg-server/store"
 )
 
@@ -69,6 +71,16 @@ func (h *CustomBotsHandler) HandleCustomBotInteraction(c *fiber.Ctx) error {
 	}
 
 	if handle {
+		if h.planPaused(c, customBot, interaction.GuildID()) {
+			return c.JSON(discord.InteractionResponse{
+				Type: discord.InteractionResponseTypeCreateMessage,
+				Data: discord.MessageCreate{
+					Content: "This bot is paused because this server no longer has Embed Generator Premium. Ask a server admin to renew Premium.",
+					Flags:   discord.MessageFlagEphemeral,
+				},
+			})
+		}
+
 		responder := handlers.NewInteractionResponder()
 		client := rest.ClientForToken(customBot.Token)
 		ri := handler.NewInteraction(interaction, client, responder.Respond)
@@ -130,4 +142,24 @@ func verifyInteractionSignaure(c *fiber.Ctx, publicKey string) bool {
 	msg.Write(c.Body())
 
 	return ed25519.Verify(key, msg.Bytes(), sig)
+}
+
+// planPaused reports whether the interaction's server has lost the plan for its custom bot. Two
+// servers can use the same bot, and Discord sends both their interactions to the endpoint of one.
+func (h *CustomBotsHandler) planPaused(c *fiber.Ctx, endpointBot *model.CustomBot, guildID *common.ID) bool {
+	if guildID == nil || *guildID == endpointBot.GuildID {
+		return endpointBot.PlanPaused
+	}
+
+	guildBot, err := h.customBotManager.GetCustomBotByGuildID(c.UserContext(), *guildID)
+	if err != nil {
+		if !errors.Is(err, store.ErrNotFound) {
+			slog.Error("Failed to get custom bot of interaction guild", slog.Any("error", err))
+		}
+		return endpointBot.PlanPaused
+	}
+	if guildBot.ApplicationID != endpointBot.ApplicationID {
+		return endpointBot.PlanPaused
+	}
+	return guildBot.PlanPaused
 }

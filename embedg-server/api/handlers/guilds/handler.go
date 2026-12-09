@@ -292,17 +292,18 @@ func (h *GuildsHanlder) HandleGetGuildBranding(c *fiber.Ctx) error {
 	res := wire.GuildBrandingWire{}
 
 	customBot, err := h.customBotStore.GetCustomBotByGuildID(c.UserContext(), guildID)
-	if err != nil {
-		if !errors.Is(err, store.ErrNotFound) {
-			return err
-		}
-	} else {
+	if err != nil && !errors.Is(err, store.ErrNotFound) {
+		return err
+	}
+	if customBot != nil && customBot.Active() {
 		res.DefaultUsername = null.NewString(customBot.UserName, true)
 		res.DefaultAvatarURL = null.NewString(
 			common.DiscordAvatarURL(customBot.UserID, customBot.UserDiscriminator, customBot.UserAvatar.String),
 			true,
 		)
 	}
+	// The bot profile isn't a default here. Messages without a custom bot are sent through a
+	// webhook, which keeps the Embed Generator name and avatar.
 
 	return c.JSON(wire.GetGuildBrandingResponseWire{
 		Success: true,
