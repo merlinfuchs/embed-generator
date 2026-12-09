@@ -137,8 +137,8 @@ export interface AuditLogEntryWire {
    */
   user_id: null | string;
   /**
-   * Entity is what the entry is about: "message", "saved_message", "scheduled_message", "sticky_message", "form",
-   * "custom_bot", "custom_command", "access" or "webhook".
+   * Entity is what the entry is about: "message", "saved_message", "scheduled_message", "sticky_message",
+   * "event_trigger", "form", "custom_bot", "custom_command", "access" or "webhook".
    */
   entity: string;
   /**
@@ -311,6 +311,45 @@ export interface EmbedLinkOEmbedResponseWire {
   provider_name?: string;
   provider_url?: string;
 }
+
+//////////
+// source: event_trigger.go
+
+export interface EventTriggerWire {
+  id: string;
+  creator_id: string;
+  guild_id: string;
+  /**
+   * Event is what it listens for, MEMBER_JOIN or MEMBER_LEAVE.
+   */
+  event: string;
+  channel_id: string;
+  saved_message_id: string;
+  name: string;
+  enabled: boolean;
+  created_at: string /* RFC3339 */;
+  updated_at: string /* RFC3339 */;
+  /**
+   * LastTriggeredAt is when it last sent its message.
+   */
+  last_triggered_at: null | string /* RFC3339 */;
+  /**
+   * LastError is why it was stopped.
+   */
+  last_error: null | string;
+  last_error_at: null | string /* RFC3339 */;
+}
+export type EventTriggerListResponseWire = APIResponse<EventTriggerWire[]>;
+export interface EventTriggerSaveRequestWire {
+  event: string;
+  channel_id: string;
+  saved_message_id: string;
+  name: string;
+  enabled: boolean;
+}
+export type EventTriggerSaveResponseWire = APIResponse<EventTriggerWire>;
+export type EventTriggerDeleteResponseWire = APIResponse<{
+  }>;
 
 //////////
 // source: forms.go
@@ -669,6 +708,7 @@ export interface GetPremiumPlanFeaturesResponseDataWire {
   max_scheduled_messages: number /* int */;
   max_periodic_scheduled_messages: number /* int */;
   max_sticky_messages: number /* int */;
+  max_event_triggers: number /* int */;
   max_forms: number /* int */;
   max_template_ops: number /* int */;
   max_kv_keys: number /* int */;

@@ -111,6 +111,22 @@ type Entitlement struct {
 	PurchaseID      pgtype.Text
 }
 
+type EventTrigger struct {
+	ID              string
+	CreatorID       string
+	GuildID         string
+	Event           string
+	ChannelID       string
+	SavedMessageID  string
+	Name            string
+	Enabled         bool
+	LastTriggeredAt pgtype.Timestamp
+	LastError       pgtype.Text
+	LastErrorAt     pgtype.Timestamp
+	CreatedAt       pgtype.Timestamp
+	UpdatedAt       pgtype.Timestamp
+}
+
 type Form struct {
 	ID                 string
 	GuildID            string

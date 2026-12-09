@@ -122,6 +122,7 @@ func planFeaturesToWire(plan string, features model.PlanFeatures) wire.GetPremiu
 		MaxScheduledMessages:         features.MaxScheduledMessages,
 		MaxPeriodicScheduledMessages: features.MaxPeriodicScheduledMessages,
 		MaxStickyMessages:            features.MaxStickyMessages,
+		MaxEventTriggers:             features.MaxEventTriggers,
 		MaxForms:                     features.MaxForms,
 		MaxTemplateOps:               features.MaxTemplateOps,
 		MaxKVKeys:                    features.MaxKVKeys,

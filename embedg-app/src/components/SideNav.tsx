@@ -17,6 +17,7 @@ import {
   BookOpenIcon,
   EllipsisHorizontalIcon,
   AdjustmentsHorizontalIcon,
+  BoltIcon,
 } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import logo from "../assets/logo.svg";
@@ -176,6 +177,12 @@ export default function SideNav() {
             href="/sticky"
             label="Sticky Messages"
             icon={PinIcon}
+            collapsed={collapsed}
+          />
+          <NavigationItem
+            href="/events"
+            label="Event Triggers"
+            icon={BoltIcon}
             collapsed={collapsed}
           />
           <NavigationItem

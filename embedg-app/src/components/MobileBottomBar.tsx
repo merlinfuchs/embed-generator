@@ -3,6 +3,7 @@ import {
   ArrowLeftOnRectangleIcon,
   ArrowRightOnRectangleIcon,
   BookOpenIcon,
+  BoltIcon,
   CalendarDaysIcon,
   CheckIcon,
   ClipboardDocumentListIcon,
@@ -36,6 +37,7 @@ const TABS = [
 const MORE_LINKS = [
   { href: "/scheduled", label: "Scheduled Messages", icon: CalendarDaysIcon },
   { href: "/sticky", label: "Sticky Messages", icon: PinIcon },
+  { href: "/events", label: "Event Triggers", icon: BoltIcon },
   { href: "/forms", label: "Forms", icon: ClipboardDocumentListIcon },
   { href: "/commands", label: "Commands", icon: CommandLineIcon },
   { href: "/settings", label: "Server Settings", icon: Cog6ToothIcon },

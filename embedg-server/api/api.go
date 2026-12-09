@@ -24,6 +24,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/guildstate"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/billing"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/custom_bot"
+	event_triggers "github.com/merlinfuchs/embed-generator/embedg-server/manager/event_trigger"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/phishing"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/premium"
 	scheduled_messages "github.com/merlinfuchs/embed-generator/embedg-server/manager/scheduled_message"
@@ -209,6 +210,9 @@ type Env struct {
 	StickyMessageStore      store.StickyMessageStore
 	// StickyMessageManager posts sticky messages, also to check one before it's saved.
 	StickyMessageManager *sticky_messages.StickyMessageManager
+	EventTriggerStore    store.EventTriggerStore
+	// EventTriggerManager sends the messages of event triggers, also to check one before it's saved.
+	EventTriggerManager  *event_triggers.EventTriggerManager
 	ActionParser         *parser.ActionParser
 	ActionHandler        *handler.ActionHandler
 	Rest                 rest.Rest

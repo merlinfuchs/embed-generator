@@ -16,6 +16,7 @@ export const defaultPlanFeatures: GetPremiumPlanFeaturesResponseDataWire = {
   max_scheduled_messages: 5,
   max_periodic_scheduled_messages: 1,
   max_sticky_messages: 1,
+  max_event_triggers: 0,
   max_forms: 3,
   max_template_ops: 1000,
   max_kv_keys: 10,

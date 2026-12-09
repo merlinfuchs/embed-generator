@@ -102,6 +102,37 @@ func (p *ChannelProvider) ProvideData(data map[string]interface{}) {
 	data["Channel"] = NewChannelData(p.src, p.channelID, p.channel)
 }
 
+// MemberEventProvider has the member that joined a server, or the user that left it, for the
+// message of an event trigger. They're .User, and .Member too while they're still in the server.
+type MemberEventProvider struct {
+	src     Source
+	guildID common.ID
+	user    discord.User
+	member  *discord.Member
+}
+
+func NewMemberEventProvider(src Source, guildID common.ID, user discord.User, member *discord.Member) *MemberEventProvider {
+	return &MemberEventProvider{
+		src:     src,
+		guildID: guildID,
+		user:    user,
+		member:  member,
+	}
+}
+
+func (p *MemberEventProvider) ProvideFuncs(funcs map[string]interface{}) {}
+
+func (p *MemberEventProvider) ProvideData(data map[string]interface{}) {
+	if p.member == nil {
+		data["User"] = NewUserData(p.user)
+		return
+	}
+
+	memberData := NewMemberData(p.src, p.guildID, *p.member)
+	data["User"] = memberData
+	data["Member"] = memberData
+}
+
 type KVProvider struct {
 	src          Source
 	guildID      common.ID

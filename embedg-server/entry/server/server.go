@@ -24,6 +24,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/guildstate"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/billing"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/custom_bot"
+	event_triggers "github.com/merlinfuchs/embed-generator/embedg-server/manager/event_trigger"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/guild"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/phishing"
 	"github.com/merlinfuchs/embed-generator/embedg-server/manager/premium"
@@ -118,8 +119,8 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		guildState,
 		forwarder,
 	)
+	// Runs once the event triggers listen for members, further down.
 	customBotManager := custom_bot.NewCustomBotManager(pg, embedg.Rest(), shards)
-	go customBotManager.Run(ctx)
 
 	webhookTracker := webhook.NewWebhookTracker(embedg.Rest(), pg, shards)
 	embedg.Client().AddEventListeners(webhookTracker)
@@ -203,6 +204,23 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		<-stickiesDone
 	}()
 
+	eventTriggerManager := event_triggers.NewEventTriggerManager(pg, scheduledMessageManager, premiumManager)
+	// Like sticky messages, a message that is going out at shutdown still gets recorded.
+	triggersCtx, stopTriggers := context.WithCancel(ctx)
+	triggersDone := make(chan struct{})
+	go func() {
+		eventTriggerManager.Run(triggersCtx)
+		close(triggersDone)
+	}()
+	defer func() {
+		stopTriggers()
+		<-triggersDone
+	}()
+
+	// The custom bots of servers with event triggers receive their members joining and leaving.
+	customBotManager.ListenForMembers(pg, eventTriggerManager)
+	go customBotManager.Run(ctx)
+
 	sharedMessageCleaner := shared_message.NewCleaner(pg, shards)
 	go sharedMessageCleaner.Run(ctx)
 
@@ -266,6 +284,8 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		ScheduledMessageManager: scheduledMessageManager,
 		StickyMessageStore:      pg,
 		StickyMessageManager:    stickyMessageManager,
+		EventTriggerStore:       pg,
+		EventTriggerManager:     eventTriggerManager,
 		CustomBotStore:          pg,
 		GuildStore:              pg,
 		GuildState:              guildState,

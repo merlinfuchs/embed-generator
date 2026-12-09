@@ -254,7 +254,11 @@ func (m *ScheduledMessageManager) channelGone(ctx context.Context, channelID com
 
 // loadMessage reads the saved message of a scheduled message and the templates it can use, whose
 // lookups report failures on our side to templateSource.
-func (m *ScheduledMessageManager) loadMessage(ctx context.Context, scheduledMessage model.ScheduledMessage, features model.PlanFeatures, templateSource template.Source) (*actions.MessageWithActions, *template.TemplateContext, error) {
+// ExtraTemplateData adds variables to the templates of a delivered message, looking them up through
+// the message's template source.
+type ExtraTemplateData func(src template.Source) template.ContextProvider
+
+func (m *ScheduledMessageManager) loadMessage(ctx context.Context, scheduledMessage model.ScheduledMessage, features model.PlanFeatures, templateSource template.Source, extra ...ExtraTemplateData) (*actions.MessageWithActions, *template.TemplateContext, error) {
 	savedMsg, err := m.savedMessageStore.GetSavedMessageForGuild(ctx, scheduledMessage.GuildID, scheduledMessage.SavedMessageID)
 	if err != nil {
 		if errors.Is(err, store.ErrNotFound) {
@@ -263,12 +267,15 @@ func (m *ScheduledMessageManager) loadMessage(ctx context.Context, scheduledMess
 		return nil, nil, fmt.Errorf("failed to get saved message from scheduled message: %w", err)
 	}
 
-	templates := template.NewContext(
-		"SCHEDULED_MESSAGE", features.MaxTemplateOps,
+	providers := []template.ContextProvider{
 		template.NewGuildProvider(templateSource, scheduledMessage.GuildID, nil),
 		template.NewChannelProvider(templateSource, scheduledMessage.ChannelID, nil),
 		template.NewKVProvider(templateSource, scheduledMessage.GuildID, m.kvEntryStore, features.MaxKVKeys),
-	)
+	}
+	for _, data := range extra {
+		providers = append(providers, data(templateSource))
+	}
+	templates := template.NewContext("SCHEDULED_MESSAGE", features.MaxTemplateOps, providers...)
 
 	data := &actions.MessageWithActions{}
 	err = json.Unmarshal([]byte(savedMsg.Data), data)
@@ -328,13 +335,19 @@ func (m *ScheduledMessageManager) SendScheduledMessage(ctx context.Context, sche
 // templates and actions, but leaves it out of the audit log. Sticky messages post through it,
 // which happens far too often to log. UserFailure says what its errors mean.
 func (m *ScheduledMessageManager) DeliverMessage(ctx context.Context, scheduledMessage model.ScheduledMessage) (*discord.Message, error) {
+	return m.DeliverMessageWith(ctx, scheduledMessage)
+}
+
+// DeliverMessageWith is DeliverMessage with more variables for its templates. Event triggers send
+// through it, with the member that joined or left.
+func (m *ScheduledMessageManager) DeliverMessageWith(ctx context.Context, scheduledMessage model.ScheduledMessage, extra ...ExtraTemplateData) (*discord.Message, error) {
 	features, err := m.planStore.GetPlanFeaturesForGuild(ctx, scheduledMessage.GuildID)
 	if err != nil {
 		return nil, fmt.Errorf("could not get plan features: %w", err)
 	}
 
 	templateSource := template.NewSource(ctx, m.guildState)
-	data, templates, err := m.loadMessage(ctx, scheduledMessage, features, templateSource)
+	data, templates, err := m.loadMessage(ctx, scheduledMessage, features, templateSource, extra...)
 	if err != nil {
 		return nil, err
 	}

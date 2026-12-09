@@ -15,13 +15,16 @@ import (
 
 const openTimeout = 30 * time.Second
 
-// runningBot is a gateway connection for a custom bot. Custom bots are connected purely to show
-// a presence in Discord, they receive no events. Their interactions arrive over HTTP on the
-// interaction endpoint instead.
+// runningBot is a gateway connection for a custom bot. Custom bots are connected to show a
+// presence in Discord, and to tell event triggers about members joining and leaving. Only bots of
+// servers with an enabled event trigger ask for members, the rest receive no events. Their
+// interactions arrive over HTTP on the interaction endpoint instead.
 type runningBot struct {
 	gateway  gateway.Gateway
 	token    string
 	presence presenceConfig
+	// members is whether it asked for the members intent.
+	members bool
 }
 
 // botRef identifies a custom bot without holding on to the row it came from. The close handler
@@ -99,15 +102,20 @@ func (p presenceConfig) opt() gateway.PresenceOpt {
 	}
 }
 
-// openGateway connects a custom bot to the gateway. It blocks until the connection is ready.
-func openGateway(ctx context.Context, ref botRef, token string, presence presenceConfig, closeHandler gateway.CloseHandlerFunc) (gateway.Gateway, error) {
-	gw := gateway.New(
-		token,
-		func(gateway.Gateway, gateway.EventType, int, gateway.EventData) {},
+// openGateway connects a custom bot to the gateway. It blocks until the connection is ready. With
+// members it asks for the privileged members intent and hands their joins and leaves to onEvent.
+func openGateway(ctx context.Context, ref botRef, token string, presence presenceConfig, members bool, onEvent gateway.EventHandlerFunc, closeHandler gateway.CloseHandlerFunc) (gateway.Gateway, error) {
+	opts := []gateway.ConfigOpt{
 		gateway.WithPresenceOpts(presence.opt()),
 		gateway.WithCloseHandler(closeHandler),
 		gateway.WithLogger(slog.With(slog.String("custom_bot_id", ref.id))),
-	)
+	}
+	handler := func(gateway.Gateway, gateway.EventType, int, gateway.EventData) {}
+	if members {
+		opts = append(opts, gateway.WithIntents(gateway.IntentGuildMembers))
+		handler = onEvent
+	}
+	gw := gateway.New(token, handler, opts...)
 
 	ctx, cancel := context.WithTimeout(ctx, openTimeout)
 	defer cancel()
@@ -121,9 +129,19 @@ func openGateway(ctx context.Context, ref botRef, token string, presence presenc
 
 // isAuthenticationFailure reports whether Discord rejected the bot token.
 func isAuthenticationFailure(err error) bool {
+	return isCloseCode(err, gateway.CloseEventCodeAuthenticationFailed)
+}
+
+// isDisallowedIntent reports whether Discord rejected the members intent, which is off for the bot
+// in the Developer Portal.
+func isDisallowedIntent(err error) bool {
+	return isCloseCode(err, gateway.CloseEventCodeDisallowedIntent)
+}
+
+func isCloseCode(err error, code gateway.CloseEventCode) bool {
 	var closeErr *websocket.CloseError
 	if !errors.As(err, &closeErr) {
 		return false
 	}
-	return gateway.CloseEventCodeByCode(closeErr.Code) == gateway.CloseEventCodeAuthenticationFailed
+	return gateway.CloseEventCodeByCode(closeErr.Code) == code
 }

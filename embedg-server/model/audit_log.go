@@ -15,6 +15,7 @@ const (
 	AuditLogEntitySavedMessage     AuditLogEntity = "saved_message"
 	AuditLogEntityScheduledMessage AuditLogEntity = "scheduled_message"
 	AuditLogEntityStickyMessage    AuditLogEntity = "sticky_message"
+	AuditLogEntityEventTrigger     AuditLogEntity = "event_trigger"
 	AuditLogEntityForm             AuditLogEntity = "form"
 	AuditLogEntityCustomBot        AuditLogEntity = "custom_bot"
 	AuditLogEntityCustomCommand    AuditLogEntity = "custom_command"
@@ -27,7 +28,7 @@ const (
 func (e AuditLogEntity) Valid() bool {
 	switch e {
 	case AuditLogEntityMessage, AuditLogEntitySavedMessage, AuditLogEntityScheduledMessage, AuditLogEntityStickyMessage,
-		AuditLogEntityForm,
+		AuditLogEntityEventTrigger, AuditLogEntityForm,
 		AuditLogEntityCustomBot, AuditLogEntityCustomCommand, AuditLogEntityAccess, AuditLogEntityWebhook:
 		return true
 	}
@@ -70,8 +71,8 @@ type AuditLogEntry struct {
 
 // AuditLogData holds the details for showing an entry.
 type AuditLogData struct {
-	// Name is the name of the saved message, scheduled message, sticky message, form, custom command or custom
-	// bot the entry is about, as it was then.
+	// Name is the name of the saved message, scheduled message, sticky message, event trigger, form,
+	// custom command or custom bot the entry is about, as it was then.
 	Name string `json:"name,omitempty"`
 	// Source is where a sent or edited message came from.
 	Source MessageSource `json:"source,omitempty"`
