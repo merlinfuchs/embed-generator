@@ -183,7 +183,7 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 	app.Post("/api/custom-bot/commands/deploy", sessionMiddleware.SessionRequired(), customBotHandler.HandleDeployCustomCommands)
 	app.Post("/api/gateway/:customBotID", customBotHandler.HandleCustomBotInteraction)
 
-	botProfileHandler := bot_profile_handler.New(env.BotProfileManager, env.CustomBotStore, env.AccessManager, env.PremiumManager, env.AppContext, env.AuditLogger)
+	botProfileHandler := bot_profile_handler.New(env.BotProfileManager, env.AccessManager, env.PremiumManager, env.AppContext, env.AuditLogger)
 	// Discord doesn't say how often the profile can change, and every change is an image upload.
 	// The limit is per instance, like the user lookups above.
 	botProfileLimiter := limiter.New(limiter.Config{

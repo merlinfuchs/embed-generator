@@ -79,18 +79,11 @@ func (c *Client) UpdateCustomBotTokenInvalid(ctx context.Context, guildID common
 	return rowToCustomBot(row), nil
 }
 
-func (c *Client) SetCustomBotPlanPaused(ctx context.Context, guildID common.ID, paused bool) (*model.CustomBot, error) {
-	row, err := c.Q.SetCustomBotPlanPaused(ctx, pgmodel.SetCustomBotPlanPausedParams{
+func (c *Client) SetCustomBotPlanPaused(ctx context.Context, guildID common.ID, paused bool) error {
+	return c.Q.SetCustomBotPlanPaused(ctx, pgmodel.SetCustomBotPlanPausedParams{
 		GuildID:    guildID.String(),
 		PlanPaused: paused,
 	})
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, store.ErrNotFound
-		}
-		return nil, err
-	}
-	return rowToCustomBot(row), nil
 }
 
 func (c *Client) DeleteCustomBot(ctx context.Context, guildID common.ID) (*model.CustomBot, error) {

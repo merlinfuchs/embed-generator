@@ -265,14 +265,10 @@ func (h *CustomBotsHandler) HandleGetCustomBot(c *fiber.Ctx) error {
 
 	// Looked up directly rather than through GetRestForGuild, which leaves out paused bots.
 	customBot, err := h.customBotManager.GetCustomBotByGuildID(c.UserContext(), guildID)
-	if err != nil {
-		if errors.Is(err, store.ErrNotFound) {
-			return handlers.NotFound("not_configured", "There is no custom bot configured right now")
-		}
+	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return err
 	}
-
-	if !customBot.TokenUsable() {
+	if customBot == nil || !customBot.TokenUsable() {
 		return handlers.NotFound("not_configured", "There is no custom bot configured right now")
 	}
 	restClient := rest.ClientForToken(customBot.Token)

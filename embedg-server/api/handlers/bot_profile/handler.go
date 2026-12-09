@@ -27,29 +27,26 @@ import (
 const maxImageSize = 8 * 1024 * 1024
 
 type BotProfileHandler struct {
-	manager        *bot_profile.BotProfileManager
-	customBotStore store.CustomBotStore
-	am             *access.AccessManager
-	planStore      store.PlanStore
-	appContext     store.AppContext
-	auditLog       *audit.Logger
+	manager    *bot_profile.BotProfileManager
+	am         *access.AccessManager
+	planStore  store.PlanStore
+	appContext store.AppContext
+	auditLog   *audit.Logger
 }
 
 func New(
 	manager *bot_profile.BotProfileManager,
-	customBotStore store.CustomBotStore,
 	am *access.AccessManager,
 	planStore store.PlanStore,
 	appContext store.AppContext,
 	auditLog *audit.Logger,
 ) *BotProfileHandler {
 	return &BotProfileHandler{
-		manager:        manager,
-		customBotStore: customBotStore,
-		am:             am,
-		planStore:      planStore,
-		appContext:     appContext,
-		auditLog:       auditLog,
+		manager:    manager,
+		am:         am,
+		planStore:  planStore,
+		appContext: appContext,
+		auditLog:   auditLog,
 	}
 }
 
@@ -68,14 +65,9 @@ func (h *BotProfileHandler) HandleGetBotProfile(c *fiber.Ctx) error {
 		return err
 	}
 
-	res, err := h.profileToWire(c, guildID, profile)
-	if err != nil {
-		return err
-	}
-
 	return c.JSON(wire.BotProfileGetResponseWire{
 		Success: true,
-		Data:    res,
+		Data:    h.profileToWire(profile),
 	})
 }
 
@@ -119,14 +111,9 @@ func (h *BotProfileHandler) HandleUpdateBotProfile(c *fiber.Ctx, req wire.BotPro
 	}
 	h.auditLog.Log(c.UserContext(), audit.ChangeEntry(guildID, userID, model.AuditLogEntityBotProfile, model.AuditLogActionUpdated, "", model.AuditLogData{}))
 
-	res, err := h.profileToWire(c, guildID, profile)
-	if err != nil {
-		return err
-	}
-
 	return c.JSON(wire.BotProfileUpdateResponseWire{
 		Success: true,
-		Data:    res,
+		Data:    h.profileToWire(profile),
 	})
 }
 
@@ -148,38 +135,26 @@ func (h *BotProfileHandler) HandleResetBotProfile(c *fiber.Ctx) error {
 	userID := c.Locals("session").(*session.Session).UserID
 	h.auditLog.Log(c.UserContext(), audit.ChangeEntry(guildID, userID, model.AuditLogEntityBotProfile, model.AuditLogActionDeleted, "", model.AuditLogData{}))
 
-	res, err := h.profileToWire(c, guildID, nil)
-	if err != nil {
-		return err
-	}
-
 	return c.JSON(wire.BotProfileResetResponseWire{
 		Success: true,
-		Data:    res,
+		Data:    h.profileToWire(nil),
 	})
 }
 
-func (h *BotProfileHandler) profileToWire(c *fiber.Ctx, guildID common.ID, profile *model.BotProfile) (wire.BotProfileWire, error) {
-	var res wire.BotProfileWire
-
-	customBot, err := h.customBotStore.GetCustomBotByGuildID(c.UserContext(), guildID)
-	if err != nil && !errors.Is(err, store.ErrNotFound) {
-		return res, err
-	}
-	res.CustomBotActive = customBot != nil && customBot.Active()
-
+func (h *BotProfileHandler) profileToWire(profile *model.BotProfile) wire.BotProfileWire {
 	if profile == nil {
-		return res, nil
+		return wire.BotProfileWire{}
 	}
 
 	// The bot's user ID is its application's.
 	botUserID := h.appContext.ApplicationID()
-	res.Nick = profile.Nick
-	res.Bio = profile.Bio
-	res.AvatarURL = profile.AvatarURL(botUserID)
-	res.BannerURL = profile.BannerURL(botUserID)
-	res.UpdatedAt = null.TimeFrom(profile.UpdatedAt)
-	return res, nil
+	return wire.BotProfileWire{
+		Nick:      profile.Nick,
+		Bio:       profile.Bio,
+		AvatarURL: profile.AvatarURL(botUserID),
+		BannerURL: profile.BannerURL(botUserID),
+		UpdatedAt: null.TimeFrom(profile.UpdatedAt),
+	}
 }
 
 // parseImage reads an avatar or banner sent as a data URL. A null value keeps the current image and

@@ -86,19 +86,13 @@ func (m *BotProfileManager) GetBotProfile(ctx context.Context, guildID common.ID
 // Update changes the profile on Discord and stores what Discord made of it. It returns nil when
 // nothing is left that differs from the bot's own profile.
 func (m *BotProfileManager) Update(ctx context.Context, guildID common.ID, userID common.ID, update ProfileUpdate) (*model.BotProfile, error) {
-	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
-	defer cancel()
-
-	member, err := m.rest.UpdateCurrentMember(guildID, discord.CurrentMemberUpdate{
+	member, err := m.updateCurrentMember(ctx, guildID, discord.CurrentMemberUpdate{
 		Nick:   &update.Nick,
 		Bio:    &update.Bio,
 		Avatar: update.Avatar,
 		Banner: update.Banner,
-	}, disrest.WithCtx(ctx))
+	})
 	if err != nil {
-		if ctx.Err() != nil {
-			return nil, ErrRateLimited
-		}
 		return nil, err
 	}
 
@@ -119,24 +113,16 @@ func (m *BotProfileManager) Update(ctx context.Context, guildID common.ID, userI
 
 // Reset puts the bot's own profile back in the guild.
 func (m *BotProfileManager) Reset(ctx context.Context, guildID common.ID) error {
-	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
-	defer cancel()
-
 	empty := ""
-	_, err := m.rest.UpdateCurrentMember(guildID, discord.CurrentMemberUpdate{
+	_, err := m.updateCurrentMember(ctx, guildID, discord.CurrentMemberUpdate{
 		Nick:   &empty,
 		Bio:    &empty,
 		Avatar: omit.NewNilPtr[discord.Icon](),
 		Banner: omit.NewNilPtr[discord.Icon](),
-	}, disrest.WithCtx(ctx))
-	if err != nil {
-		if ctx.Err() != nil {
-			return ErrRateLimited
-		}
-		// The bot left the server, which takes the profile with it.
-		if !common.IsDiscordRestErrorCode(err, disrest.JSONErrorCodeUnknownGuild, disrest.JSONErrorCodeMissingAccess) {
-			return err
-		}
+	})
+	// The bot left the server, which takes the profile with it.
+	if err != nil && !common.IsDiscordRestErrorCode(err, disrest.JSONErrorCodeUnknownGuild, disrest.JSONErrorCodeMissingAccess) {
+		return err
 	}
 
 	return m.store.DeleteBotProfile(ctx, guildID)
@@ -170,6 +156,18 @@ func (m *BotProfileManager) sweep(ctx context.Context) error {
 	}
 
 	return nil
+}
+
+// updateCurrentMember gives up after requestTimeout instead of waiting out Discord's rate limit.
+func (m *BotProfileManager) updateCurrentMember(ctx context.Context, guildID common.ID, update discord.CurrentMemberUpdate) (*discord.Member, error) {
+	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
+	defer cancel()
+
+	member, err := m.rest.UpdateCurrentMember(guildID, update, disrest.WithCtx(ctx))
+	if err != nil && ctx.Err() != nil {
+		return nil, ErrRateLimited
+	}
+	return member, err
 }
 
 func profileEmpty(p model.BotProfile) bool {
