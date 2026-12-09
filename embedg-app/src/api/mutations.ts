@@ -9,6 +9,9 @@ import type {
   SubscriptionActionResponseWire,
   SubscriptionChangePlanPreviewResponseWire,
   SubscriptionChangePlanRequestWire,
+  BotProfileResetResponseWire,
+  BotProfileUpdateRequestWire,
+  BotProfileUpdateResponseWire,
   CustomBotConfigureRequestWire,
   CustomBotConfigureResponseWire,
   CustomBotDisableResponseWire,
@@ -379,6 +382,62 @@ export function useAccessPolicyUpdateMutation() {
         client.setQueryData(["guild", vars.guildId, "access"], res);
       }
       trackOnSuccess("access_policy_updated")(res, vars);
+    },
+  });
+}
+
+// Both change the name and avatar in the editor preview too, so they refetch the branding.
+export function useBotProfileUpdateMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      guildId,
+      req,
+    }: {
+      guildId: string;
+      req: BotProfileUpdateRequestWire;
+    }) => {
+      return fetch(`/api/bot-profile?guild_id=${guildId}`, {
+        method: "PUT",
+        body: JSON.stringify(req),
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }).then((res) =>
+        handleApiResponse<BotProfileUpdateResponseWire>(res.json()),
+      );
+    },
+    onSuccess: (res, vars) => {
+      if (res.success) {
+        queryClient.setQueryData(["bot-profile", vars.guildId], res);
+        queryClient.invalidateQueries({
+          queryKey: ["guild", vars.guildId, "branding"],
+        });
+      }
+      trackOnSuccess("bot_profile_updated")(res, vars);
+    },
+  });
+}
+
+export function useBotProfileResetMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ guildId }: { guildId: string }) => {
+      return fetch(`/api/bot-profile?guild_id=${guildId}`, {
+        method: "DELETE",
+      }).then((res) =>
+        handleApiResponse<BotProfileResetResponseWire>(res.json()),
+      );
+    },
+    onSuccess: (res, vars) => {
+      if (res.success) {
+        queryClient.setQueryData(["bot-profile", vars.guildId], res);
+        queryClient.invalidateQueries({
+          queryKey: ["guild", vars.guildId, "branding"],
+        });
+      }
     },
   });
 }

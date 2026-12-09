@@ -12,6 +12,8 @@ Custom Bots allow you to change the username and avatar for interactive componen
 
 This feature is only available to [Embed Generator Premium](../premium) subscribers.
 
+If you only want a different name and avatar on the bot in your server, the [bot profile](../features/custom-branding#bot-profile) is quicker. You don't need to create a bot for it.
+
 ## Adding Your Custom Bot
 
 Adding a Custom Bot to Embed Generator is pretty easy and usually only takes a few minutes.
@@ -22,7 +24,7 @@ You first have to create an Application in the [Discord Developer Portal](https:
 
 Click on "New Application" and give your Application a name. This is the username that will later be visible to your members. You will now see a page where you can change the Icon of your application. This is the avatar that will later be visible to your members. You can also give your Application a description which will be visible on the user profile of your Custom Bot.
 
-Once you are happy with the appearance of Custom Bot continue by clicking on "Bot" on the left side of the screen. Here you can grab the token for your Application by clicking on "Reset Token". Once you have the token you are done on Discord Developer Portal and you can go back to the [Custom Bot tab of Server Settings](https://message.style/app/settings/custom-bot) on message.style.
+Once you are happy with the appearance of Custom Bot continue by clicking on "Bot" on the left side of the screen. Here you can grab the token for your Application by clicking on "Reset Token". Once you have the token you are done on Discord Developer Portal and you can go back to the [Bot Profile tab of Server Settings](https://message.style/app/settings/bot-profile) on message.style and click "Use your own bot instead".
 
 ![Custom Bot Developer Portal](./custom-bots-devportal.webp)
 
@@ -52,10 +54,11 @@ For even more customizability you can set a Custom Status for your Custom Bot. Y
 
 ### Changing The Custom Bot
 
-To use a different bot later, click on "Change Token" at the bottom of the Custom Bot tab.
+To use a different bot later, click on "Change Token" at the bottom of the Custom Bot section.
 
 ## Caveats & Limitations
 
 - You have to keep the Embed Generator bot on your server even if you have a Custom Bot configured
 - Once you add a Custom Bot you won't be able to update messages that have been created before adding the Custom Bot
 - Responses to [Interactive Components](./interactive-components) will only use the Custom Bot if they have been created after the Custom Bot has been added
+- If your server's Premium ends, the Custom Bot is paused. Its buttons, select menus and commands tell members that it's paused. It starts again on its own when you renew, with the same settings

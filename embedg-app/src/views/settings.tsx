@@ -11,7 +11,7 @@ import LogginSuggest from "../components/LoginSuggest";
 import PageHeader from "../components/PageHeader";
 import SettingsAccess from "../components/SettingsAccess";
 import SettingsAuditLog from "../components/SettingsAuditLog";
-import SettingsCustomBot from "../components/SettingsCustomBot";
+import SettingsBotProfile from "../components/SettingsBotProfile";
 import SettingsWebhooks from "../components/SettingsWebhooks";
 import { useSendSettingsStore } from "../state/sendSettings";
 
@@ -19,7 +19,11 @@ const TABS = [
   { path: "access", label: "Access", element: <SettingsAccess /> },
   { path: "audit-log", label: "Audit Log", element: <SettingsAuditLog /> },
   { path: "webhooks", label: "Webhooks", element: <SettingsWebhooks /> },
-  { path: "custom-bot", label: "Custom Bot", element: <SettingsCustomBot /> },
+  {
+    path: "bot-profile",
+    label: "Bot Profile",
+    element: <SettingsBotProfile />,
+  },
 ];
 
 export default function SettingsView() {
@@ -52,6 +56,9 @@ export default function SettingsView() {
     ? guilds.data.find((g) => g.id === guildId)
     : undefined;
 
+  // The custom bot moved into the Bot Profile tab. Bookmarks of its old tab land there.
+  if (tab === "custom-bot")
+    return <Navigate replace to="/settings/bot-profile" />;
   const current = TABS.find((t) => t.path === tab);
   if (!current) return <Navigate replace to="/settings/access" />;
 

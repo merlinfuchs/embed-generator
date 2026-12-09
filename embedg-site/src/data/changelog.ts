@@ -18,6 +18,16 @@ export interface ChangeDay {
 
 export const changelog: ChangeDay[] = [
   {
+    date: "2026-12-09",
+    changes: [
+      {
+        title: "Bot profiles",
+        text: "Give the bot your own name, avatar, banner, and bio in your server, without creating a bot of your own. Set them in the Bot Profile tab of Server Settings. It's part of Premium, and other servers keep the normal profile.",
+        href: "/docs/features/custom-branding#bot-profile",
+      },
+    ],
+  },
+  {
     date: "2026-12-07",
     changes: [
       {

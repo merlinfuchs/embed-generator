@@ -210,6 +210,15 @@ export default function SettingsCustomBot() {
             </div>
           </div>
           <div className="flex flex-col text-mist-300 space-y-5 mb-10">
+            {customBot.data.plan_paused && (
+              <div className="flex items-center space-x-2">
+                <XCircleIcon className="h-6 w-6 text-red flex-none" />
+                <div>
+                  The bot is paused because this server no longer has Premium.
+                  It starts again on its own when you renew.
+                </div>
+              </div>
+            )}
             <div className="flex items-center space-x-2">
               {customBot.data.token_valid ? (
                 <>

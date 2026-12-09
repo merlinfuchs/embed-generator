@@ -34,6 +34,7 @@ const FILTERS = [
   { value: "sticky_message", label: "Sticky messages" },
   { value: "form", label: "Forms" },
   { value: "custom_command", label: "Commands" },
+  { value: "bot_profile", label: "Bot profile" },
   { value: "custom_bot", label: "Custom bot" },
   { value: "access", label: "Access" },
   { value: "webhook", label: "Webhooks" },
@@ -369,6 +370,12 @@ function describe(entry: AuditLogEntryWire, refs: Lookups): ReactNode {
         default:
           return <>{who} disabled the custom bot</>;
       }
+    case "bot_profile":
+      return entry.action === "deleted" ? (
+        <>{who} reset the bot's profile</>
+      ) : (
+        <>{who} changed the bot's profile</>
+      );
     case "access":
       return <>{who} changed who has access</>;
     case "webhook":

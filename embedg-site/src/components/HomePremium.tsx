@@ -4,8 +4,8 @@ import { CheckIcon } from "@heroicons/react/24/solid";
 const perks = [
   "Up to 100 saved messages",
   "10 actions per button instead of 3",
-  "A custom bot with your own name and avatar",
-  "Custom slash commands",
+  "Your own name and avatar on the bot in your server",
+  "Custom slash commands on your own bot",
   "More recurring scheduled messages",
   "More AI assistant prompts",
 ];

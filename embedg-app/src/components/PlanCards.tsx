@@ -41,7 +41,8 @@ function highlights(plan: PremiumPlanWire, previous?: PremiumPlanWire) {
   const items: Highlight[] = previous
     ? [{ text: `Everything in ${previous.plan}` }]
     : [
-        { text: "A custom bot with your own name and avatar" },
+        { text: "Your own name and avatar on the bot in your server" },
+        { text: "A custom bot for custom commands" },
         { text: "Buttons and commands that send messages to other channels" },
       ];
 

@@ -82,8 +82,8 @@ export default function CommandsView() {
           count={`${commandCount} / ${maxCommands}`}
         >
           You can create custom commands to add more functionality to your
-          custom bot. You need to configure a custom bot first which is
-          available to servers with premium in Server Settings.
+          custom bot. Set up a custom bot first in the Bot Profile tab of Server
+          Settings. It's available to servers with Premium.
         </PageHeader>
         {user?.success ? (
           guildsQuery.isLoading || commandsQuery.isLoading ? (
