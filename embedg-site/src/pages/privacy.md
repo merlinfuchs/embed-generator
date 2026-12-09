@@ -34,7 +34,9 @@ We do not process sensitive personal information.
 
 **Webhooks in Discord servers.** When our bot is in a Discord server, we keep a record of the webhooks in the channels where the bot has the Manage Webhooks permission. The record holds each webhook's ID, name, avatar, channel, and the Discord user ID of whoever created it. We never store webhook tokens. The record lets server staff find out who created a webhook, even after it was deleted. We delete it a year after the webhook is deleted or our bot leaves the server.
 
-**Activity in Discord servers.** When you change something for a server in Embed Generator, we record what you did, when, and your Discord user ID. That covers sending and editing messages, including scheduled messages and messages sent with /embed, and changes to saved messages, scheduled messages, forms, the custom bot, and who has access. The record holds the IDs and names of what changed, never the content of messages. It lets the server's staff see who did what. We delete it after 30 days.
+**Activity in Discord servers.** When you change something for a server in Embed Generator, we record what you did, when, and your Discord user ID. That covers sending and editing messages, including scheduled messages and messages sent with /embed, and changes to saved messages, scheduled messages, event triggers, forms, the custom bot, and who has access. The record holds the IDs and names of what changed, never the content of messages. It lets the server's staff see who did what. We delete it after 30 days.
+
+**Members joining and leaving.** When a server sets up an event trigger for members joining or leaving, like a welcome or goodbye message, Discord tells our bot when someone joins or leaves that server. We use the member's name, mention, and avatar to fill in the message and post it in the channel the server picked. We don't store anything about the member. In servers without such an event trigger, the bot ignores these events.
 
 All personal information that you provide to us must be true, complete, and accurate, and you must notify us of any changes to it.
 
@@ -164,4 +166,4 @@ Alte Str. 5
 04229 Leipzig  
 Germany
 
-_Last updated December 1, 2026_
+_Last updated December 9, 2026_
