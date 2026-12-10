@@ -38,6 +38,8 @@ We do not process sensitive personal information.
 
 **Members joining and leaving.** When a server sets up an event trigger for members joining or leaving, like a welcome or goodbye message, Discord tells our bot when someone joins or leaves that server. We use the member's name, mention, and avatar to fill in the message and post it in the channel the server picked. We don't store anything about the member. In servers without such an event trigger, the bot ignores these events.
 
+**Newsletter.** If you sign up for the newsletter on our website, we collect your email address. The form sends it to our server at merlinfuchs.com, which passes it to Brevo, the service that sends our emails. Brevo then emails you a link to confirm, and your address is only added to the list once you click it. Brevo keeps a record of when you signed up and confirmed, which shows that you agreed to get the emails. We use your address only to send you the newsletter. Every email has a link to unsubscribe. See [Brevo's privacy policy](https://www.brevo.com/legal/privacypolicy/).
+
 All personal information that you provide to us must be true, complete, and accurate, and you must notify us of any changes to it.
 
 ## Information Collected Automatically
@@ -57,6 +59,7 @@ We process your personal information to:
 - provide the Services you request
 - understand how the Services are used, so we can improve them
 - fulfill and manage your orders, payments, and refunds
+- send you the newsletter, if you signed up for it
 - protect the Services against abuse, fraud, and security incidents
 - comply with our legal obligations
 - protect an individual's vital interests, such as to prevent harm
@@ -79,7 +82,7 @@ If you are located in Canada, we process your information based on your express 
 
 We do not sell your personal information and we do not share it for advertising purposes.
 
-We share information with the service providers that run the Services on our behalf, such as our hosting and infrastructure providers, under a contract that obliges them to protect it. When you buy a plan, we share the details needed for the order with Paddle or Discord, as described under Payment data above. We may also share or transfer your information in connection with, or during negotiations of, a merger, a sale of company assets, financing, or an acquisition of all or part of our business.
+We share information with the service providers that run the Services on our behalf, such as our hosting and infrastructure providers, under a contract that obliges them to protect it. When you buy a plan, we share the details needed for the order with Paddle or Discord, as described under Payment data above. When you sign up for the newsletter, your email address is stored by Brevo (Sendinblue SAS, France), which sends the newsletter for us. We may also share or transfer your information in connection with, or during negotiations of, a merger, a sale of company assets, financing, or an acquisition of all or part of our business.
 
 ## Cookies and Tracking Technologies
 
@@ -94,6 +97,8 @@ We use this information only for the purposes described in this notice. We do no
 ## How Long We Keep Your Information
 
 We keep your personal information only as long as necessary for the purposes set out in this notice, unless a longer retention period is required or permitted by law (such as tax or accounting requirements). Apart from the webhook records and server activity described above, no purpose in this notice requires us to keep your personal information for longer than you have an account with us.
+
+We keep your newsletter address until you unsubscribe. After that we keep it only to make sure you stay unsubscribed. To have it deleted entirely, email privacy@message.style.
 
 When we no longer have a legitimate business need to process your personal information, we delete or anonymize it. If that is not possible, for example because it is stored in backup archives, we securely store it and isolate it from further processing until deletion is possible.
 
@@ -166,4 +171,4 @@ Alte Str. 5
 04229 Leipzig  
 Germany
 
-_Last updated December 9, 2026_
+_Last updated December 10, 2026_

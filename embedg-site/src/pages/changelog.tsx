@@ -1,5 +1,6 @@
 import React from "react";
 import { ClosingCta, LandingPage } from "../components/landing";
+import NewsletterForm from "../components/NewsletterForm";
 import { changelog, ChangeDay } from "../data/changelog";
 
 const TITLE = "Changelog: what's new in Embed Generator";
@@ -126,6 +127,7 @@ export default function Changelog(): JSX.Element {
             started as a bot in 2018, and it's been open source on GitHub since
             2022.
           </p>
+          <NewsletterForm lead="Get these updates by email." className="mt-10" />
         </div>
       </section>
 

@@ -111,7 +111,7 @@ Exact names of commands, settings, and pages users see:
 - Plans: Free, Premium, and Ultimate.
 - Buttons on the Premium page: Get Premium, Get Ultimate, Upgrade to Ultimate, Log in to get Premium, Activate Premium, Pay once instead, Change payment method, Cancel subscription, Keep my subscription, Switch to Premium, Switch to yearly billing, Switch to monthly billing, Manage Subscription. Above the cards: the Monthly and Yearly switch, with a "2 months free" badge worked out from the prices. Below the cards: Compare all features, which opens /pricing, and Subscribe in Discord instead. Upsells elsewhere in the app say Buy in Discord.
 - Pricing page: message.style/pricing, with Free, Premium, and Ultimate cards, a table of every limit, and an FAQ.
-- Links: message.style/pricing, /premium (leads to /pricing), /premium/discord (Discord's store), /invite, /discord (support server), /source (GitHub), status.message.style.
+- Links: message.style/pricing, /premium (leads to /pricing), /premium/discord (Discord's store), /invite, /discord (support server), /source (GitHub), /newsletter (email signup), status.message.style.
 - Discord permissions by Discord's names, like Manage Webhooks, which /embed needs.
 
 Words users use:

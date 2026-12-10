@@ -8,6 +8,9 @@ source scripts/lib.sh
 
 ensure_pnpm
 
+# Only message.style shows the newsletter form, self-hosted builds leave this unset.
+export NEWSLETTER_URL="${NEWSLETTER_URL:-https://merlinfuchs.com/newsletter/subscribe/embed-generator}"
+
 echo "==> building embedg-site"
 (cd embedg-site && pnpm install --frozen-lockfile && pnpm build)
 
