@@ -79,3 +79,13 @@ func NewSelectProvider(mentions string, ids string) Provider {
 		env["selected_ids"] = ids
 	}
 }
+
+// NewMemberProvider adds a member as user and member, like the one who used a component. The
+// editor's preview shows the logged in user with it.
+func NewMemberProvider(src Source, guildID common.ID, member discord.Member) Provider {
+	return func(env Env) {
+		user := newMemberEnv(src, guildID, member)
+		env["user"] = user
+		env["member"] = user
+	}
+}

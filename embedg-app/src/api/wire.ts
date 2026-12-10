@@ -1028,3 +1028,64 @@ export interface UserWire {
   is_tester: boolean;
 }
 export type UserResponseWire = APIResponse<UserWire>;
+
+//////////
+// source: variables.go
+
+/**
+ * VariableWire is a variable or a field of one. Type is text, number, boolean, object or list. A
+ * list has the fields of its items.
+ */
+export interface VariableWire {
+  name: string;
+  description: string;
+  type: string;
+  fields: VariableWire[];
+}
+export interface VariableFunctionWire {
+  name: string;
+  signature: string;
+  description: string;
+}
+export interface VariablesWire {
+  variables: VariableWire[];
+  functions: VariableFunctionWire[];
+}
+export type GetVariablesResponseWire = APIResponse<VariablesWire>;
+export interface VariablesPreviewRequestWire {
+  /**
+   * Scope is webhook, message, component, command or form.
+   */
+  scope: string;
+  /**
+   * GuildID and ChannelID are where the message is sent. Without a server, the variables show
+   * as their names in brackets.
+   */
+  guild_id: null | string;
+  channel_id: null | string;
+  texts: string[];
+}
+/**
+ * PlaceholderPreviewWire is what a placeholder is replaced with, or why it's sent as written.
+ * Start and End count UTF-16 code units, like JavaScript, and include the braces.
+ */
+export interface PlaceholderPreviewWire {
+  start: number /* int */;
+  end: number /* int */;
+  value: null | string;
+  /**
+   * Reason is unknown, unavailable, invalid, failed, empty or too_long when there's no value.
+   */
+  reason: string;
+  /**
+   * Detail is the name for unknown and unavailable, and the error for invalid and failed.
+   */
+  detail: string;
+}
+/**
+ * VariablesPreviewWire has the placeholders of each text of the request, in the same order.
+ */
+export interface VariablesPreviewWire {
+  texts: PlaceholderPreviewWire[][];
+}
+export type VariablesPreviewResponseWire = APIResponse<VariablesPreviewWire>;
