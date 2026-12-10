@@ -6,6 +6,7 @@ import {
   fieldKeyFromLabel,
   fieldType,
   optionValueFromLabel,
+  formVariableFields,
 } from "./FormFields";
 
 const field = (values: Partial<FormFieldWire> = {}): FormFieldWire => ({
@@ -70,12 +71,15 @@ describe("fieldType", () => {
 describe("answersText", () => {
   it("lists every answer under its label", () => {
     expect(
-      answersText([
-        field(),
-        field({ key: "target", label: "Who {{.User}} *is*" }),
-        field({ key: "", label: "Unnamed" }),
-        field({ key: "", type: "text_display", content: "Read first" }),
-      ]),
+      answersText(
+        [
+          field(),
+          field({ key: "target", label: "Who {{.User}} *is*" }),
+          field({ key: "", label: "Unnamed" }),
+          field({ key: "", type: "text_display", content: "Read first" }),
+        ],
+        false,
+      ),
     ).toBe(
       [
         "New answers from {{.User.Mention}}",
@@ -83,5 +87,29 @@ describe("answersText", () => {
         "**Who .User is:** {{.Form.target}}",
       ].join("\n"),
     );
+  });
+
+  it("uses the new variables when the actions have them", () => {
+    expect(
+      answersText([field(), field({ key: "my-key", label: "Other" })], true),
+    ).toBe(
+      [
+        "New answers from {user.mention}",
+        "**Reason:** {form.reason}",
+        '**Other:** {form["my-key"]}',
+      ].join("\n"),
+    );
+  });
+});
+
+describe("formVariableFields", () => {
+  it("lists answers under form and picks under form_ids", () => {
+    const res = formVariableFields([
+      field(),
+      field({ key: "who", label: "Who", type: "user" }),
+      field({ key: "", type: "text_display", content: "Read first" }),
+    ]);
+    expect(res.form.map((f) => f.name)).toEqual(["reason", "who"]);
+    expect(res.form_ids.map((f) => f.name)).toEqual(["who"]);
   });
 });

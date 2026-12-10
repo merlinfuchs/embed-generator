@@ -27,7 +27,7 @@ Every field has:
 - An optional **Placeholder**, the grey hint text. Text boxes and select menus have one.
 - **Required**, for questions members have to answer before they can submit. A single checkbox is never required.
 
-A **Text Display** has no label, variable name, or answer. Its **Content** is the text the form shows at that spot, in Markdown. Variables like `{{.User}}` aren't filled in there. All text displays of a form share Discord's limit of 4000 characters. A text display counts toward the 5 fields, and a form needs at least one field that members answer.
+A **Text Display** has no label, variable name, or answer. Its **Content** is the text the form shows at that spot, in Markdown. Variables like `{user}` aren't filled in there. All text displays of a form share Discord's limit of 4000 characters. A text display counts toward the 5 fields, and a form needs at least one field that members answer.
 
 Text fields also have:
 
@@ -56,11 +56,11 @@ Discord only shows a pop-up as the first answer to a click or command. So Show F
 
 ## Using What Members Entered
 
-In a form's actions, `{{.Form.variable_name}}` puts in the answer to a field, using the field's variable name. For a text field, it's what the member typed. If an optional field was left empty, the variable is empty too.
+In a form's actions, `{form.variable_name}` puts in the answer to a field, using the field's variable name. For a text field, it's what the member typed. If an optional field was left empty, the variable is empty too.
 
 For the other types:
 
-| Type                           | `{{.Form.variable_name}}`                                             | `{{.FormIDs.variable_name}}`                          |
+| Type                           | `{form.variable_name}`                                                | `{form_ids.variable_name}`                            |
 | ------------------------------ | --------------------------------------------------------------------- | ----------------------------------------------------- |
 | User, role, channel select     | Mentions of what was picked, separated by spaces, like `<@123> <@456>` | The IDs, separated by spaces                          |
 | Select menu, radio, checkboxes | The labels of the picked options, separated by commas                 | The values of the picked options, separated by commas |
@@ -71,16 +71,16 @@ Picks from a user, role, or channel select show up as mentions in your reply.
 A form with a field called `reason` can reply with:
 
 ```
-Thanks {{.User.Mention}}, your report was received. You wrote: {{.Form.reason}}
+Thanks {user}, your report was received. You wrote: {form.reason}
 ```
 
-`{{.FormIDs.variable_name}}` helps in conditions. `{{if eq .FormIDs.agreed "true"}}Thanks for agreeing!{{end}}` only replies to members who checked a box called `agreed`.
+`{form_ids.variable_name}` helps in conditions. `{form_ids.agreed == "true" ? "Thanks for agreeing!" : ""}` only thanks members who checked a box called `agreed`.
 
 The other [variables](./variables), like the member's name or the server's name, work in a form's actions too.
 
 To send the answers to your moderators, click **Post Answers to a Channel** under your form's actions and pick a staff channel. It adds an action that posts every answer under its question, and you can edit the text like any other response. Sending to another channel needs [Premium](../premium).
 
-A form with a user select called `target` and a text field called `reason` can post `{{.User.Mention}} reported {{.Form.target}}: {{.Form.reason}}`.
+A form with a user select called `target` and a text field called `reason` can post `{user} reported {form.target}: {form.reason}`.
 
 ## Sending Answers to Other Tools
 
@@ -111,7 +111,7 @@ Each submission is a `POST` request with a JSON body like this:
 }
 ```
 
-`value` and `ids` hold what `{{.Form.variable_name}}` and `{{.FormIDs.variable_name}}` give you, with `ids` as a list. `guild_id` is your server's ID.
+`value` and `ids` hold what `{form.variable_name}` and `{form_ids.variable_name}` give you, with `ids` as a list. `guild_id` is your server's ID.
 
 ### Checking That Answers Come From Embed Generator
 

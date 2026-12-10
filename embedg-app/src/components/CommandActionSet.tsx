@@ -8,6 +8,11 @@ import { AutoAnimate } from "../util/autoAnimate";
 import { usePremiumGuildFeatures } from "../util/premium";
 import LimitButton from "./LimitButton";
 import { useCommandActionsStore } from "../state/actions";
+import type { VariableWire } from "../api/wire";
+import {
+  ActionSetVariablesProvider,
+  LegacyVariablesNotice,
+} from "./VariablesProvider";
 
 interface Props {
   cmdId: string;
@@ -21,6 +26,8 @@ interface Props {
   userSources?: ActionUserSource[];
   /** Only members with certain permissions can run the actions, like a command's Who can use it. */
   restricted?: boolean;
+  /** The fields of variables only the editor knows, like args for the options of a command. */
+  variableFields?: Record<string, VariableWire[]>;
 }
 
 export default function ActionSet({
@@ -30,6 +37,7 @@ export default function ActionSet({
   answersText,
   userSources,
   restricted,
+  variableFields,
 }: Props) {
   const useStore = store ?? useCommandActionsStore;
   const features = usePremiumGuildFeatures();
@@ -44,6 +52,13 @@ export default function ActionSet({
   const [addAction, clearActions] = useStore(
     useShallow((state) => [state.addAction, state.clearActions]),
   );
+  const actionSet = useStore((state) => state.actions[cmdId]);
+
+  function enableVariables() {
+    const { actions: sets, setActionSet } = useStore.getState();
+    const set = sets[cmdId];
+    if (set) setActionSet(cmdId, { ...set, variables: "expr" });
+  }
 
   function add() {
     addAction(cmdId, {
@@ -67,67 +82,81 @@ export default function ActionSet({
   }
 
   return (
-    <Collapsable
-      id={`actions.${cmdId}`}
-      validationPathPrefix={`actions.${cmdId}`}
-      title="Actions"
-      extra={
-        <div className="text-sm italic font-light text-mist-400">
-          {actions.length} / {maxActions}
-        </div>
-      }
+    <ActionSetVariablesProvider
+      scope={inForm ? "form" : "command"}
+      loadKey={cmdId}
+      read={() => useStore.getState().actions[cmdId]}
+      variables={actionSet?.variables}
+      setVariables={enableVariables}
+      fields={variableFields}
     >
-      <AutoAnimate className="space-y-2">
-        {actions.map((id, i) => (
-          <CommandAction
-            cmdId={cmdId}
-            actionIndex={i}
-            key={id}
-            store={useStore}
-            inForm={inForm}
-            userSources={userSources}
-            restricted={restricted}
-          />
-        ))}
-      </AutoAnimate>
-      <div className="flex flex-wrap gap-3 mt-3 text-sm">
-        <LimitButton
-          limit="max_actions_per_component"
-          features={features}
-          count={actions.length}
-          className="bg-azure-500 px-3 py-2 rounded-lg transition-colors hover:bg-azure-400 text-white whitespace-nowrap"
-          onClick={add}
-        >
-          Add Action
-        </LimitButton>
-        {answersText !== undefined && (
+      <Collapsable
+        id={`actions.${cmdId}`}
+        validationPathPrefix={`actions.${cmdId}`}
+        title="Actions"
+        extra={
+          <div className="text-sm italic font-light text-mist-400">
+            {actions.length} / {maxActions}
+          </div>
+        }
+      >
+        <LegacyVariablesNotice
+          value={actionSet}
+          what={inForm ? "form" : "command"}
+          onEnable={enableVariables}
+        />
+        <AutoAnimate className="space-y-2">
+          {actions.map((id, i) => (
+            <CommandAction
+              cmdId={cmdId}
+              actionIndex={i}
+              key={id}
+              store={useStore}
+              inForm={inForm}
+              userSources={userSources}
+              restricted={restricted}
+            />
+          ))}
+        </AutoAnimate>
+        <div className="flex flex-wrap gap-3 mt-3 text-sm">
           <LimitButton
             limit="max_actions_per_component"
             features={features}
             count={actions.length}
-            className={
-              advancedLocked
-                ? "px-3 py-2 rounded-lg border-2 border-amber-400/40 text-amber-300 hover:bg-amber-400/10 hover:border-amber-400/70 transition-colors inline-flex items-center space-x-2 text-left"
-                : "px-3 py-2 rounded-lg border-2 border-white/15 hover:bg-white/5 hover:border-white/30 transition-colors text-white text-left"
-            }
-            onClick={() => addPostAnswers(answersText)}
+            className="bg-azure-500 px-3 py-2 rounded-lg transition-colors hover:bg-azure-400 text-white whitespace-nowrap"
+            onClick={add}
           >
-            {/* At the limit the button shows its own icon. */}
-            {advancedLocked && actions.length < maxActions && (
-              <SparklesIcon className="h-4 w-4 flex-none" />
-            )}
-            <span>
-              Post Answers to a Channel{advancedLocked ? " (Premium)" : ""}
-            </span>
+            Add Action
           </LimitButton>
-        )}
-        <button
-          className="px-3 py-2 rounded-lg border-2 border-red/70 hover:bg-red hover:border-red transition-colors text-white whitespace-nowrap"
-          onClick={() => clearActions(cmdId)}
-        >
-          Clear Actions
-        </button>
-      </div>
-    </Collapsable>
+          {answersText !== undefined && (
+            <LimitButton
+              limit="max_actions_per_component"
+              features={features}
+              count={actions.length}
+              className={
+                advancedLocked
+                  ? "px-3 py-2 rounded-lg border-2 border-amber-400/40 text-amber-300 hover:bg-amber-400/10 hover:border-amber-400/70 transition-colors inline-flex items-center space-x-2 text-left"
+                  : "px-3 py-2 rounded-lg border-2 border-white/15 hover:bg-white/5 hover:border-white/30 transition-colors text-white text-left"
+              }
+              onClick={() => addPostAnswers(answersText)}
+            >
+              {/* At the limit the button shows its own icon. */}
+              {advancedLocked && actions.length < maxActions && (
+                <SparklesIcon className="h-4 w-4 flex-none" />
+              )}
+              <span>
+                Post Answers to a Channel{advancedLocked ? " (Premium)" : ""}
+              </span>
+            </LimitButton>
+          )}
+          <button
+            className="px-3 py-2 rounded-lg border-2 border-red/70 hover:bg-red hover:border-red transition-colors text-white whitespace-nowrap"
+            onClick={() => clearActions(cmdId)}
+          >
+            Clear Actions
+          </button>
+        </div>
+      </Collapsable>
+    </ActionSetVariablesProvider>
   );
 }

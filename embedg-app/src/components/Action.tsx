@@ -476,6 +476,7 @@ export default function Action({
               maxLength={2000}
               value={action.text}
               onChange={(v) => setText(v)}
+              variables={false}
             />
           ) : action.type === 1 ||
             action.type === 6 ||
@@ -573,6 +574,8 @@ export default function Action({
                   value={action.text || ""}
                   onChange={(v) => setText(v)}
                   controls={true}
+                  // Sent as it is, the server doesn't fill in its variables.
+                  variables={false}
                 />
               )}
             </>
@@ -605,6 +608,8 @@ export default function Action({
                   value={action.text || ""}
                   onChange={(v) => setText(v)}
                   controls={true}
+                  // Sent as it is, the server doesn't fill in its variables.
+                  variables={false}
                 />
               )}
             </>

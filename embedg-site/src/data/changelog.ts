@@ -25,6 +25,11 @@ export const changelog: ChangeDay[] = [
         text: "Give the bot your own name, avatar, banner, and bio in your server, without creating a bot of your own. Set them in the Bot Profile tab of Server Settings. It's part of Embed Generator Premium. Other servers keep the normal profile.",
         href: "/docs/features/custom-branding#bot-profile",
       },
+      {
+        title: "Variables in single braces",
+        text: 'Write variables like {user.mention} or {server.member_count} in single braces. A variable can hold a condition, like {server.member_count > 1000 ? "big" : "small"}, and functions for lists and timestamps. Placeholders from Discohook work too. Messages, commands, and forms with the old double-brace variables keep working.',
+        href: "/docs/guides/variables",
+      },
     ],
   },
   {

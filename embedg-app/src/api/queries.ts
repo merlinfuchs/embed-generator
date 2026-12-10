@@ -1,6 +1,7 @@
 import {
   keepPreviousData,
   useInfiniteQuery,
+  useQueries,
   useQuery,
 } from "@tanstack/react-query";
 import type {
@@ -34,6 +35,9 @@ import type {
   ScheduledMessageRunsResponseWire,
   ScheduledMessageScheduleWire,
   StickyMessageListResponseWire,
+  GetVariablesResponseWire,
+  VariablesPreviewRequestWire,
+  VariablesPreviewResponseWire,
 } from "./wire";
 import type { APIResponse } from "./base";
 
@@ -463,5 +467,40 @@ export function useScheduledMessageRunsQuery(
       ).then((res) => handleApiResponse(res.json())),
     enabled: !!guildId,
     placeholderData: keepPreviousData,
+  });
+}
+
+// The variables of a scope only change with a deploy.
+// The variables of each scope, fetched once each while enabled.
+export function useVariablesQueries(scopes: string[], enabled: boolean) {
+  return useQueries({
+    queries: scopes.map((scope) => ({
+      queryKey: ["variables", scope],
+      queryFn: (): Promise<GetVariablesResponseWire> =>
+        fetch(`/api/variables?scope=${scope}`).then((res) =>
+          handleApiResponse(res.json()),
+        ),
+      enabled,
+      staleTime: Number.POSITIVE_INFINITY,
+    })),
+  });
+}
+
+// What the placeholders of a message are filled in with, null until there is a message to ask about.
+export function useVariablesPreviewQuery(
+  req: VariablesPreviewRequestWire | null,
+) {
+  return useQuery<VariablesPreviewResponseWire>({
+    queryKey: ["variables-preview", req],
+    queryFn: () =>
+      fetch("/api/variables/preview", {
+        method: "POST",
+        body: JSON.stringify(req),
+        headers: { "Content-Type": "application/json" },
+      }).then((res) => handleApiResponse(res.json())),
+    enabled: !!req,
+    placeholderData: keepPreviousData,
+    // The values change rarely, like a server's member count.
+    staleTime: 60_000,
   });
 }
