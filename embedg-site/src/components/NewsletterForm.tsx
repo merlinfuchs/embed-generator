@@ -15,11 +15,9 @@ const statusText: Partial<Record<Status, string>> = {
 // Renders nothing when the build has no NEWSLETTER_URL, see docusaurus.config.ts.
 export default function NewsletterForm({
   lead,
-  compact = false,
   className,
 }: {
   lead?: string;
-  compact?: boolean;
   className?: string;
 }): JSX.Element | null {
   const id = useId();
@@ -55,25 +53,14 @@ export default function NewsletterForm({
   if (!endpoint) return null;
 
   return (
-    <div
-      className={clsx(
-        compact &&
-          "grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:items-start lg:gap-12",
-        className,
-      )}
-    >
-      <div className={compact ? undefined : "mb-4"}>
+    <div className={className}>
+      <div className="mb-4">
         {lead && (
           <p className="mb-1.5 mt-0 font-display text-base font-bold tracking-tight text-mist-100">
             {lead}
           </p>
         )}
-        <p
-          className={clsx(
-            "m-0 max-w-xl leading-relaxed",
-            compact ? "text-sm text-mist-400" : "text-base text-mist-400",
-          )}
-        >
+        <p className="m-0 max-w-xl text-base leading-relaxed text-mist-400">
           Get updates from Merlin, the developer of Embed Generator, about Embed
           Generator and other new projects. You'll only get an email when
           there's something worth sending.
@@ -91,10 +78,7 @@ export default function NewsletterForm({
             required
             autoComplete="email"
             placeholder="you@example.com"
-            className={clsx(
-              "box-border min-w-0 flex-1 rounded-lg border border-solid border-white/10 bg-white/[0.03] px-3.5 font-sans text-sm text-mist-100 outline-none placeholder:text-mist-500 focus:border-azure-400",
-              compact ? "h-10" : "h-11",
-            )}
+            className="box-border h-11 min-w-0 flex-1 rounded-lg border border-solid border-white/10 bg-white/[0.03] px-3.5 font-sans text-sm text-mist-100 outline-none placeholder:text-mist-500 focus:border-azure-400"
           />
           {/* Left empty by people. Bots that fill every field get dropped by the server. */}
           <input
@@ -108,10 +92,7 @@ export default function NewsletterForm({
           <button
             type="submit"
             disabled={status === "submitting"}
-            className={clsx(
-              "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-azure-500 px-4 font-display text-sm font-bold tracking-tight text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition-colors duration-200 hover:bg-azure-400 disabled:cursor-not-allowed disabled:opacity-60",
-              compact ? "h-10" : "h-11",
-            )}
+            className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-azure-500 px-4 font-display text-sm font-bold tracking-tight text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition-colors duration-200 hover:bg-azure-400 disabled:cursor-not-allowed disabled:opacity-60"
           >
             Subscribe
           </button>

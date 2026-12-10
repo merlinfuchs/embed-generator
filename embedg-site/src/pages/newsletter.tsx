@@ -8,7 +8,7 @@ const DESCRIPTION =
 
 export default function Newsletter(): JSX.Element {
   return (
-    <LandingPage title={TITLE} description={DESCRIPTION} footerSignup={false}>
+    <LandingPage title={TITLE} description={DESCRIPTION}>
       <section className="relative overflow-hidden">
         <div
           aria-hidden

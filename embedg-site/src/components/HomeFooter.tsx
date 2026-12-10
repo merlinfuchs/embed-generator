@@ -1,5 +1,5 @@
 import React from "react";
-import NewsletterForm from "./NewsletterForm";
+import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 
 const columns = [
   {
@@ -40,6 +40,7 @@ const columns = [
     links: [
       { label: "Discord", href: "/discord", external: true },
       { label: "GitHub", href: "/source", external: true },
+      { label: "Newsletter", href: "/newsletter" },
       { label: "Status", href: "https://status.message.style", external: true },
     ],
   },
@@ -55,12 +56,10 @@ const columns = [
   },
 ];
 
-// Pages that show the signup form in their content turn off the one in the footer.
-export default function HomeFooter({
-  signup = true,
-}: {
-  signup?: boolean;
-}): JSX.Element {
+export default function HomeFooter(): JSX.Element {
+  // /newsletter is only built with NEWSLETTER_URL, see docusaurus.config.ts.
+  const newsletter =
+    !!useDocusaurusContext().siteConfig.customFields?.newsletterUrl;
   return (
     <footer className="border-0 border-t border-solid border-white/5 bg-ink-950">
       <div className="mx-auto max-w-7xl px-5 py-14 md:px-8">
@@ -80,27 +79,23 @@ export default function HomeFooter({
                 {c.title}
               </div>
               <div className="flex flex-col gap-2">
-                {c.links.map((l) => (
-                  <a
-                    key={l.href}
-                    href={l.href}
-                    target={l.external ? "_blank" : undefined}
-                    rel={l.external ? "noreferrer" : undefined}
-                    className="text-sm text-mist-400 hover:text-mist-100"
-                  >
-                    {l.label}
-                  </a>
-                ))}
+                {c.links
+                  .filter((l) => newsletter || l.href !== "/newsletter")
+                  .map((l) => (
+                    <a
+                      key={l.href}
+                      href={l.href}
+                      target={l.external ? "_blank" : undefined}
+                      rel={l.external ? "noreferrer" : undefined}
+                      className="text-sm text-mist-400 hover:text-mist-100"
+                    >
+                      {l.label}
+                    </a>
+                  ))}
               </div>
             </div>
           ))}
         </div>
-        {signup && (
-          <NewsletterForm
-            compact
-            className="mt-12 border-0 border-t border-solid border-white/5 pt-8"
-          />
-        )}
         <div className="mt-12 border-0 border-t border-solid border-white/5 pt-6 text-xs text-mist-500">
           {`© ${new Date().getFullYear()} Merlin Fuchs & Contributors. Not affiliated with or endorsed by Discord Inc.`}
         </div>

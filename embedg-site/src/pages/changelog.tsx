@@ -112,7 +112,7 @@ function Day({ day }: { day: ChangeDay }): JSX.Element {
 export default function Changelog(): JSX.Element {
   const months = byMonth(changelog);
   return (
-    <LandingPage title={TITLE} description={DESCRIPTION} footerSignup={false}>
+    <LandingPage title={TITLE} description={DESCRIPTION}>
       <section className="relative overflow-hidden">
         <div
           aria-hidden
