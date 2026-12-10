@@ -147,3 +147,86 @@ func TestEntitySelectResetChangesCustomID(t *testing.T) {
 		})
 	}
 }
+
+func multiSelectInteraction(t *testing.T, customID, values string) discord.Interaction {
+	return mustInteraction(t, fmt.Sprintf(`{"id":"1","application_id":"2","type":3,"token":"t","version":1,
+		"guild_id":"6","channel":{"id":"4","type":0,"guild_id":"6","name":"c"},"member":{"user":{"id":"7","username":"u"},"roles":[],"permissions":"0"},
+		"data":{"component_type":3,"custom_id":"%[1]s","values":%[2]s},
+		"message":{"id":"3","channel_id":"4","components":[{"type":17,"components":[{"type":1,"components":[{"type":3,"custom_id":"%[1]s","max_values":3,"options":[
+			{"label":"Red","value":"action:red"},{"label":"Green","value":"action:green"},{"label":"Blue","value":"action:blue"}]}]}]}]}}`,
+		customID, values))
+}
+
+// The actions of the menu run once, with the labels of everything picked.
+func TestMultiSelectRunsMenuActionsOnce(t *testing.T) {
+	for _, customID := range []string{"action:multi:menu", "action:multi:reset:menu"} {
+		t.Run(customID, func(t *testing.T) {
+			reply := actions.Action{Type: actions.ActionTypeTextResponse, Text: "You picked {{.Selected}}"}
+			sets := &recordingActionSetStore{set: actions.ActionSet{Actions: []actions.Action{reply}}}
+			h := &ActionHandler{actionSetStore: sets, planStore: templatePlanStore{}}
+			i, f := newTestInteraction(multiSelectInteraction(t, customID, `["action:blue","action:red"]`))
+
+			if err := h.HandleActionInteraction(f, i); err != nil {
+				t.Fatal(err)
+			}
+			if sets.setID != "menu" {
+				t.Fatalf("looked up action set %q, want menu", sets.setID)
+			}
+
+			var replies []string
+			for _, r := range f.initial {
+				if msg, ok := r.Data.(discord.MessageCreate); ok {
+					replies = append(replies, msg.Content)
+				}
+			}
+			for _, msg := range f.followups {
+				replies = append(replies, msg.Content)
+			}
+			if len(replies) != 1 || replies[0] != "You picked Blue, Red" {
+				t.Fatalf("replies = %q", replies)
+			}
+
+			if strings.Contains(customID, "reset") {
+				update, ok := f.initial[0].Data.(discord.MessageUpdate)
+				if !ok || update.Components == nil {
+					t.Fatalf("want the components back, got %+v", f.initial[0])
+				}
+				container := (*update.Components)[0].(discord.ContainerComponent)
+				menu := container.Components[0].(discord.ActionRowComponent).Components[0].(discord.StringSelectMenuComponent)
+				// String selects drop the picks without a new custom ID.
+				if menu.CustomID != customID {
+					t.Fatalf("custom ID changed to %q", menu.CustomID)
+				}
+			}
+		})
+	}
+}
+
+func TestMultiSelectNothingPicked(t *testing.T) {
+	h := &ActionHandler{actionSetStore: missingActionSetStore{}}
+	i, f := newTestInteraction(multiSelectInteraction(t, "action:multi:menu", `[]`))
+
+	if err := h.HandleActionInteraction(f, i); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.initial) != 1 || f.initial[0].Type != discord.InteractionResponseTypeDeferredUpdateMessage {
+		t.Fatalf("want a deferred update, got %+v", f.initial)
+	}
+}
+
+// A button's action set ID can look like the custom ID of a menu that picks more than one.
+func TestButtonWithMultiLikeActionSetID(t *testing.T) {
+	reply := actions.Action{Type: actions.ActionTypeTextResponse, Text: "Confirmed"}
+	sets := &recordingActionSetStore{set: actions.ActionSet{Actions: []actions.Action{reply}}}
+	h := &ActionHandler{actionSetStore: sets, planStore: templatePlanStore{}}
+	i, f := newTestInteraction(mustInteraction(t, `{"id":"1","application_id":"2","type":3,"token":"t","version":1,
+		"guild_id":"6","channel":{"id":"4","type":0,"guild_id":"6","name":"c"},"member":{"user":{"id":"7","username":"u"},"roles":[],"permissions":"0"},
+		"data":{"component_type":2,"custom_id":"action:multi:confirm"},"message":{"id":"3","channel_id":"4"}}`))
+
+	if err := h.HandleActionInteraction(f, i); err != nil {
+		t.Fatal(err)
+	}
+	if sets.setID != "multi:confirm" {
+		t.Fatalf("looked up action set %q, want multi:confirm", sets.setID)
+	}
+}

@@ -311,8 +311,8 @@ func walkComponents(msg map[string]any, visit func(c map[string]any, path string
 }
 
 // actionSetOwners returns what has an action set in the component: the component itself for
-// buttons that aren't links, user, role, mentionable and channel selects, and the options of
-// select menus.
+// buttons that aren't links, user, role, mentionable and channel selects, and select menus with
+// their options.
 func actionSetOwners(c map[string]any) []map[string]any {
 	switch typeOf(c) {
 	case discord.ComponentTypeButton:
@@ -322,6 +322,10 @@ func actionSetOwners(c map[string]any) []map[string]any {
 	case discord.ComponentTypeStringSelectMenu:
 		options, _ := c["options"].([]any)
 		var owners []map[string]any
+		// A menu that picks more than one runs its own action set, whose ID is its custom ID.
+		if _, ok := c["action_set_id"].(string); ok {
+			owners = append(owners, c)
+		}
 		for _, v := range options {
 			if option, ok := v.(map[string]any); ok {
 				owners = append(owners, option)

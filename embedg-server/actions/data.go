@@ -194,7 +194,8 @@ type ComponentWithActions struct {
 	ActionSetID string                  `json:"action_set_id,omitempty"`
 
 	// Select Menu, and the user, role, mentionable and channel selects, which have no options and
-	// carry their action set in ActionSetID.
+	// carry their action set in ActionSetID. A select menu with options that can pick more than one
+	// carries the action set of the menu itself in ActionSetID too, see IsMultiSelect.
 	Placeholder string                             `json:"placeholder,omitempty"`
 	MinValues   *int                               `json:"min_values,omitempty"`
 	MaxValues   int                                `json:"max_values,omitempty"`
@@ -233,6 +234,37 @@ const (
 	SelectMenuCustomIDPrefix      = "action:options:"
 	ResetSelectMenuCustomIDPrefix = SelectMenuCustomIDPrefix + "reset:"
 )
+
+// MultiSelectCustomIDPrefix starts the custom ID of every select menu that can pick more than one
+// option, followed by the action set of the menu itself. Those run the menu's actions once for all
+// picks instead of the actions of each option. Ones that reset carry "reset:" in between.
+const MultiSelectCustomIDPrefix = "action:multi:"
+
+// MultiSelectCustomID is the custom ID of a select menu that can pick more than one option. Unlike
+// a user, role or channel select it needs no nonce, as Discord drops the picks of a string select
+// once the message is sent back.
+func MultiSelectCustomID(actionSetID string, reset bool) string {
+	if reset {
+		return MultiSelectCustomIDPrefix + "reset:" + actionSetID
+	}
+	return MultiSelectCustomIDPrefix + actionSetID
+}
+
+// ParseMultiSelectCustomID is the reverse of MultiSelectCustomID. ok is false for the custom ID of
+// anything else.
+func ParseMultiSelectCustomID(customID string) (actionSetID string, reset bool, ok bool) {
+	rest, ok := strings.CutPrefix(customID, MultiSelectCustomIDPrefix)
+	if !ok {
+		return "", false, false
+	}
+	rest, reset = strings.CutPrefix(rest, "reset:")
+	return rest, reset, true
+}
+
+// IsMultiSelect is whether the component is a select menu with options that can pick more than one.
+func (c ComponentWithActions) IsMultiSelect() bool {
+	return c.Type == discord.ComponentTypeStringSelectMenu && c.MaxValues > 1
+}
 
 // EntitySelectCustomIDPrefix starts the custom ID of every user, role, mentionable and channel
 // select, followed by its action set ID. Ones that reset carry "reset:" in between, and a

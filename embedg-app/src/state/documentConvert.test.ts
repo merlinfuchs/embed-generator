@@ -247,6 +247,64 @@ test("action sets the editor doesn't show are left out", () => {
   expect(Object.keys(message.actions)).toEqual(["button"]);
 });
 
+test("a select menu keeps the action sets of both modes", () => {
+  const menu = (max_values?: number) =>
+    parse({
+      content: "",
+      components: [
+        {
+          type: 1,
+          components: [
+            {
+              type: 3,
+              max_values,
+              action_set_id: "menu",
+              options: [
+                { label: "One", action_set_id: "one" },
+                { label: "Two", action_set_id: "two" },
+              ],
+            },
+          ],
+        },
+      ],
+      actions: {
+        menu: { actions: [] },
+        one: { actions: [] },
+        two: { actions: [] },
+      },
+    });
+
+  // One pick runs the option's actions, more run the menu's once. The others
+  // stay, so changing Max Choices back after a save keeps them.
+  const single = toMessage(fromMessage(menu())).message;
+  expect(Object.keys(single.actions).sort()).toEqual(["menu", "one", "two"]);
+
+  const multi = toMessage(fromMessage(menu(2))).message;
+  expect(Object.keys(multi.actions).sort()).toEqual(["menu", "one", "two"]);
+  expect(multi.components[0]).toMatchObject({
+    components: [{ max_values: 2, action_set_id: "menu" }],
+  });
+});
+
+test("a select menu can't pick more than it has options", () => {
+  const result = messageSchema.safeParse({
+    content: "",
+    components: [
+      {
+        type: 1,
+        components: [
+          {
+            type: 3,
+            max_values: 3,
+            options: [{ label: "One" }, { label: "Two" }],
+          },
+        ],
+      },
+    ],
+  });
+  expect(result.success).toBe(false);
+});
+
 test("an embed that shows the time of sending survives the round trip", () => {
   const message = parse({
     embeds: [
