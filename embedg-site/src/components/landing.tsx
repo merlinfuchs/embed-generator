@@ -25,11 +25,13 @@ export function LandingPage({
   title,
   description,
   faq,
+  footerSignup = true,
   children,
 }: {
   title: string;
   description: string;
   faq?: Faq[];
+  footerSignup?: boolean;
   children: React.ReactNode;
 }): JSX.Element {
   return (
@@ -60,7 +62,7 @@ export function LandingPage({
       </Head>
       <HomeHeader />
       <main>{children}</main>
-      <HomeFooter />
+      <HomeFooter signup={footerSignup} />
     </div>
   );
 }

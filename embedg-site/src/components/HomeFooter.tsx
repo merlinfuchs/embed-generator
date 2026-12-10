@@ -1,4 +1,5 @@
 import React from "react";
+import NewsletterForm from "./NewsletterForm";
 
 const columns = [
   {
@@ -54,7 +55,12 @@ const columns = [
   },
 ];
 
-export default function HomeFooter(): JSX.Element {
+// Pages that show the signup form in their content turn off the one in the footer.
+export default function HomeFooter({
+  signup = true,
+}: {
+  signup?: boolean;
+}): JSX.Element {
   return (
     <footer className="border-0 border-t border-solid border-white/5 bg-ink-950">
       <div className="mx-auto max-w-7xl px-5 py-14 md:px-8">
@@ -89,6 +95,12 @@ export default function HomeFooter(): JSX.Element {
             </div>
           ))}
         </div>
+        {signup && (
+          <NewsletterForm
+            compact
+            className="mt-12 border-0 border-t border-solid border-white/5 pt-8"
+          />
+        )}
         <div className="mt-12 border-0 border-t border-solid border-white/5 pt-6 text-xs text-mist-500">
           {`© ${new Date().getFullYear()} Merlin Fuchs & Contributors. Not affiliated with or endorsed by Discord Inc.`}
         </div>
