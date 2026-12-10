@@ -1,7 +1,7 @@
 import React, { useId, useState } from "react";
 import clsx from "clsx";
-
-const ENDPOINT = "https://merlinfuchs.com/newsletter/subscribe/embed-generator";
+import Link from "@docusaurus/Link";
+import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 
 type Status = "idle" | "submitting" | "success" | "invalid" | "error";
 
@@ -12,6 +12,7 @@ const statusText: Partial<Record<Status, string>> = {
 };
 
 // The consent text says who sends the emails and what they're about. Keep it next to every form.
+// Renders nothing when the build has no NEWSLETTER_URL, see docusaurus.config.ts.
 export default function NewsletterForm({
   lead,
   compact = false,
@@ -20,9 +21,11 @@ export default function NewsletterForm({
   lead?: string;
   compact?: boolean;
   className?: string;
-}): JSX.Element {
+}): JSX.Element | null {
   const id = useId();
   const [status, setStatus] = useState<Status>("idle");
+  const endpoint = useDocusaurusContext().siteConfig.customFields
+    ?.newsletterUrl as string;
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -30,7 +33,7 @@ export default function NewsletterForm({
     const data = new FormData(form);
     setStatus("submitting");
     try {
-      const res = await fetch(ENDPOINT, {
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
@@ -48,6 +51,8 @@ export default function NewsletterForm({
       setStatus("error");
     }
   }
+
+  if (!endpoint) return null;
 
   return (
     <div
@@ -121,7 +126,11 @@ export default function NewsletterForm({
           {statusText[status] ?? ""}
         </p>
         <p className="m-0 text-xs text-mist-500">
-          You can unsubscribe at any time.
+          You can unsubscribe at any time. See the{" "}
+          <Link to="/privacy" className="text-mist-400 underline">
+            privacy policy
+          </Link>
+          .
         </p>
       </div>
     </div>

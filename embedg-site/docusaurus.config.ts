@@ -3,6 +3,10 @@ import type { Config } from "@docusaurus/types";
 import type * as Preset from "@docusaurus/preset-classic";
 import componentEmbeds from "./plugins/component-embeds";
 
+// Where the newsletter form posts to. Left unset, the site has no signup form and no
+// /newsletter page, so self-hosted builds don't collect emails for message.style.
+const newsletterUrl = process.env.NEWSLETTER_URL || "";
+
 const config: Config = {
   title: "Embed Generator",
   tagline: "The visual editor for Discord messages. Free and open source.",
@@ -67,6 +71,8 @@ const config: Config = {
     },
   ],
 
+  customFields: { newsletterUrl },
+
   onBrokenLinks: "throw",
   onBrokenMarkdownLinks: "warn",
 
@@ -89,6 +95,16 @@ const config: Config = {
           // Remove this to remove the "edit this page" links.
           editUrl:
             "https://github.com/merlinfuchs/embed-generator/tree/main/embedg-site/",
+        },
+        pages: {
+          // Docusaurus's default excludes, which this list replaces.
+          exclude: [
+            "**/_*.{js,jsx,ts,tsx,md,mdx}",
+            "**/_*/**",
+            "**/*.test.{js,jsx,ts,tsx}",
+            "**/__tests__/**",
+            ...(newsletterUrl ? [] : ["**/newsletter.tsx"]),
+          ],
         },
         blog: {
           showReadingTime: true,
