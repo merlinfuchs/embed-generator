@@ -74,9 +74,9 @@ export default function NewsletterForm({
             compact ? "text-sm text-mist-400" : "text-base text-mist-400",
           )}
         >
-          Get updates from me, the developer of Embed Generator, about Embed
-          Generator and the new things I build. I only email when I have
-          something worth sending.
+          Get updates from Merlin, the developer of Embed Generator, about Embed
+          Generator and other new projects. You'll only get an email when
+          there's something worth sending.
         </p>
       </div>
       <div className="max-w-md">
