@@ -19,6 +19,7 @@ import {
   entitySelectTypeSchema,
   POLL_DEFAULT_DURATION,
   RESPONSE_MESSAGE_OMIT,
+  variablesSchema,
 } from "./schema";
 
 export const uniqueIdSchema = z.preprocess(
@@ -558,6 +559,12 @@ export const pollSchema = z.preprocess(
   ),
 );
 
+// Only "expr" picks the new engine. Anything else, like null, is the legacy one.
+const importVariablesSchema = z.preprocess(
+  (d) => (d === "expr" ? d : undefined),
+  variablesSchema,
+);
+
 const messageFieldsSchema = z.object({
   content: z.preprocess(
     (d) => d ?? undefined,
@@ -575,6 +582,7 @@ const messageFieldsSchema = z.object({
   poll: pollSchema,
   thread_name: messageThreadName,
   flags: z.preprocess((d) => d ?? 0, z.number()),
+  variables: importVariablesSchema,
 });
 
 // The fields shared by the actions that send to another channel.
@@ -718,6 +726,7 @@ export type MessageAction = z.infer<typeof messageActionSchema>;
 
 export const messageActionSetSchema = z.object({
   actions: z.array(messageActionSchema),
+  variables: importVariablesSchema,
 });
 
 export type MessageActionSet = z.infer<typeof messageActionSetSchema>;

@@ -662,6 +662,12 @@ export const pollSchema = z.object({
 
 export type Poll = z.infer<typeof pollSchema>;
 
+/**
+ * The engine that fills in variables. "expr" is `{user.mention}`, leaving it out is the legacy
+ * Go templates like `{{ .Interaction.User.Mention }}`.
+ */
+export const variablesSchema = z.literal("expr").optional();
+
 const messageFieldsSchema = z.object({
   content: messageContentSchema.default(""),
   username: webhookUsernameSchema,
@@ -673,6 +679,7 @@ const messageFieldsSchema = z.object({
   poll: z.optional(pollSchema),
   thread_name: messageThreadName,
   flags: z.number().optional(),
+  variables: variablesSchema,
 });
 
 /** Discord's rules for a message as a whole, beyond those of its fields. */
@@ -967,6 +974,7 @@ export type MessageAction = z.infer<typeof messageActionSchema>;
 
 export const messageActionSetSchema = z.object({
   actions: z.array(messageActionSchema), // .max(5), //.min(1),
+  variables: variablesSchema,
 });
 
 export type MessageActionSet = z.infer<typeof messageActionSetSchema>;

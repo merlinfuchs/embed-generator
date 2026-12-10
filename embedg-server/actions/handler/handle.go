@@ -17,6 +17,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/actions/forward"
 	"github.com/merlinfuchs/embed-generator/embedg-server/actions/parser"
 	"github.com/merlinfuchs/embed-generator/embedg-server/actions/template"
+	"github.com/merlinfuchs/embed-generator/embedg-server/actions/variables"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/guildstate"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
@@ -126,7 +127,7 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 	// formIDs is the IDs of what was picked in the select fields of a submitted form.
 	var formIDs map[string]string
 	// selected is what was picked in a user, role, mentionable or channel select.
-	var selected *template.SelectProvider
+	var selected *selection
 	// submittedForm and answers are the form and what was entered when one was submitted.
 	var submittedForm *model.Form
 	var answers []formAnswer
@@ -283,13 +284,24 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 		template.NewInteractionProvider(templateSource, interaction),
 		template.NewKVProvider(templateSource, *interaction.GuildID(), m.kvEntryStore, features.MaxKVKeys),
 	}
+	exprSource := variables.NewSource(context.TODO(), m.guildState)
+	exprProviders := []variables.Provider{
+		variables.NewInteractionProvider(exprSource, interaction),
+	}
 	if selected != nil {
-		providers = append(providers, selected)
+		providers = append(providers, selected.templateProvider())
+		exprProviders = append(exprProviders, selected.variablesProvider())
 	}
 	if formValues != nil {
 		providers = append(providers, template.NewFormProvider(formValues, formIDs))
+		exprProviders = append(exprProviders, variables.NewFormProvider(formValues, formIDs))
 	}
-	templates := template.NewContext("HANDLE_ACTION", features.MaxTemplateOps, providers...)
+	templates := renderers{
+		legacy:    template.NewContext("HANDLE_ACTION", features.MaxTemplateOps, providers...),
+		expr:      variables.NewContext(exprProviders...),
+		exprSrc:   exprSource,
+		actionSet: actionSet.Variables,
+	}
 
 	for _, action := range actionSet.Actions {
 		switch action.Type {
@@ -299,9 +311,9 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 				flags = discord.MessageFlagEphemeral
 			}
 
-			content, err := templates.ParseAndExecute(action.Text) // TODO: Fix variables.FillString
+			content, err := templates.text(action.Text)
 			if err != nil {
-				return templateErr(err)
+				return err
 			}
 
 			i.Respond(discord.MessageCreate{
@@ -323,9 +335,8 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 				return err
 			}
 
-			// TODO: Fix variables system - variables.FillMessage(data)
-			if err := templates.ParseAndExecuteMessage(data); err != nil {
-				return templateErr(err)
+			if err := templates.message(action, data); err != nil {
+				return err
 			}
 
 			if !action.Public {
@@ -355,15 +366,15 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 				AllowedMentions: actionAllowedMentions(action, data.AllowedMentions),
 			})
 			if newMsg != nil && !legacyPermissions {
-				err = m.parser.CreateActionsForMessage(context.TODO(), data.Actions, *derivedPerms, newMsg.ID, !action.Public)
+				err = m.parser.CreateActionsForMessage(context.TODO(), data, *derivedPerms, newMsg.ID, !action.Public)
 				if err != nil {
 					return fmt.Errorf("failed to create actions for message: %w", err)
 				}
 			}
 		case actions.ActionTypeTextDM:
-			content, err := templates.ParseAndExecute(action.Text) // TODO: Fix variables system
+			content, err := templates.text(action.Text)
 			if err != nil {
-				return templateErr(err)
+				return err
 			}
 
 			if err := sendDM(restClient, interaction.User().ID, discord.MessageCreate{Content: content}); err != nil {
@@ -383,9 +394,8 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 				return err
 			}
 
-			// TODO: Fix variables system - variables.FillMessage(data)
-			if err := templates.ParseAndExecuteMessage(data); err != nil {
-				return templateErr(err)
+			if err := templates.message(action, data); err != nil {
+				return err
 			}
 
 			// We support displaying components in DMs, but don't hook them up to actions
@@ -408,9 +418,9 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 				Flags:   discord.MessageFlagEphemeral,
 			})
 		case actions.ActionTypeTextEdit:
-			content, err := templates.ParseAndExecute(action.Text) // TODO: Fix variables system
+			content, err := templates.text(action.Text)
 			if err != nil {
-				return templateErr(err)
+				return err
 			}
 
 			// Without allowed mentions Discord would ping every mention in the message again, also
@@ -429,9 +439,8 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 				return err
 			}
 
-			// TODO: Fix variables system - variables.FillMessage(data)
-			if err := templates.ParseAndExecuteMessage(data); err != nil {
-				return templateErr(err)
+			if err := templates.message(action, data); err != nil {
+				return err
 			}
 
 			var components []discord.LayoutComponent
@@ -462,7 +471,7 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 
 			if !legacyPermissions && newMsg != nil {
 				ephemeral := newMsg.Flags&discord.MessageFlagEphemeral != 0
-				err = m.parser.CreateActionsForMessage(context.TODO(), data.Actions, *derivedPerms, newMsg.ID, ephemeral)
+				err = m.parser.CreateActionsForMessage(context.TODO(), data, *derivedPerms, newMsg.ID, ephemeral)
 				if err != nil {
 					return fmt.Errorf("failed to create actions for message: %w", err)
 				}
@@ -478,11 +487,11 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 			}
 
 			var msg discord.MessageCreate
-			var msgActions map[string]actions.ActionSet
+			var sent *actions.MessageWithActions
 			if action.Type == actions.ActionTypeTextChannel {
-				content, err := templates.ParseAndExecute(action.Text)
+				content, err := templates.text(action.Text)
 				if err != nil {
-					return templateErr(err)
+					return err
 				}
 				msg = discord.MessageCreate{
 					Content:         content,
@@ -494,8 +503,8 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 					return err
 				}
 
-				if err := templates.ParseAndExecuteMessage(data); err != nil {
-					return templateErr(err)
+				if err := templates.message(action, data); err != nil {
+					return err
 				}
 
 				components, err := m.parser.ParseMessageComponents(data.Components, true)
@@ -510,7 +519,7 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 					Flags:           data.Flags,
 					AllowedMentions: actionAllowedMentions(action, data.AllowedMentions),
 				}
-				msgActions = data.Actions
+				sent = data
 			}
 
 			newMsg, err := sendToChannel(restClient, channelID, msg)
@@ -518,8 +527,8 @@ func (m *ActionHandler) handleActionInteraction(restClient rest.Rest, i Interact
 				return err
 			}
 
-			if len(msgActions) != 0 {
-				err = m.parser.CreateActionsForMessage(context.TODO(), msgActions, *derivedPerms, newMsg.ID, false)
+			if sent != nil && len(sent.Actions) != 0 {
+				err = m.parser.CreateActionsForMessage(context.TODO(), sent, *derivedPerms, newMsg.ID, false)
 				if err != nil {
 					return fmt.Errorf("failed to create actions for message: %w", err)
 				}

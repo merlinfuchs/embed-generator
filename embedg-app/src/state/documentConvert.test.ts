@@ -108,6 +108,7 @@ const fixtures: [string, Message][] = [
   ["embeds with fields", embedMessage],
   ["v1 action rows", actionRowMessage],
   ["v2 container", componentsV2Message],
+  ["expr variables", { ...embedMessage, variables: "expr" }],
 ];
 
 /** Path of every array element in the payload, as a zod-style path. */

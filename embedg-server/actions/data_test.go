@@ -196,3 +196,43 @@ func TestSendTime(t *testing.T) {
 		t.Errorf("new message send time = %v, want now", got)
 	}
 }
+
+func TestVariablesDecode(t *testing.T) {
+	tests := []struct {
+		json string
+		want Variables
+		ok   bool
+	}{
+		{`{}`, VariablesLegacy, true},
+		{`{"variables":null}`, VariablesLegacy, true},
+		{`{"variables":""}`, VariablesLegacy, true},
+		{`{"variables":"expr"}`, VariablesExpr, true},
+		{`{"variables":"go"}`, "", false},
+		{`{"variables":1}`, "", false},
+	}
+	for _, tt := range tests {
+		var m MessageWithActions
+		err := json.Unmarshal([]byte(tt.json), &m)
+		if (err == nil) != tt.ok {
+			t.Fatalf("%s: err = %v", tt.json, err)
+		}
+		if tt.ok && m.Variables != tt.want {
+			t.Fatalf("%s: variables = %q, want %q", tt.json, m.Variables, tt.want)
+		}
+
+		var set ActionSet
+		if err := json.Unmarshal([]byte(tt.json), &set); (err == nil) != tt.ok {
+			t.Fatalf("action set %s: err = %v", tt.json, err)
+		}
+	}
+}
+
+func TestVariablesOfActionSets(t *testing.T) {
+	if got := VariablesOfActionSets(nil); got != VariablesLegacy {
+		t.Fatalf("no sets: %q", got)
+	}
+	sets := map[string]ActionSet{"a": {Variables: VariablesExpr}, "b": {Variables: VariablesExpr}}
+	if got := VariablesOfActionSets(sets); got != VariablesExpr {
+		t.Fatalf("got %q", got)
+	}
+}

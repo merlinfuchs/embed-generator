@@ -11,13 +11,16 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 )
 
-func (m *ActionParser) CreateActionsForMessage(ctx context.Context, actionSets map[string]actions.ActionSet, derivedPerms actions.ActionDerivedPermissions, messageID common.ID, ephemeral bool) error {
+// CreateActionsForMessage stores the action sets of a sent message. They take the message's
+// variables, so their texts use the same engine as the message they were written in.
+func (m *ActionParser) CreateActionsForMessage(ctx context.Context, msg *actions.MessageWithActions, derivedPerms actions.ActionDerivedPermissions, messageID common.ID, ephemeral bool) error {
 	err := m.actionSetStore.DeleteMessageActionSetsForMessage(ctx, messageID)
 	if err != nil {
 		slog.Error("Failed to delete message action sets", slog.Any("error", err))
 	}
 
-	for actionSetID, actionSet := range actionSets {
+	for actionSetID, actionSet := range msg.Actions {
+		actionSet.Variables = msg.Variables
 		_, err = m.actionSetStore.CreateMessageActionSet(ctx, model.MessageActionSet{
 			ID:                 common.InternalID(),
 			MessageID:          messageID,
