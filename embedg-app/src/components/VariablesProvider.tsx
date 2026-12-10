@@ -5,14 +5,18 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
 } from "react";
-import type { VariableWire } from "../api/wire";
+import { convertVariables, useVariablesConvertQuery } from "../api/queries";
+import type { VariableWire, VariablesConvertRequestWire } from "../api/wire";
+import { parseMessageWithAction } from "../discord/importSchema";
+import { toMessage } from "../state/documentConvert";
+import { useToasts } from "../util/toasts";
 import {
   sendsSameWithVariables,
   usesLegacyTemplates,
 } from "../discord/variables";
 import { useDebouncedDocument } from "../state/currentMessage";
-import { toMessage } from "../state/documentConvert";
 import {
   type DocumentStoreApi,
   type MessageNode,
@@ -170,34 +174,94 @@ export function ActionSetVariablesProvider({
 export function LegacyVariablesNotice({
   value,
   what,
+  kind,
+  current,
   onEnable,
+  onConvert,
 }: {
   value: unknown;
   /** Like "message" or "command". */
   what: string;
+  kind: "message" | "action_set";
+  /** The value right now, which the debounced value can lag behind. */
+  current: () => unknown;
   onEnable: () => void;
+  /** Takes the converted value, which sends the same with the new variables. */
+  onConvert: (converted: unknown) => void;
 }) {
   const settings = useVariablesSettings();
+  const createToast = useToasts((s) => s.create);
+  const [converting, setConverting] = useState(false);
+
+  const legacy =
+    settings && !settings.enabled && value !== undefined
+      ? usesLegacyTemplates(value)
+      : false;
+  const check = useVariablesConvertQuery(
+    legacy ? convertRequest(kind, value) : null,
+  );
+  const convertible = !!(check.data?.success && check.data.data.convertible);
+
   if (!settings || settings.enabled || value === undefined) return null;
 
-  if (usesLegacyTemplates(value)) {
+  async function convert() {
+    setConverting(true);
+    try {
+      const res = await convertVariables(convertRequest(kind, current()));
+      const converted = res.success ? res.data[kind] : null;
+      if (!res.success || !res.data.convertible || !converted) {
+        createToast({
+          title: "Couldn't convert the variables",
+          message: `This ${what} uses old variables that only work in the old format, like if or range.`,
+          type: "error",
+        });
+        return;
+      }
+      onConvert(converted);
+    } finally {
+      setConverting(false);
+    }
+  }
+
+  if (legacy) {
     return (
       <Notice
         tone="warning"
         action={
-          <a
-            href={LEGACY_DOCS_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="underline hover:text-white whitespace-nowrap"
-          >
-            Old variables
-          </a>
+          convertible ? (
+            <button
+              type="button"
+              className="px-3 py-1.5 rounded-lg bg-azure-500 hover:bg-azure-400 text-white whitespace-nowrap disabled:opacity-50"
+              onClick={convert}
+              disabled={converting}
+            >
+              Convert
+            </button>
+          ) : (
+            <a
+              href={LEGACY_DOCS_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="underline hover:text-white whitespace-nowrap"
+            >
+              Old variables
+            </a>
+          )
         }
       >
-        This {what} uses the old variables, like{" "}
-        <code>{"{{ .Server.Name }}"}</code>. They keep working, but the new ones
-        like <code>{"{server.name}"}</code> are off for it.
+        {convertible ? (
+          <>
+            This {what} uses the old variables, like{" "}
+            <code>{"{{ .Server.Name }}"}</code>. Convert it to the new ones,
+            like <code>{"{server.name}"}</code>. It sends the same.
+          </>
+        ) : (
+          <>
+            This {what} uses the old variables, like{" "}
+            <code>{"{{ .Server.Name }}"}</code>. They keep working, but the new
+            ones like <code>{"{server.name}"}</code> are off for it.
+          </>
+        )}
       </Notice>
     );
   }
@@ -221,6 +285,16 @@ export function LegacyVariablesNotice({
   );
 }
 
+function convertRequest(
+  kind: "message" | "action_set",
+  value: unknown,
+): VariablesConvertRequestWire {
+  const raw = value as Record<string, any>;
+  return kind === "message"
+    ? { message: raw, action_set: null }
+    : { message: null, action_set: raw };
+}
+
 /** The notice for the message in the editor, inside MessageVariablesProvider. */
 export function MessageVariablesNotice() {
   const store = useDocumentStoreApi();
@@ -230,7 +304,12 @@ export function MessageVariablesNotice() {
     <LegacyVariablesNotice
       value={message}
       what="message"
+      kind="message"
+      current={() => toMessage(store.getState()).message}
       onEnable={() => enableVariables(store)}
+      onConvert={(converted) => {
+        store.getState().replaceAll(parseMessageWithAction(converted));
+      }}
     />
   );
 }

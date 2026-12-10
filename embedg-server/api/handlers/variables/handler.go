@@ -1,6 +1,7 @@
 package variables
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/gofiber/fiber/v2"
@@ -121,4 +122,36 @@ func (h *VariablesHandler) HandlePreviewVariables(c *fiber.Ctx, req wire.Variabl
 		Success: true,
 		Data:    wire.VariablesPreviewWire{Texts: texts},
 	})
+}
+
+// HandleConvertVariables converts a message, or the actions of a command or form, from the old
+// {{ }} variables to the new ones, for the editor's Convert button. It reads and stores nothing,
+// so it needs no login.
+func (h *VariablesHandler) HandleConvertVariables(c *fiber.Ctx, req wire.VariablesConvertRequestWire) error {
+	// Validate has checked that exactly one is set.
+	isMessage := req.IsMessage()
+	convert, raw := variables.ConvertLegacyActionSetJSON, req.ActionSet
+	if isMessage {
+		convert, raw = variables.ConvertLegacyMessageJSON, req.Message
+	}
+
+	// A value already on the new variables has nothing to convert either.
+	res, ok, err := convert(raw)
+	if errors.Is(err, variables.ErrNotConvertible) || (err == nil && !ok) {
+		return c.JSON(wire.VariablesConvertResponseWire{
+			Success: true,
+			Data:    wire.VariablesConvertWire{},
+		})
+	}
+	if err != nil {
+		return handlers.BadRequest("invalid_body", err.Error())
+	}
+
+	data := wire.VariablesConvertWire{Convertible: true}
+	if isMessage {
+		data.Message = res
+	} else {
+		data.ActionSet = res
+	}
+	return c.JSON(wire.VariablesConvertResponseWire{Success: true, Data: data})
 }

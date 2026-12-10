@@ -7,6 +7,8 @@ description: "The old double-brace variables of Embed Generator, like {{ .Intera
 
 Messages, custom commands, and forms made before single-brace variables use variables in double braces, like `{{ .Interaction.User.Mention }}`. They keep working as they are. New messages use [single-brace variables](./variables) like `{user.mention}` instead. This page describes the old syntax for messages that still have it.
 
+When a message, command, or form only uses plain variables like `{{ .Interaction.User.Mention }}`, the editor shows a Convert button above it. Converting switches it to single-brace variables, and it sends the same as before. Messages that use `if`, `range`, or functions keep the old syntax and don't get the button.
+
 Put `{{ .VariableName }}` where the value should appear. For example, `{{ .Interaction.User.Mention }}` in the reply to a command mentions the member who used it. Each variable name starts with a dot (`.`).
 
 ![Variables in a button's reply](./variables-button.webp)
