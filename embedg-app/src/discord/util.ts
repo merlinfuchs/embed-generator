@@ -44,3 +44,17 @@ export function parseWebhookUrl(webhookUrl: string): WebhookInfo | null {
 
   return null;
 }
+
+/**
+ * The thread_id query parameter of a Discord webhook URL, as Discord shows it when the
+ * webhook is used for a thread. Fluxer has no threads, so its URLs never have one.
+ */
+export function parseWebhookThreadId(webhookUrl: string): string | null {
+  if (parseWebhookUrl(webhookUrl)?.platform !== "discord") return null;
+
+  const query = webhookUrl.split("?")[1]?.split("#")[0];
+  if (!query) return null;
+
+  const threadId = new URLSearchParams(query).get("thread_id")?.trim();
+  return threadId && /^\d+$/.test(threadId) ? threadId : null;
+}

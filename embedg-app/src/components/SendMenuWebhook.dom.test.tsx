@@ -87,3 +87,20 @@ test("a Components V2 message can't go to a Fluxer webhook", () => {
 
   expect(screen.getByRole("button", { name: "Send Message" })).toBeDisabled();
 });
+
+test("pasting a webhook URL with a thread_id fills in the thread", async () => {
+  useSendSettingsStore.setState({ webhookUrl: null, threadId: null });
+  onTestFinished(() => {
+    useSendSettingsStore.setState({ webhookUrl: null, threadId: null });
+  });
+  loadMessage({ content: "Hi" });
+  renderEditor(<SendMenuWebhook />);
+
+  const [urlInput, threadInput] = screen.getAllByRole("textbox");
+  const user = editorUser();
+  await user.click(urlInput);
+  await user.paste(`${WEBHOOK_URL}?thread_id=456`);
+
+  expect(threadInput).toHaveValue("456");
+  expect(useSendSettingsStore.getState().threadId).toBe("456");
+});
