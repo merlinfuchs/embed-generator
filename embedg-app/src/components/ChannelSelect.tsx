@@ -10,7 +10,7 @@ import {
 import clsx from "clsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useGuildChannelsQuery, useGuildsQuery } from "../api/queries";
-import ClickOutsideHandler from "./ClickOutsideHandler";
+import Picker, { PickerOption, pickerTriggerProps } from "./Picker";
 import MascotLoader from "./MascotLoader";
 import SelectDropdown from "./SelectDropdown";
 import Tooltip from "./Tooltip";
@@ -145,6 +145,16 @@ export function ChannelSelect({
     setExpanded((prev) => {
       const next = new Set(prev);
       if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }
+
+  function setRowExpanded(id: string, isExpanded: boolean) {
+    setExpanded((prev) => {
+      if (prev.has(id) === isExpanded) return prev;
+      const next = new Set(prev);
+      if (isExpanded) next.add(id);
+      else next.delete(id);
       return next;
     });
   }
@@ -285,137 +295,149 @@ export function ChannelSelect({
   );
 
   return (
-    <ClickOutsideHandler onClickOutside={() => setOpen(false)}>
-      <div className="px-3 h-10 flex items-center rounded-lg bg-ink-900 relative select-none">
-        {/* Not a button itself: it holds the filter input, which may not be nested inside one. */}
-        <div className="flex-auto">
-          <input
-            type="text"
-            ref={inputRef}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className={clsx(
-              "text-mist-300 flex-auto bg-ink-900 focus:outline-none",
-              open ? "hidden md:block" : "hidden",
-            )}
-          />
-          <button
-            type="button"
-            onClick={() => setOpen(!open)}
-            className={clsx("w-full text-left", open && "md:hidden")}
-          >
-            {!data ? (
-              <div className="flex items-center space-x-2">
-                <MascotLoader muted className="h-5 w-5" />
-                <div className="text-mist-400">Loading channels</div>
+    <Picker
+      open={open}
+      onOpenChange={setOpen}
+      resetKey={query}
+      className="px-3 h-10 flex items-center rounded-lg bg-ink-900 relative select-none"
+    >
+      {/* Not a button itself: it holds the filter input, which may not be nested inside one. */}
+      <div className="flex-auto">
+        <input
+          type="text"
+          ref={inputRef}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className={clsx(
+            "text-mist-300 flex-auto bg-ink-900 focus:outline-none",
+            open ? "hidden md:block" : "hidden",
+          )}
+        />
+        <button
+          type="button"
+          {...pickerTriggerProps}
+          onClick={() => setOpen(!open)}
+          className={clsx("w-full text-left", open && "md:hidden")}
+        >
+          {!data ? (
+            <div className="flex items-center space-x-2">
+              <MascotLoader muted className="h-5 w-5" />
+              <div className="text-mist-400">Loading channels</div>
+            </div>
+          ) : channel ? (
+            <div className="flex items-center space-x-2 cursor-pointer w-full">
+              <ChannelIcon type={channel.type} />
+              <div className="text-mist-300 flex-auto truncate">
+                {channel.name}
               </div>
-            ) : channel ? (
-              <div className="flex items-center space-x-2 cursor-pointer w-full">
-                <ChannelIcon type={channel.type} />
-                <div className="text-mist-300 flex-auto truncate">
-                  {channel.name}
-                </div>
-                <ChevronDownIcon className="text-white w-5 h-5 flex-none transition-transform" />
-              </div>
-            ) : (
-              <div className="text-mist-300">Select channel</div>
-            )}
-          </button>
-        </div>
-        {open && (
-          <SelectDropdown>
-            {filteredChannels.length ? (
-              filteredChannels.map((c) => {
-                const reason = c.canSelect ? null : missingAccessReason(c, ctx);
-                const threadCount = threadCounts.get(c.id) ?? 0;
-                const isExpanded = expanded.has(c.id);
-                // Discord calls the threads of forum and media channels posts.
-                const threadWord = isThreadOnlyChannel(c.type)
-                  ? "posts"
-                  : "threads";
-                return (
-                  <button
-                    type="button"
-                    key={c.id}
+              <ChevronDownIcon className="text-white w-5 h-5 flex-none transition-transform" />
+            </div>
+          ) : (
+            <div className="text-mist-300">Select channel</div>
+          )}
+        </button>
+      </div>
+      {open && (
+        <SelectDropdown>
+          {filteredChannels.length ? (
+            filteredChannels.map((c) => {
+              const reason = c.canSelect ? null : missingAccessReason(c, ctx);
+              const threadCount = threadCounts.get(c.id) ?? 0;
+              const isExpanded = expanded.has(c.id);
+              // Discord calls the threads of forum and media channels posts.
+              const threadWord = isThreadOnlyChannel(c.type)
+                ? "posts"
+                : "threads";
+              return (
+                <PickerOption
+                  key={c.id}
+                  selected={c.id === channelId}
+                  disabled={!c.canSelect}
+                  // A forum the bot can't post in still opens and closes its posts. Searching
+                  // lists the posts anyway.
+                  navigable={c.canSelect || (!query && threadCount > 0)}
+                  // The arrows move the cursor in the search while searching.
+                  onExpand={
+                    !query && threadCount > 0
+                      ? (expand) => setRowExpanded(c.id, expand)
+                      : undefined
+                  }
+                  className={clsx(
+                    "py-2 flex space-x-2 items-center hover:bg-ink-700 data-[active]:bg-ink-700 rounded-lg pr-3",
+                    c.level === 0 ? "pl-2" : c.level === 1 ? "pl-4" : "pl-6",
+                    c.canSelect ? "cursor-pointer" : "cursor-not-allowed",
+                    "w-full text-left",
+                  )}
+                  onClick={() => {
+                    if (c.canSelect) selectChannel(c.id);
+                    // A forum the bot can't post in only works as a folder for its posts.
+                    else if (threadCount) toggleExpanded(c.id);
+                  }}
+                >
+                  <ChannelIcon type={c.type} />
+                  <div
                     className={clsx(
-                      "py-2 flex space-x-2 items-center hover:bg-ink-700 rounded-lg pr-3",
-                      c.level === 0 ? "pl-2" : c.level === 1 ? "pl-4" : "pl-6",
-                      c.canSelect ? "cursor-pointer" : "cursor-not-allowed",
-                      "w-full text-left",
+                      "truncate",
+                      c.canSelect ? "text-mist-300" : "text-mist-400",
                     )}
-                    // Not disabled: a disabled button swallows the hover the reason tooltip needs.
-                    aria-disabled={!c.canSelect}
-                    onClick={() => {
-                      if (c.canSelect) selectChannel(c.id);
-                      // A forum the bot can't post in only works as a folder for its posts.
-                      else if (threadCount) toggleExpanded(c.id);
-                    }}
                   >
-                    <ChannelIcon type={c.type} />
+                    {c.name}
+                  </div>
+                  {threadCount > 0 && (
+                    // Not a button: it can't be nested in the row's button.
+                    <div
+                      role="button"
+                      aria-label={`${isExpanded ? "Hide" : "Show"} ${threadWord}`}
+                      aria-expanded={isExpanded}
+                      className="ml-auto flex-none flex items-center space-x-1 text-mist-400 hover:text-mist-100 cursor-pointer"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleExpanded(c.id);
+                      }}
+                    >
+                      <span className="text-xs">{threadCount}</span>
+                      {isExpanded ? (
+                        <ChevronDownIcon className="h-4 w-4" />
+                      ) : (
+                        <ChevronRightIcon className="h-4 w-4" />
+                      )}
+                    </div>
+                  )}
+                  {reason && (
+                    // Not a link: an anchor can't be nested in the row's button.
                     <div
                       className={clsx(
-                        "truncate",
-                        c.canSelect ? "text-mist-300" : "text-mist-400",
+                        "flex-none cursor-pointer",
+                        !threadCount && "ml-auto",
                       )}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        window.open(
+                          sender === "bot"
+                            ? otherChannelsDocsUrl
+                            : channelPermissionsDocsUrl,
+                          "_blank",
+                          "noopener",
+                        );
+                      }}
                     >
-                      {c.name}
+                      <Tooltip text={reason}>
+                        <ExclamationCircleIcon className="h-5 w-5 text-mist-400 hover:text-mist-100" />
+                      </Tooltip>
                     </div>
-                    {threadCount > 0 && (
-                      // Not a button: it can't be nested in the row's button.
-                      <div
-                        role="button"
-                        aria-label={`${isExpanded ? "Hide" : "Show"} ${threadWord}`}
-                        aria-expanded={isExpanded}
-                        className="ml-auto flex-none flex items-center space-x-1 text-mist-400 hover:text-mist-100 cursor-pointer"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleExpanded(c.id);
-                        }}
-                      >
-                        <span className="text-xs">{threadCount}</span>
-                        {isExpanded ? (
-                          <ChevronDownIcon className="h-4 w-4" />
-                        ) : (
-                          <ChevronRightIcon className="h-4 w-4" />
-                        )}
-                      </div>
-                    )}
-                    {reason && (
-                      // Not a link: an anchor can't be nested in the row's button.
-                      <div
-                        className={clsx(
-                          "flex-none cursor-pointer",
-                          !threadCount && "ml-auto",
-                        )}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          window.open(
-                            sender === "bot"
-                              ? otherChannelsDocsUrl
-                              : channelPermissionsDocsUrl,
-                            "_blank",
-                            "noopener",
-                          );
-                        }}
-                      >
-                        <Tooltip text={reason}>
-                          <ExclamationCircleIcon className="h-5 w-5 text-mist-400 hover:text-mist-100" />
-                        </Tooltip>
-                      </div>
-                    )}
-                  </button>
-                );
-              })
-            ) : (
-              <div className="p-2 text-mist-300">
-                {data?.success === false
-                  ? data.error.message
-                  : "No channels found"}
-              </div>
-            )}
-          </SelectDropdown>
-        )}
-      </div>
-    </ClickOutsideHandler>
+                  )}
+                </PickerOption>
+              );
+            })
+          ) : (
+            <div className="p-2 text-mist-300">
+              {data?.success === false
+                ? data.error.message
+                : "No channels found"}
+            </div>
+          )}
+        </SelectDropdown>
+      )}
+    </Picker>
   );
 }

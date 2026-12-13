@@ -10,7 +10,7 @@ import {
   useCurrentAttachmentsStore,
 } from "../state/attachments";
 import { addAttachments } from "../util/addAttachments";
-import ClickOutsideHandler from "./ClickOutsideHandler";
+import Picker, { PickerOption, pickerTriggerProps } from "./Picker";
 
 interface Props {
   onChange: (url: string) => void;
@@ -49,8 +49,10 @@ export default function FileUploadButton({ onChange }: Props) {
   }
 
   return (
-    <ClickOutsideHandler
-      onClickOutside={() => setOpen(false)}
+    <Picker
+      open={open}
+      // Without attachments to offer, the button picks a file right away instead.
+      onOpenChange={(o) => setOpen(o && existing.length > 0)}
       className="relative flex-none"
     >
       <input
@@ -63,6 +65,7 @@ export default function FileUploadButton({ onChange }: Props) {
         type="button"
         aria-label="Add file"
         title="Add file"
+        {...pickerTriggerProps}
         aria-expanded={existing.length > 0 ? open : undefined}
         className="h-10 w-10 bg-ink-900 rounded-lg flex items-center justify-center text-mist-300 hover:text-white"
         onClick={() => (existing.length > 0 ? setOpen(!open) : pickFile())}
@@ -71,24 +74,22 @@ export default function FileUploadButton({ onChange }: Props) {
       </button>
       {open && (
         <div className="absolute right-0 top-full mt-1 w-64 bg-ink-900 rounded-lg shadow-lg border-2 border-white/10 z-10 text-white overflow-hidden">
-          <button
-            type="button"
-            className="w-full text-left px-3 py-2 hover:bg-ink-700 flex items-center space-x-2"
+          <PickerOption
+            className="w-full text-left px-3 py-2 hover:bg-ink-700 data-[active]:bg-ink-700 flex items-center space-x-2"
             onClick={pickFile}
           >
             <PlusIcon className="h-5 w-5 flex-none" />
             <span>Upload new file</span>
-          </button>
+          </PickerOption>
           <div className="border-t border-white/10">
             <div className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-mist-400">
               Attachments
             </div>
             <div className="max-h-48 overflow-y-auto">
               {existing.map((name, i) => (
-                <button
+                <PickerOption
                   key={ids[i]}
-                  type="button"
-                  className="w-full text-left px-3 py-2 hover:bg-ink-700 flex items-center space-x-2"
+                  className="w-full text-left px-3 py-2 hover:bg-ink-700 data-[active]:bg-ink-700 flex items-center space-x-2"
                   onClick={() => {
                     onChange(attachmentUrl(name));
                     setOpen(false);
@@ -96,12 +97,12 @@ export default function FileUploadButton({ onChange }: Props) {
                 >
                   <DocumentIcon className="h-5 w-5 flex-none text-mist-300" />
                   <span className="truncate">{name}</span>
-                </button>
+                </PickerOption>
               ))}
             </div>
           </div>
         </div>
       )}
-    </ClickOutsideHandler>
+    </Picker>
   );
 }

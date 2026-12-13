@@ -1,7 +1,7 @@
 import { ChevronDownIcon } from "@heroicons/react/20/solid";
 import clsx from "clsx";
 import { useEffect, useMemo, useState } from "react";
-import ClickOutsideHandler from "./ClickOutsideHandler";
+import Picker, { PickerOption, pickerTriggerProps } from "./Picker";
 import SelectDropdown from "./SelectDropdown";
 
 interface Props {
@@ -43,52 +43,55 @@ export default function NamedItemSelect({
   }
 
   return (
-    <ClickOutsideHandler onClickOutside={() => setOpen(false)}>
-      <div className="px-3 rounded-lg bg-ink-900 relative flex items-center h-10 select-none">
-        <button
-          type="button"
-          onClick={() => setOpen((prev) => !prev)}
-          className="flex-auto text-left"
-        >
-          {!guildId ? (
-            <div className="text-mist-300">Select server at the top</div>
-          ) : item ? (
-            <div className="flex items-center space-x-2 cursor-pointer w-full">
-              <div></div>
-              <div className="text-lg text-mist-300 flex-auto truncate">
-                {item.name}
-              </div>
-              <ChevronDownIcon
-                className={clsx(
-                  "text-white w-5 h-5 flex-none transition-transform",
-                  open && "rotate-180",
-                )}
-              />
+    <Picker
+      open={open}
+      onOpenChange={setOpen}
+      className="px-3 rounded-lg bg-ink-900 relative flex items-center h-10 select-none"
+    >
+      <button
+        type="button"
+        {...pickerTriggerProps}
+        onClick={() => setOpen((prev) => !prev)}
+        className="flex-auto text-left"
+      >
+        {!guildId ? (
+          <div className="text-mist-300">Select server at the top</div>
+        ) : item ? (
+          <div className="flex items-center space-x-2 cursor-pointer w-full">
+            <div></div>
+            <div className="text-lg text-mist-300 flex-auto truncate">
+              {item.name}
             </div>
-          ) : (
-            <div className="text-mist-300">{placeholder}</div>
-          )}
-        </button>
-        {open && (
-          <SelectDropdown>
-            {items && items.length > 0 ? (
-              items.map((i) => (
-                <button
-                  type="button"
-                  key={i.id}
-                  className="py-2 flex space-x-2 items-center hover:bg-ink-700 rounded-lg cursor-pointer px-3 w-full text-left"
-                  onClick={() => select(i.id)}
-                >
-                  <div></div>
-                  <div className="text-mist-300">{i.name}</div>
-                </button>
-              ))
-            ) : (
-              <div className="text-mist-300 p-2">{emptyText}</div>
-            )}
-          </SelectDropdown>
+            <ChevronDownIcon
+              className={clsx(
+                "text-white w-5 h-5 flex-none transition-transform",
+                open && "rotate-180",
+              )}
+            />
+          </div>
+        ) : (
+          <div className="text-mist-300">{placeholder}</div>
         )}
-      </div>
-    </ClickOutsideHandler>
+      </button>
+      {open && (
+        <SelectDropdown>
+          {items && items.length > 0 ? (
+            items.map((i) => (
+              <PickerOption
+                key={i.id}
+                selected={i.id === value}
+                className="py-2 flex space-x-2 items-center hover:bg-ink-700 data-[active]:bg-ink-700 rounded-lg cursor-pointer px-3 w-full text-left"
+                onClick={() => select(i.id)}
+              >
+                <div></div>
+                <div className="text-mist-300">{i.name}</div>
+              </PickerOption>
+            ))
+          ) : (
+            <div className="text-mist-300 p-2">{emptyText}</div>
+          )}
+        </SelectDropdown>
+      )}
+    </Picker>
   );
 }

@@ -1,5 +1,5 @@
 import { type ReactNode, Suspense, useMemo, useState } from "react";
-import ClickOutsideHandler from "./ClickOutsideHandler";
+import DropdownPicker from "./Picker";
 import { useGuildEmojisQuery } from "../api/queries";
 import clsx from "clsx";
 import { lazyView } from "../util/lazyView";
@@ -59,10 +59,7 @@ export default function EmojiPicker({
   }, [emojis]);
 
   return (
-    <ClickOutsideHandler
-      className="relative"
-      onClickOutside={() => setOpen(false)}
-    >
+    <DropdownPicker open={open} onOpenChange={setOpen} className="relative">
       <div onClick={() => setOpen(!open)}>{children}</div>
       {open && (
         <div
@@ -104,6 +101,6 @@ export default function EmojiPicker({
           </Suspense>
         </div>
       )}
-    </ClickOutsideHandler>
+    </DropdownPicker>
   );
 }

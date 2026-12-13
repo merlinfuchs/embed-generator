@@ -8,7 +8,7 @@ import {
 } from "../state/document";
 import { useState } from "react";
 import { useEditorCapabilities } from "../state/editorCapabilities";
-import ClickOutsideHandler from "./ClickOutsideHandler";
+import Picker, { PickerOption, pickerTriggerProps } from "./Picker";
 import { ENTITY_SELECT_NAMES } from "../discord/entitySelect";
 
 interface Props {
@@ -122,49 +122,49 @@ export default function EditorComponentAddDropdown({
   if (componentTypes.length === 0) return null;
 
   return (
-    <ClickOutsideHandler onClickOutside={() => setOpen(false)}>
-      <div className="relative">
-        <button
-          className={clsx(
-            "rounded-lg text-white flex items-center space-x-2 whitespace-nowrap",
-            size === "large" ? "py-3 px-3" : "py-2 px-2",
-            disabled
-              ? "bg-ink-700 cursor-not-allowed"
-              : "bg-azure-500 hover:bg-azure-400",
-          )}
-          onClick={() => {
-            if (disabled) return;
-            setOpen(!open);
-          }}
-          disabled={disabled}
-        >
-          <div>Add Component</div>
-          <ChevronUpIcon className="w-5 h-5" />
-        </button>
-        {open && (
-          <div className="absolute bg-ink-900 bottom-full mb-1 left-0 rounded-lg shadow-lg border-2 border-white/10 z-10 text-white max-h-96 overflow-y-auto whitespace-nowrap">
-            {componentTypes.map((componentType) => (
-              <button
-                key={componentType.type}
-                type="button"
-                aria-label={componentType.label}
-                className="px-3 py-2 rounded-lg text-white hover:bg-ink-700 w-full text-left flex items-center gap-2"
-                onClick={() => {
-                  if (componentType.handler) {
-                    componentType.handler();
-                  } else if (componentType.node) {
-                    addComponent(componentType.node);
-                  }
-                }}
-              >
-                <div className="flex items-center space-x-2">
-                  Add {componentType.label}
-                </div>
-              </button>
-            ))}
-          </div>
+    <Picker open={open} onOpenChange={setOpen} className="relative">
+      <button
+        type="button"
+        {...pickerTriggerProps}
+        aria-expanded={open}
+        className={clsx(
+          "rounded-lg text-white flex items-center space-x-2 whitespace-nowrap",
+          size === "large" ? "py-3 px-3" : "py-2 px-2",
+          disabled
+            ? "bg-ink-700 cursor-not-allowed"
+            : "bg-azure-500 hover:bg-azure-400",
         )}
-      </div>
-    </ClickOutsideHandler>
+        onClick={() => {
+          if (disabled) return;
+          setOpen(!open);
+        }}
+        disabled={disabled}
+      >
+        <div>Add Component</div>
+        <ChevronUpIcon className="w-5 h-5" />
+      </button>
+      {open && (
+        <div className="absolute bg-ink-900 bottom-full mb-1 left-0 rounded-lg shadow-lg border-2 border-white/10 z-10 text-white max-h-96 overflow-y-auto whitespace-nowrap">
+          {componentTypes.map((componentType) => (
+            <PickerOption
+              key={componentType.type}
+              aria-label={componentType.label}
+              className="px-3 py-2 rounded-lg text-white hover:bg-ink-700 data-[active]:bg-ink-700 w-full text-left flex items-center gap-2"
+              onClick={() => {
+                if (componentType.handler) {
+                  componentType.handler();
+                } else if (componentType.node) {
+                  addComponent(componentType.node);
+                }
+              }}
+            >
+              <div className="flex items-center space-x-2">
+                Add {componentType.label}
+              </div>
+            </PickerOption>
+          ))}
+        </div>
+      )}
+    </Picker>
   );
 }
