@@ -45,7 +45,7 @@ const faq: Faq[] = [
   },
   {
     q: "Can I get a refund?",
-    a: "Yes, on request. For a purchase on the website, email contact@message.style within 24 hours of the first monthly payment or a lifetime purchase, within 3 days of a monthly renewal, or within 7 days of a yearly payment. Discord handles refunds for purchases in its store.",
+    a: "Yes. For a purchase on the website, email contact@message.style within 14 days of the payment. You don't need to give a reason. Discord handles refunds for purchases in its store.",
     link: { label: "Refund policy", href: "/refund" },
   },
   {
