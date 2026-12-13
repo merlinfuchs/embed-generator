@@ -259,7 +259,7 @@ type AssistantConfig struct {
 
 type FormsConfig struct {
 	// ProxyURL is an egress proxy, like Smokescreen, that the answers of forms are sent to URLs
-	// through. The proxy then checks where the URLs point instead of this server. Unset sends them
-	// directly.
+	// through, and that the AI assistant reads the links users give it through. The proxy then
+	// checks where the URLs point instead of this server. Unset sends them directly.
 	ProxyURL string `toml:"proxy_url" validate:"omitempty,url"`
 }

@@ -253,6 +253,14 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		})
 	}
 
+	// Reads the links users give the assistant through the same proxy as the answers of forms, as
+	// they're URLs that users pick too.
+	linkClient, err := forward.NewPublicClient(cfg.Forms.ProxyURL)
+	if err != nil {
+		return err
+	}
+	assistantLinks := assistant.NewLinkReader(linkClient)
+
 	var billingManager *billing.BillingManager
 	if cfg.Paddle.Enabled() {
 		client := paddle.NewClient(cfg.Paddle.Environment, cfg.Paddle.APIKey)
@@ -291,6 +299,7 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		Rest:                    embedg.Rest(),
 		ShardManager:            embedg.ShardManager(),
 		Assistant:               aiAssistant,
+		AssistantLinks:          assistantLinks,
 		AssistantPromptStore:    pg,
 		FileStore:               fileStore,
 		AppContext:              embedg,

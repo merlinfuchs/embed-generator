@@ -42,6 +42,7 @@ type AssistantHandler struct {
 	guildState        *guildstate.Provider
 	// assistant is nil if no OpenAI API key is configured.
 	assistant *ai.Assistant
+	links     *ai.LinkReader
 }
 
 func New(
@@ -51,6 +52,7 @@ func New(
 	savedMessageStore store.SavedMessageStore,
 	guildState *guildstate.Provider,
 	assistant *ai.Assistant,
+	links *ai.LinkReader,
 ) *AssistantHandler {
 	return &AssistantHandler{
 		am:                am,
@@ -59,6 +61,7 @@ func New(
 		savedMessageStore: savedMessageStore,
 		guildState:        guildState,
 		assistant:         assistant,
+		links:             links,
 	}
 }
 
@@ -172,9 +175,19 @@ func (h *AssistantHandler) HandleChat(c *fiber.Ctx, req wire.AssistantChatReques
 	// Bounded, so a slow model or repairs can't outlast proxies in front of the API.
 	ctx, cancel := context.WithTimeout(c.UserContext(), respondTimeout)
 	defer cancel()
+
+	// Read after the prompt is recorded, so the limits are checked before any request is made,
+	// and within its time. Pages that can't be read don't fail the prompt, the assistant tells
+	// the user instead.
+	var pages []ai.Page
+	if req.ReadLinks && h.links != nil {
+		pages = h.links.ReadLinks(ctx, prompt.Prompt)
+	}
+
 	res, err := h.assistant.Respond(ctx, ai.Request{
 		Message:  req.Message,
 		Messages: messages,
+		Pages:    pages,
 		Guild:    guild,
 		GuildID:  guildID,
 		UserID:   session.UserID,
@@ -209,6 +222,11 @@ func (h *AssistantHandler) HandleChat(c *fiber.Ctx, req wire.AssistantChatReques
 		used--
 	}
 
+	links := make([]wire.AssistantLinkWire, len(pages))
+	for i, p := range pages {
+		links[i] = wire.AssistantLinkWire{URL: p.URL, Title: p.Title, Error: p.Error}
+	}
+
 	fields := make([]wire.AssistantFieldWire, len(res.Fields))
 	for i, f := range res.Fields {
 		fields[i] = wire.AssistantFieldWire(f)
@@ -223,6 +241,7 @@ func (h *AssistantHandler) HandleChat(c *fiber.Ctx, req wire.AssistantChatReques
 			Fields:      fields,
 			Issues:      res.Issues,
 			Repairs:     res.Repairs,
+			Links:       links,
 			Usage:       usageWire(limit, model.AssistantPromptCount{Edited: used, Total: count.Total}),
 		},
 	})

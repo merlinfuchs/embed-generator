@@ -58,6 +58,7 @@ async function run(
           fields: [],
           issues: [],
           repairs: 0,
+          links: [],
           usage: {
             prompts_used: 1,
             prompts_limit: 5,

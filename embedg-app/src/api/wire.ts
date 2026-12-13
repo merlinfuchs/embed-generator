@@ -58,6 +58,11 @@ export interface AssistantChatRequestWire {
    */
   message: string;
   messages: AssistantChatMessageWire[];
+  /**
+   * ReadLinks reads the web pages linked in the last message, so the assistant can build from
+   * them.
+   */
+  read_links: boolean;
 }
 export interface AssistantChatResponseDataWire {
   /**
@@ -86,6 +91,10 @@ export interface AssistantChatResponseDataWire {
    * Repairs is how often the assistant fixed its own message.
    */
   repairs: number /* int */;
+  /**
+   * Links are the pages that were read for the prompt.
+   */
+  links: AssistantLinkWire[];
   usage: AssistantUsageWire;
 }
 export type AssistantChatResponseWire = APIResponse<AssistantChatResponseDataWire>;
@@ -115,6 +124,17 @@ export interface AssistantFieldWire {
   type: string;
   options: string[];
   default: string;
+}
+/**
+ * AssistantLinkWire is a page the user linked that the assistant read.
+ */
+export interface AssistantLinkWire {
+  url: string;
+  title: string;
+  /**
+   * Error says why the page couldn't be read, or is empty if it could.
+   */
+  error: string;
 }
 
 //////////

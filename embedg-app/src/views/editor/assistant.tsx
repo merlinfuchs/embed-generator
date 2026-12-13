@@ -2,6 +2,8 @@ import {
   ArrowUturnLeftIcon,
   ArrowUturnRightIcon,
   ClockIcon,
+  ExclamationTriangleIcon,
+  GlobeAltIcon,
   InformationCircleIcon,
   PaperAirplaneIcon,
   PencilSquareIcon,
@@ -21,7 +23,10 @@ import TextareaAutosize from "react-textarea-autosize";
 import { Link } from "react-router-dom";
 import { useAssistantChatMutation } from "../../api/mutations";
 import { useAssistantUsageQuery } from "../../api/queries";
-import type { AssistantChatMessageWire } from "../../api/wire";
+import type {
+  AssistantChatMessageWire,
+  AssistantLinkWire,
+} from "../../api/wire";
 import AssistantFieldsCard from "../../components/AssistantFieldsCard";
 import AssistantMarkdown from "../../components/AssistantMarkdown";
 import {
@@ -51,6 +56,8 @@ export default function AssistantView() {
 
   const entries = useAssistantStore((s) => s.entries);
   const busy = useAssistantStore((s) => s.busy);
+  const readLinks = useAssistantStore((s) => s.readLinks);
+  const setReadLinks = useAssistantStore((s) => s.setReadLinks);
   const clear = useAssistantStore((s) => s.clear);
   const setGuildId = useAssistantStore((s) => s.setGuildId);
 
@@ -77,7 +84,8 @@ export default function AssistantView() {
 
       // The store rather than the rendered state, as the prompt keeps going
       // when the panel is closed.
-      const { entries, addEntry, setBusy } = useAssistantStore.getState();
+      const { entries, addEntry, setBusy, readLinks } =
+        useAssistantStore.getState();
       const messages: AssistantChatMessageWire[] = [
         // Failed requests are left out with their error, so the assistant
         // doesn't make them again.
@@ -92,6 +100,7 @@ export default function AssistantView() {
       try {
         const res = await runAssistantPrompt({
           messages,
+          readLinks,
           getMessage: getCurrentMessage,
           applyMessage: (message) => {
             // The message was for the server the chat was about.
@@ -108,6 +117,7 @@ export default function AssistantView() {
           fields: res.fields,
           issues: res.issues,
           repaired: res.repairs > 0 && res.issues.length === 0,
+          links: res.links,
         });
       } catch (err) {
         addEntry(guildId, {
@@ -176,6 +186,11 @@ export default function AssistantView() {
               Describe the message you want, like &quot;A welcome message for my
               gaming server with a button that gives the Member role&quot;, or
               ask for a change to the one in the editor.
+            </p>
+            <p>
+              Turn on <span className="text-mist-200">Read links</span> below
+              and paste links to your docs or rules, and it can build a FAQ or
+              guide from them.
             </p>
             <p>
               Changes are applied right away. You can undo them, and nothing is
@@ -258,9 +273,33 @@ export default function AssistantView() {
                 <PaperAirplaneIcon className="h-4 w-4" />
               </button>
             </div>
-            {!!limit && (
+            <div className="flex items-center justify-between space-x-3">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={readLinks}
+                title="Read the web pages you link, to build from them"
+                className={clsx(
+                  "flex items-center space-x-1.5 px-2 py-1 rounded-full border text-xs transition-colors",
+                  readLinks
+                    ? "border-azure-400/60 bg-azure-500/15 text-azure-300"
+                    : "border-white/10 text-mist-400 hover:text-mist-200 hover:bg-white/5",
+                )}
+                onClick={() => setReadLinks(!readLinks)}
+              >
+                <GlobeAltIcon className="h-3.5 w-3.5" />
+                <span>Read links</span>
+              </button>
+              {!!limit && (
+                <div className="text-xs text-mist-400 text-right">
+                  {left} of {limit} prompts left this month
+                </div>
+              )}
+            </div>
+            {readLinks && !hasLink(input) && (
               <div className="text-xs text-mist-400">
-                {left} of {limit} prompts left this month
+                Paste up to {maxLinks} links to docs or other pages, like
+                &quot;Make a FAQ from https://...&quot;.
               </div>
             )}
           </>
@@ -268,6 +307,13 @@ export default function AssistantView() {
       </div>
     </div>
   );
+}
+
+// How many links of a prompt the server reads.
+const maxLinks = 3;
+
+function hasLink(text: string) {
+  return /https?:\/\/\S/.test(text);
 }
 
 /**
@@ -387,6 +433,7 @@ const ChatBubble = memo(function ChatBubble({
 
   return (
     <div className={clsx("mr-8 space-y-2", entry.failed && "text-red")}>
+      {!!entry.links?.length && <LinkList links={entry.links} />}
       {entry.failed ? (
         <p className="whitespace-pre-wrap">{entry.content}</p>
       ) : (
@@ -421,3 +468,32 @@ const ChatBubble = memo(function ChatBubble({
     </div>
   );
 });
+
+/** The pages the assistant read for a prompt, and why others couldn't be. */
+function LinkList({ links }: { links: AssistantLinkWire[] }) {
+  return (
+    <div className="space-y-1 text-xs">
+      {links.map((link) => (
+        <div key={link.url} className="flex items-start space-x-1.5">
+          {link.error ? (
+            <ExclamationTriangleIcon className="h-3.5 w-3.5 mt-px flex-none text-amber-300" />
+          ) : (
+            <GlobeAltIcon className="h-3.5 w-3.5 mt-px flex-none text-mist-400" />
+          )}
+          <div className="min-w-0">
+            <a
+              href={link.url}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="block truncate text-mist-300 hover:text-mist-100 hover:underline"
+              title={link.url}
+            >
+              {link.title || link.url}
+            </a>
+            {link.error && <div className="text-mist-400">{link.error}</div>}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

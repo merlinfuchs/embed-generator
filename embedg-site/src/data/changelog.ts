@@ -18,6 +18,16 @@ export interface ChangeDay {
 
 export const changelog: ChangeDay[] = [
   {
+    date: "2026-12-12",
+    changes: [
+      {
+        title: "The AI assistant can read links",
+        text: "Turn on Read links in the AI assistant and paste links to your docs, rules or any other page. It reads them and builds from what they say, like a FAQ of your docs.",
+        href: "/docs/features/ai-assistant#reading-links",
+      },
+    ],
+  },
+  {
     date: "2026-12-09",
     changes: [
       {

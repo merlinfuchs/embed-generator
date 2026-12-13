@@ -5,6 +5,7 @@ import type {
   AssistantChatRequestWire,
   AssistantChatResponseDataWire,
   AssistantFieldWire,
+  AssistantLinkWire,
 } from "../api/wire";
 import { parseMessageWithAction } from "../discord/importSchema";
 import { type Message, messageSchema } from "../discord/schema";
@@ -24,6 +25,8 @@ export interface AssistantResult {
   repairs: number;
   // Problems left with the assistant's message, for the user to fix.
   issues: string[];
+  // The pages the assistant read for the prompt.
+  links: AssistantLinkWire[];
 }
 
 /**
@@ -33,12 +36,15 @@ export interface AssistantResult {
  */
 export async function runAssistantPrompt({
   messages,
+  readLinks = false,
   getMessage,
   applyMessage,
   send,
 }: {
   // The chat so far, ending with the user's new message.
   messages: AssistantChatMessageWire[];
+  // Whether the assistant reads the links in the user's new message.
+  readLinks?: boolean;
   getMessage: () => Message;
   applyMessage: (message: Message) => void;
   send: (
@@ -49,6 +55,7 @@ export async function runAssistantPrompt({
   const res = await send({
     message: serializeMessage(current),
     messages: toRequestMessages(messages),
+    read_links: readLinks,
   });
   if (!res.success) {
     throw new Error(res.error.message);
@@ -72,6 +79,7 @@ export async function runAssistantPrompt({
     fields: res.data.fields,
     repairs: res.data.repairs,
     issues: [...new Set(issues)],
+    links: res.data.links,
   };
 }
 

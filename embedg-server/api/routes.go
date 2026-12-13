@@ -84,6 +84,7 @@ func registerRoutes(app *fiber.App, env *Env, config APIConfig) {
 		env.SavedMessageStore,
 		env.GuildState,
 		env.Assistant,
+		env.AssistantLinks,
 	)
 	assistantGroup := app.Group("/api/assistant", sessionMiddleware.SessionRequired())
 	assistantGroup.Get("/usage", assistantHandler.HandleGetUsage)
