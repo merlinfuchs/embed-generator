@@ -105,6 +105,11 @@ export function setChildIds(node: Node, slot: ChildSlot, ids: NodeId[]) {
   }
 }
 
+/** Whether the select menu runs its own actions for all picks instead of the options'. */
+export function isMultiSelect(node: { max_values?: number }) {
+  return (node.max_values ?? 1) > 1;
+}
+
 export function fromMessage(message: Message): DocumentData {
   const nodes: Record<NodeId, Node> = {};
 
@@ -237,6 +242,9 @@ export function fromMessage(message: Message): DocumentData {
           placeholder: component.placeholder,
           disabled: component.disabled,
           reset_selection: component.reset_selection,
+          min_values: component.min_values,
+          max_values: component.max_values,
+          action_set_id: component.action_set_id,
           optionIds,
         };
         break;
@@ -532,12 +540,19 @@ export function toMessage(state: DocumentData): ConvertedMessage {
               action_set_id: componentNode.action_set_id,
             } satisfies MessageComponentButton);
       case "selectMenu":
+        // Only the menu's actions run when it picks more than one, and only
+        // the options' otherwise. Both are kept, so changing Max Choices back
+        // after a save doesn't lose the others.
+        usedActionSetIds.add(componentNode.action_set_id);
         return {
           id: componentNode.discordId,
           type: 3,
           placeholder: componentNode.placeholder,
           disabled: componentNode.disabled,
           reset_selection: componentNode.reset_selection,
+          min_values: componentNode.min_values,
+          max_values: componentNode.max_values,
+          action_set_id: componentNode.action_set_id,
           options: componentNode.optionIds.map((optionId, i) =>
             selectOption(optionId, `${path}.options.${i}`),
           ),

@@ -319,6 +319,13 @@ export const componentSelectMenuSchema = z.object({
   placeholder: z.preprocess((d) => d ?? undefined, z.optional(z.string())),
   disabled: z.preprocess((d) => d ?? undefined, z.optional(z.boolean())),
   reset_selection: z.preprocess((d) => d ?? undefined, z.optional(z.boolean())),
+  min_values: z.preprocess((d) => d ?? undefined, z.optional(z.number())),
+  // Discord leaves max_values out or sends 0 for the default of one.
+  max_values: z.preprocess((d) => d || undefined, z.optional(z.number())),
+  action_set_id: z.preprocess(
+    (d) => d ?? undefined,
+    z.string().default(() => getUniqueId().toString()),
+  ),
   options: z.preprocess(
     (d) => d ?? undefined,
     z.array(componentSelectMenuOptionSchema).default([]),

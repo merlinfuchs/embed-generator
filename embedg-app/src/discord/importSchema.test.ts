@@ -70,7 +70,7 @@ test("buttons get the action set they reference", () => {
   expect(message.actions["set-1"]).toEqual({ actions: [] });
 });
 
-test("select options get their action sets too", () => {
+test("select menus and their options get their action sets too", () => {
   const message = parseMessageWithAction({
     content: "",
     components: [
@@ -79,6 +79,7 @@ test("select options get their action sets too", () => {
         components: [
           {
             type: 3,
+            action_set_id: "set-menu",
             options: [
               { label: "One", action_set_id: "set-a" },
               { label: "Two", action_set_id: "set-b" },
@@ -89,7 +90,11 @@ test("select options get their action sets too", () => {
     ],
   });
 
-  expect(Object.keys(message.actions).sort()).toEqual(["set-a", "set-b"]);
+  expect(Object.keys(message.actions).sort()).toEqual([
+    "set-a",
+    "set-b",
+    "set-menu",
+  ]);
 });
 
 test("existing action sets are left alone", () => {
@@ -180,8 +185,9 @@ test("buttons nested in a container get an action set", () => {
     ],
   });
 
-  // One for the accessory, one for the button, one for the select option.
-  expect(Object.keys(message.actions)).toHaveLength(3);
+  // One for the accessory, one for the button, one for the select menu and one
+  // for its option.
+  expect(Object.keys(message.actions)).toHaveLength(4);
 });
 
 test("a container with no components imports", () => {

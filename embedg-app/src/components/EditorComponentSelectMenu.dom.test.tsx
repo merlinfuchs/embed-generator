@@ -46,7 +46,12 @@ function selectMenuMessage(labels: string[]) {
 
 function firstSelectMenu() {
   const components = currentComponents() as {
-    components: { type: number; options?: { label: string }[] }[];
+    components: {
+      type: number;
+      max_values?: number;
+      action_set_id?: string;
+      options?: { label: string }[];
+    }[];
   }[];
 
   return components[0].components[0];
@@ -139,7 +144,7 @@ test("removing an option drops its action set", async () => {
   expect(after).not.toContain("set-0");
 });
 
-test("clearing options empties the menu and its action sets", async () => {
+test("clearing options empties the menu and its options' action sets", async () => {
   renderEditor(<EditorComponents defaultCollapsed={false} />);
 
   await editorUser().click(
@@ -147,7 +152,10 @@ test("clearing options empties the menu and its action sets", async () => {
   );
 
   expect(firstSelectMenu().options).toEqual([]);
-  expect(messageDocumentStore.getState().actions).toEqual({});
+  // Only the menu's own action set is left.
+  expect(Object.keys(messageDocumentStore.getState().actions)).toEqual([
+    firstSelectMenu().action_set_id,
+  ]);
 });
 
 test("duplicating an option copies it without sharing the action set", async () => {
@@ -177,4 +185,35 @@ test("clearing after use is off until turned on", async () => {
 
   await editorUser().click(toggle);
   expect(firstSelectMenu()).toMatchObject({ reset_selection: undefined });
+});
+
+test("a menu that picks more than one runs its own actions instead of the options'", async () => {
+  renderEditor(<EditorComponents defaultCollapsed={false} />);
+  expect(screen.getAllByRole("button", { name: "Add Action" })).toHaveLength(2);
+
+  await editorUser().type(screen.getByLabelText("Max Choices"), "2");
+
+  const menu = firstSelectMenu();
+  expect(menu.max_values).toBe(2);
+  // Only the menu's actions are left to add to.
+  expect(screen.getAllByRole("button", { name: "Add Action" })).toHaveLength(1);
+
+  await editorUser().click(screen.getByRole("button", { name: "Add Action" }));
+  const actions = messageDocumentStore.getState().actions;
+  expect(actions[menu.action_set_id ?? ""]?.actions).toHaveLength(1);
+});
+
+test("a menu whose action set is missing gets one when it picks more than one", async () => {
+  renderEditor(<EditorComponents defaultCollapsed={false} />);
+  // Saved before menus had actions of their own: the ID without a set.
+  const setId = firstSelectMenu().action_set_id ?? "";
+  messageDocumentStore.setState((state) => {
+    delete state.actions[setId];
+  });
+
+  await editorUser().type(screen.getByLabelText("Max Choices"), "2");
+
+  expect(messageDocumentStore.getState().actions[setId]).toEqual({
+    actions: [],
+  });
 });

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/disgoorg/disgo/discord"
@@ -247,7 +248,9 @@ func (p *FormProvider) ProvideData(data map[string]interface{}) {
 }
 
 // SelectProvider makes what was picked in a user, role, mentionable or channel select of a message
-// available as {{.Selected}}, the mentions, and {{.SelectedIDs}}, both separated by spaces.
+// available as {{.Selected}}, the mentions, and {{.SelectedIDs}}, both separated by spaces. For a
+// select menu with options {{.Selected}} is the labels of the picked options separated by commas,
+// and {{.SelectedIDs}} is empty.
 type SelectProvider struct {
 	mentions string
 	ids      string
@@ -255,6 +258,11 @@ type SelectProvider struct {
 
 func NewSelectProvider(mentions string, ids string) *SelectProvider {
 	return &SelectProvider{mentions: mentions, ids: ids}
+}
+
+// NewOptionSelectProvider is a SelectProvider for the labels of the options picked in a select menu.
+func NewOptionSelectProvider(labels []string) *SelectProvider {
+	return &SelectProvider{mentions: strings.Join(labels, ", ")}
 }
 
 func (p *SelectProvider) ProvideFuncs(funcs map[string]interface{}) {}
