@@ -1569,3 +1569,22 @@ I don't think this is used anywhere, but I'm keeping it here just in case.
 .discord-form-text .discord-message-markup > :first-child {
   margin-top: 0;
 }
+
+/* A placeholder the preview couldn't fill in, which is sent as written. */
+.discord-message .preview-variable-written {
+  text-decoration: underline wavy #f23f43;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: help;
+}
+
+/* A value that's only known when the message is sent, like a command option. */
+.discord-message .preview-variable-stand-in {
+  font-family: Consolas, Monaco, monospace;
+  font-size: 85%;
+  color: #dbdee1;
+  background-color: rgba(78, 80, 88, 0.6);
+  padding: 0 4px;
+  border-radius: 4px;
+  cursor: help;
+}

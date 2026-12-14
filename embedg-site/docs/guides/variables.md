@@ -44,6 +44,8 @@ When you send to a channel and have picked a server, the preview shows real valu
 
 Below a text field, the editor tells you when a placeholder won't be filled in, like a misspelled name.
 
+In the preview, a placeholder that won't be filled in has a red wavy underline. Hover it to see why. A value that's only known when the message is sent, like a command option, shows as a gray box with the variable's name.
+
 ## Variables
 
 ### Members

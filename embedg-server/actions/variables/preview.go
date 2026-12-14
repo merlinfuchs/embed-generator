@@ -33,6 +33,9 @@ type PlaceholderPreview struct {
 	Start int     `json:"start"`
 	End   int     `json:"end"`
 	Value *string `json:"value"`
+	// StandIn is a value that stands in for one only known when the text is sent, like
+	// [args.reason] for a command option.
+	StandIn bool `json:"stand_in,omitempty"`
 	// Reason is one of the Reason constants when Value is nil.
 	Reason string `json:"reason,omitempty"`
 	// Detail is the name for ReasonUnknown and ReasonUnavailable, and the error for ReasonInvalid
@@ -76,7 +79,8 @@ func (c *Context) preview(expression string) PlaceholderPreview {
 	value, err := Eval(expression, c.env)
 	if err == nil {
 		if text, ok := format(value); ok {
-			return PlaceholderPreview{Value: &text}
+			_, standIn := value.(placeholderValue)
+			return PlaceholderPreview{Value: &text, StandIn: standIn}
 		}
 	}
 
