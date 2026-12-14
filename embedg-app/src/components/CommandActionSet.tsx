@@ -1,4 +1,6 @@
 import { SparklesIcon } from "@heroicons/react/24/solid";
+import debounce from "just-debounce-it";
+import { useEffect, useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import CommandAction from "./CommandAction";
 import type { ActionUserSource } from "./Action";
@@ -9,6 +11,7 @@ import { usePremiumGuildFeatures } from "../util/premium";
 import LimitButton from "./LimitButton";
 import { useCommandActionsStore } from "../state/actions";
 import type { VariableWire } from "../api/wire";
+import { messageActionSetSchema } from "../discord/importSchema";
 import {
   ActionSetVariablesProvider,
   LegacyVariablesNotice,
@@ -28,6 +31,26 @@ interface Props {
   restricted?: boolean;
   /** The fields of variables only the editor knows, like args for the options of a command. */
   variableFields?: Record<string, VariableWire[]>;
+}
+
+/**
+ * The action set once typing settles, so checking it for old variables
+ * doesn't send a request per keystroke.
+ */
+function useDebouncedActionSet(
+  useStore: typeof useCommandActionsStore,
+  cmdId: string,
+) {
+  const [set, setSet] = useState(() => useStore.getState().actions[cmdId]);
+  const update = useMemo(
+    () => debounce(() => setSet(useStore.getState().actions[cmdId]), 500),
+    [useStore, cmdId],
+  );
+  useEffect(() => {
+    update();
+    return useStore.subscribe(update);
+  }, [useStore, update]);
+  return set;
 }
 
 export default function ActionSet({
@@ -52,7 +75,8 @@ export default function ActionSet({
   const [addAction, clearActions] = useStore(
     useShallow((state) => [state.addAction, state.clearActions]),
   );
-  const actionSet = useStore((state) => state.actions[cmdId]);
+  const actionSet = useDebouncedActionSet(useStore, cmdId);
+  const variables = useStore((state) => state.actions[cmdId]?.variables);
 
   function enableVariables() {
     const { actions: sets, setActionSet } = useStore.getState();
@@ -86,7 +110,7 @@ export default function ActionSet({
       scope={inForm ? "form" : "command"}
       loadKey={cmdId}
       read={() => useStore.getState().actions[cmdId]}
-      variables={actionSet?.variables}
+      variables={variables}
       setVariables={enableVariables}
       fields={variableFields}
     >
@@ -103,7 +127,13 @@ export default function ActionSet({
         <LegacyVariablesNotice
           value={actionSet}
           what={inForm ? "form" : "command"}
+          kind="action_set"
+          current={() => useStore.getState().actions[cmdId]}
           onEnable={enableVariables}
+          onConvert={(converted) => {
+            const res = messageActionSetSchema.safeParse(converted);
+            if (res.success) useStore.getState().setActionSet(cmdId, res.data);
+          }}
         />
         <AutoAnimate className="space-y-2">
           {actions.map((id, i) => (

@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/merlinfuchs/embed-generator/embedg-server/entry/database"
+	"github.com/merlinfuchs/embed-generator/embedg-server/entry/variables"
 	"github.com/spf13/cobra"
 )
 
@@ -64,6 +65,7 @@ func migrateCmd() *cobra.Command {
 		)
 		root.AddCommand(store)
 	}
+	root.AddCommand(migrateVariablesCmd())
 
 	return root
 }
@@ -99,4 +101,22 @@ func backupCmd() *cobra.Command {
 	}
 
 	return root
+}
+
+func migrateVariablesCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "variables",
+		Short: "Moves messages, commands and forms from the old {{ }} variables to the new ones where they send the same",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			dryRun, _ := cmd.Flags().GetBool("dry-run")
+
+			env, err := setupEnv(cmd.Context())
+			if err != nil {
+				return err
+			}
+			return variables.Migrate(cmd.Context(), env.pg, dryRun, cmd.OutOrStdout())
+		},
+	}
+	cmd.Flags().Bool("dry-run", false, "Only count what would be converted")
+	return cmd
 }

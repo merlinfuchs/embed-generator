@@ -37,6 +37,8 @@ import type {
   StickyMessageListResponseWire,
   GetVariablesResponseWire,
   VariablesPreviewRequestWire,
+  VariablesConvertRequestWire,
+  VariablesConvertResponseWire,
   VariablesPreviewResponseWire,
 } from "./wire";
 import type { APIResponse } from "./base";
@@ -502,5 +504,29 @@ export function useVariablesPreviewQuery(
     placeholderData: keepPreviousData,
     // The values change rarely, like a server's member count.
     staleTime: 60_000,
+  });
+}
+
+/** Converts a message or the actions of a command or form from the old {{ }} variables. */
+export function convertVariables(
+  req: VariablesConvertRequestWire,
+): Promise<VariablesConvertResponseWire> {
+  return fetch("/api/variables/convert", {
+    method: "POST",
+    body: JSON.stringify(req),
+    headers: { "Content-Type": "application/json" },
+  }).then((res) => handleApiResponse(res.json()));
+}
+
+/** Whether a message or action set can be converted, for the Convert button. */
+export function useVariablesConvertQuery(
+  req: VariablesConvertRequestWire | null,
+) {
+  return useQuery<VariablesConvertResponseWire>({
+    queryKey: ["variables-convert", req],
+    queryFn: () => convertVariables(req!),
+    enabled: !!req,
+    staleTime: Number.POSITIVE_INFINITY,
+    placeholderData: keepPreviousData,
   });
 }
