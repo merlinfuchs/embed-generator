@@ -18,7 +18,7 @@ export interface ChangeDay {
 
 export const changelog: ChangeDay[] = [
   {
-    date: "2026-12-12",
+    date: "2026-12-14",
     changes: [
       {
         title: "The AI assistant can read links",
