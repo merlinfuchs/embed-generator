@@ -1,4 +1,8 @@
-import { parseWebhookUrl, type WebhookPlatform } from "../discord/util";
+import {
+  parseWebhookThreadId,
+  parseWebhookUrl,
+  type WebhookPlatform,
+} from "../discord/util";
 import { localStorageJSON } from "./storage";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
@@ -40,7 +44,11 @@ export const useSendSettingsStore = create<SendSettingsStore>()(
 
       setMode: (mode: "webhook" | "channel") => set({ mode }),
       setMessageId: (messageId: string | null) => set({ messageId }),
-      setWebhookUrl: (webhookUrl: string | null) => set({ webhookUrl }),
+      // A pasted URL with ?thread_id= fills in the Thread field, which stays what's sent to.
+      setWebhookUrl: (webhookUrl: string | null) => {
+        const threadId = webhookUrl ? parseWebhookThreadId(webhookUrl) : null;
+        set(threadId ? { webhookUrl, threadId } : { webhookUrl });
+      },
       setThreadId: (threadId: string | null) => set({ threadId }),
       // The channel belongs to the old server, and would still be sent to while not shown as selected.
       setGuildId: (guildId: string | null) =>
