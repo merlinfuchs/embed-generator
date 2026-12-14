@@ -677,17 +677,29 @@ func (m *ActionHandler) savedMessage(guildID common.ID, id string) (*actions.Mes
 
 // actionRole is the role of a role action, after checking that the creator of the action may
 // manage it.
-func actionRole(action actions.Action, derivedPerms *actions.ActionDerivedPermissions, verb string) (snowflake.ID, error) {
-	roleID, err := snowflake.Parse(action.TargetID)
-	if err != nil {
-		return 0, userErr("This action has an invalid role configured.")
+// actionRoles are the roles the action gives or takes, once the message creator is allowed to
+// manage each of them.
+func actionRoles(action actions.Action, derivedPerms *actions.ActionDerivedPermissions, verb string) ([]snowflake.ID, error) {
+	raw := action.Roles()
+	if len(raw) == 0 || len(raw) > actions.MaxActionRoles {
+		return nil, userErr("This action has an invalid role configured.")
 	}
 
-	// For messages created before the permission context was added we don't run permission checks here
-	if derivedPerms != nil && !derivedPerms.CanManageRole(roleID) {
-		return 0, userErr("The user that has created this message doesn't have permissions to %s the role <@&%s>.", verb, roleID)
+	roleIDs := make([]snowflake.ID, 0, len(raw))
+	for _, r := range raw {
+		roleID, err := snowflake.Parse(r)
+		if err != nil {
+			return nil, userErr("This action has an invalid role configured.")
+		}
+		// For messages created before the permission context was added we don't run permission checks here
+		if derivedPerms != nil && !derivedPerms.CanManageRole(roleID) {
+			return nil, userErr("The user that has created this message doesn't have permissions to %s the role <@&%s>.", verb, roleID)
+		}
+		if !slices.Contains(roleIDs, roleID) {
+			roleIDs = append(roleIDs, roleID)
+		}
 	}
-	return roleID, nil
+	return roleIDs, nil
 }
 
 // channelTarget resolves the channel a message action sends to and checks that the message creator

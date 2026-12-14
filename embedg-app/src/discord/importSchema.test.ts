@@ -323,3 +323,27 @@ test("a response keeps the message it carries", () => {
   });
   expect(message.actions.set.actions[0]).not.toHaveProperty("target_id");
 });
+
+test("role actions keep all of their roles", () => {
+  const message = parseMessageWithAction({
+    content: "Pick your roles",
+    actions: {
+      several: {
+        actions: [{ type: 3, target_id: "1", role_ids: ["1", "2"] }],
+      },
+      older: { actions: [{ type: 2, target_id: "3", role_ids: null }] },
+      roleIdsOnly: { actions: [{ type: 4, role_ids: ["4", "5"] }] },
+    },
+  });
+
+  expect(message.actions.several.actions[0]).toMatchObject({
+    target_id: "1",
+    role_ids: ["1", "2"],
+  });
+  expect(message.actions.older.actions[0]).toMatchObject({ target_id: "3" });
+  expect(message.actions.roleIdsOnly.actions[0]).toMatchObject({
+    target_id: "4",
+    role_ids: ["4", "5"],
+  });
+  expect(messageSchema.safeParse(message).success).toBe(true);
+});

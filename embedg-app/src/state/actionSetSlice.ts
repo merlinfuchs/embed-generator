@@ -114,6 +114,18 @@ export function isRoleAction(type: number) {
   return type === 2 || type === 3 || type === 4;
 }
 
+/**
+ * The roles a role action gives or takes. Actions saved before they could
+ * have more than one only have target_id.
+ */
+export function actionRoleIds(action: {
+  target_id: string;
+  role_ids?: string[] | null;
+}): string[] {
+  if (action.role_ids?.length) return action.role_ids;
+  return action.target_id ? [action.target_id] : [];
+}
+
 /** The fields that come with an action type, beyond `type` and `id`. */
 function defaultsForType(type: number): Omit<MessageAction, "type" | "id"> {
   if (type === 10) {
@@ -260,10 +272,19 @@ export function createActionSetSlice<T extends ActionSetState>(
           id: action.id,
           ...defaultsForType(type),
         } as MessageAction;
-        // Switching between toggle, add and remove keeps who the role is for.
-        // Only role actions have a member.
+        // Switching between toggle, add and remove keeps who the role is for
+        // and the roles. Only role actions have a member.
         if (isRoleAction(type) && "user" in action && action.user) {
           Object.assign(next, { user: action.user });
+        }
+        if (isRoleAction(type) && isRoleAction(action.type)) {
+          const roleIds = actionRoleIds(
+            action as { target_id: string; role_ids?: string[] | null },
+          );
+          Object.assign(next, {
+            target_id: roleIds[0] ?? "",
+            role_ids: roleIds,
+          });
         }
         // Switching an old Check Permissions action to Check Conditions keeps
         // what it checks and its response.
@@ -346,6 +367,12 @@ export function createActionSetSlice<T extends ActionSetState>(
     setActionRoleIds: (id, i, val) =>
       withAction(id, i, (action) => {
         if (action.type === 10) action.role_ids = val;
+        // A role action keeps its first role in target_id too, for older
+        // servers and the actions that only read that.
+        if (action.type === 2 || action.type === 3 || action.type === 4) {
+          action.role_ids = val;
+          action.target_id = val[0] ?? "";
+        }
       }),
 
     setActionConditions: (id, i, val) =>

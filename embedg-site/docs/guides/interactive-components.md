@@ -90,6 +90,8 @@ This action replies with a message that you build right in the action, so you do
 
 These actions let you assign roles to the user that has interacted with the components or ran the command.
 
+One action can give or take up to 10 roles, so you don't need an action per role. Add Role gives all of them and Remove Role takes all of them. Toggle Role switches each role on its own: a member who already has one of the roles loses that one and gets the others.
+
 Embed Generator can only assign roles it has permission to assign. Make sure that the "Embed Generator" role is above all the roles that you want Embed Generator to assign and make sure it has "Manage Roles" permissions.  
 If you have a [Custom Bot](./custom-bots) configured, make sure it also has the necessary permissions.
 

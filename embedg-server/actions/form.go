@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -295,6 +296,9 @@ func validateFormOptions(pos int, f FormField) error {
 // answered when they run, and a message edit has no message to edit, so those can't be used. The
 // answers can be sent to one URL.
 func ValidateFormActionSet(set ActionSet) error {
+	if err := validateRoleActions(set); err != nil {
+		return err
+	}
 	forwards := 0
 	for i, a := range set.Actions {
 		switch a.Type {
@@ -312,9 +316,37 @@ func ValidateFormActionSet(set ActionSet) error {
 	return nil
 }
 
+// validateRoleActions checks that every role action gives or takes at least one role and not too
+// many, each once.
+func validateRoleActions(set ActionSet) error {
+	for i, a := range set.Actions {
+		switch a.Type {
+		case ActionTypeToggleRole, ActionTypeAddRole, ActionTypeRemoveRole:
+		default:
+			continue
+		}
+		roles := a.Roles()
+		if len(roles) == 0 {
+			return fmt.Errorf("action %d needs a role", i+1)
+		}
+		if len(roles) > MaxActionRoles {
+			return fmt.Errorf("action %d has more than %d roles", i+1, MaxActionRoles)
+		}
+		for j, id := range roles {
+			if slices.Contains(roles[:j], id) {
+				return fmt.Errorf("action %d has the same role twice", i+1)
+			}
+		}
+	}
+	return nil
+}
+
 // ValidateComponentActionSet checks the actions of a component or command for the ones that only
 // a form can have.
 func ValidateComponentActionSet(set ActionSet) error {
+	if err := validateRoleActions(set); err != nil {
+		return err
+	}
 	for i, a := range set.Actions {
 		if a.Type == ActionTypeForwardForm {
 			return fmt.Errorf("action %d sends form answers to a URL, which only a form's actions can do", i+1)

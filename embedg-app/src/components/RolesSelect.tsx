@@ -10,9 +10,11 @@ interface Props {
   guildId: string | null;
   roleIds: string[];
   onChange: (roleId: string[]) => void;
+  /** How many roles can be picked. Without it there's no limit. */
+  max?: number;
 }
 
-export function RolesSelect({ guildId, roleIds, onChange }: Props) {
+export function RolesSelect({ guildId, roleIds, onChange, max }: Props) {
   const { data: roles } = useGuildRolesQuery(guildId);
 
   const firstRole = useMemo(
@@ -20,11 +22,13 @@ export function RolesSelect({ guildId, roleIds, onChange }: Props) {
     [roles, roleIds[0]],
   );
 
+  const atMax = max !== undefined && roleIds.length >= max;
+
   function toggleRole(roleId: string) {
     if (roleIds.includes(roleId)) {
       onChange(roleIds.filter((r) => r !== roleId));
       return;
-    } else {
+    } else if (!atMax) {
       onChange([...roleIds, roleId]);
     }
   }
@@ -75,9 +79,13 @@ export function RolesSelect({ guildId, roleIds, onChange }: Props) {
               <PickerOption
                 key={r.id}
                 aria-pressed={roleIds.includes(r.id)}
+                disabled={atMax && !roleIds.includes(r.id)}
                 className={clsx(
                   "py-2 flex space-x-2 items-center data-[active]:bg-ink-700 rounded-lg cursor-pointer px-3 w-full text-left",
                   roleIds.includes(r.id) && "bg-ink-700/50",
+                  atMax &&
+                    !roleIds.includes(r.id) &&
+                    "opacity-50 cursor-not-allowed",
                 )}
                 onClick={() => toggleRole(r.id)}
               >

@@ -365,7 +365,9 @@ type Action struct {
 	AllowRoleMentions      bool       `json:"allow_role_mentions"`
 	DisableDefaultResponse bool       `json:"disable_default_response"`
 	Permissions            string     `json:"permissions"`
-	RoleIDs                []string   `json:"role_ids"`
+	// RoleIDs are the roles a Permission Check requires, or the roles a role action gives or takes.
+	// Role actions saved before they could have more than one only have TargetID, see Roles.
+	RoleIDs []string `json:"role_ids"`
 	// Message is what the saved message types respond with when the action carries the message
 	// itself instead of naming a saved message in TargetID.
 	Message *MessageWithActions `json:"message,omitempty"`
@@ -374,6 +376,21 @@ type Action struct {
 	User *UserRef `json:"user,omitempty"`
 	// Conditions are what a Check Conditions action checks.
 	Conditions []Condition `json:"conditions,omitempty"`
+}
+
+// MaxActionRoles is how many roles one role action can give or take at once.
+const MaxActionRoles = 10
+
+// Roles are the roles a role action gives or takes: RoleIDs, or TargetID for an action saved before
+// it could have more than one.
+func (a Action) Roles() []string {
+	if len(a.RoleIDs) != 0 {
+		return a.RoleIDs
+	}
+	if a.TargetID == "" {
+		return nil
+	}
+	return []string{a.TargetID}
 }
 
 type ActionSet struct {

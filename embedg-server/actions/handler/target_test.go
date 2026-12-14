@@ -45,6 +45,10 @@ func roleSet(actionType actions.ActionType, ref *actions.UserRef) actions.Action
 	return actions.ActionSet{Actions: []actions.Action{{Type: actionType, TargetID: "50", User: ref}}}
 }
 
+func multiRoleSet(actionType actions.ActionType, ref *actions.UserRef) actions.ActionSet {
+	return actions.ActionSet{Actions: []actions.Action{{Type: actionType, TargetID: "50", RoleIDs: []string{"50", "51"}, User: ref}}}
+}
+
 // response is the content of the only response, initial or followup.
 func response(t *testing.T, f *fakeRest) string {
 	t.Helper()
@@ -89,6 +93,21 @@ func TestRoleActionOnSelectedMembers(t *testing.T) {
 			set:       roleSet(actions.ActionTypeAddRole, selected),
 			values:    `["12"]`,
 			wantReply: "<@12> isn't a member of this server.",
+		},
+		{
+			name:        "toggle several roles flips each on its own",
+			set:         multiRoleSet(actions.ActionTypeToggleRole, selected),
+			values:      `["10","11"]`,
+			wantAdded:   []string{"11:50", "10:51", "11:51"},
+			wantRemoved: []string{"10:50"},
+			wantReply:   "Added <@&50> to <@11>. Removed <@&50> from <@10>. Added <@&51> to <@10>, <@11>.",
+		},
+		{
+			name:      "several roles for whoever picked",
+			set:       multiRoleSet(actions.ActionTypeAddRole, nil),
+			values:    `["10"]`,
+			wantAdded: []string{"7:50", "7:51"},
+			wantReply: "Added roles <@&50>, <@&51>.",
 		},
 		{
 			name:      "without a target acts on whoever picked",

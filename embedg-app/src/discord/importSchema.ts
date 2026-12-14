@@ -635,21 +635,35 @@ export const messageActionSchema = z
     }),
   )
   .or(
-    z.object({
-      type: z.literal(2).or(z.literal(3)).or(z.literal(4)), // toggle, add, remove role
-      id: uniqueIdSchema.default(() => getUniqueId()),
-      target_id: z.string(),
-      public: z.preprocess((d) => d ?? undefined, z.boolean().default(false)),
-      allow_role_mentions: z.preprocess(
-        (d) => d ?? undefined,
-        z.boolean().default(false),
+    z
+      .object({
+        type: z.literal(2).or(z.literal(3)).or(z.literal(4)), // toggle, add, remove role
+        id: uniqueIdSchema.default(() => getUniqueId()),
+        target_id: z.preprocess((d) => d ?? undefined, z.string().default("")),
+        role_ids: z.preprocess(
+          (d) => d ?? undefined,
+          z.array(z.string()).optional(),
+        ),
+        public: z.preprocess((d) => d ?? undefined, z.boolean().default(false)),
+        allow_role_mentions: z.preprocess(
+          (d) => d ?? undefined,
+          z.boolean().default(false),
+        ),
+        disable_default_response: z.preprocess(
+          (d) => d ?? undefined,
+          z.boolean().default(false),
+        ),
+        user: z.preprocess(
+          (d) => d ?? undefined,
+          actionUserRefSchema.optional(),
+        ),
+      })
+      // The first of the roles is in target_id too, see the editor's schema.
+      .transform((a) =>
+        !a.target_id && a.role_ids?.length
+          ? { ...a, target_id: a.role_ids[0] }
+          : a,
       ),
-      disable_default_response: z.preprocess(
-        (d) => d ?? undefined,
-        z.boolean().default(false),
-      ),
-      user: z.preprocess((d) => d ?? undefined, actionUserRefSchema.optional()),
-    }),
   )
   .or(
     z.object({

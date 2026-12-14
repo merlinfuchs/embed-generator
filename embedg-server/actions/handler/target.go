@@ -134,7 +134,8 @@ func (in inputUsers) targets(interaction discord.Interaction, ref *actions.UserR
 	return targets, nil
 }
 
-// runRoleAction toggles, adds or removes the action's role for the members it acts on.
+// runRoleAction toggles, adds or removes the action's roles for the members it acts on. A toggle
+// flips each role on its own, so a member can get one role and lose another.
 func runRoleAction(
 	restClient rest.Rest,
 	i Interaction,
@@ -156,7 +157,7 @@ func runRoleAction(
 	if err != nil {
 		return err
 	}
-	roleID, err := actionRole(action, derivedPerms, verb)
+	roleIDs, err := actionRoles(action, derivedPerms, verb)
 	if err != nil {
 		return err
 	}
@@ -165,49 +166,89 @@ func runRoleAction(
 	}
 
 	guildID := *interaction.GuildID()
-	var added, removed []snowflake.ID
-	for _, target := range targets {
-		remove := action.Type == actions.ActionTypeRemoveRole ||
-			(action.Type == actions.ActionTypeToggleRole && slices.Contains(target.roles, roleID))
-		if remove {
-			if err := restClient.RemoveMemberRole(guildID, target.id, roleID); err != nil {
-				return roleErr(err, roleID)
+	changes := make([]roleChange, len(roleIDs))
+	for r, roleID := range roleIDs {
+		changes[r].roleID = roleID
+		for _, target := range targets {
+			has := slices.Contains(target.roles, roleID)
+			remove := action.Type == actions.ActionTypeRemoveRole ||
+				(action.Type == actions.ActionTypeToggleRole && has)
+			if remove {
+				if err := restClient.RemoveMemberRole(guildID, target.id, roleID); err != nil {
+					return roleErr(err, roleID)
+				}
+				changes[r].removed = append(changes[r].removed, target.id)
+			} else {
+				if err := restClient.AddMemberRole(guildID, target.id, roleID); err != nil {
+					return roleErr(err, roleID)
+				}
+				changes[r].added = append(changes[r].added, target.id)
 			}
-			removed = append(removed, target.id)
-		} else {
-			if err := restClient.AddMemberRole(guildID, target.id, roleID); err != nil {
-				return roleErr(err, roleID)
-			}
-			added = append(added, target.id)
 		}
 	}
 
 	if !action.DisableDefaultResponse {
 		i.Respond(discord.MessageCreate{
-			Content: roleResponse(roleID, added, removed, action.TargetsOthers()),
+			Content: roleResponse(changes, action.TargetsOthers()),
 			Flags:   discord.MessageFlagEphemeral,
 		})
 	}
 	return nil
 }
 
+// roleChange is who a role action gave one of its roles to and took it from.
+type roleChange struct {
+	roleID         snowflake.ID
+	added, removed []snowflake.ID
+}
+
 // roleResponse is the default response of a role action. One that acts on others says who.
-func roleResponse(roleID snowflake.ID, added, removed []snowflake.ID, others bool) string {
+func roleResponse(changes []roleChange, others bool) string {
 	if !others {
-		if len(added) != 0 {
-			return fmt.Sprintf("Added role <@&%s>", roleID)
+		var added, removed []snowflake.ID
+		for _, c := range changes {
+			if len(c.added) != 0 {
+				added = append(added, c.roleID)
+			} else {
+				removed = append(removed, c.roleID)
+			}
 		}
-		return fmt.Sprintf("Removed role <@&%s>", roleID)
+		var parts []string
+		if len(added) != 0 {
+			parts = append(parts, "Added "+roleList(added))
+		}
+		if len(removed) != 0 {
+			parts = append(parts, "Removed "+roleList(removed))
+		}
+		// One role keeps the response it had before actions could have more.
+		if len(changes) == 1 {
+			return parts[0]
+		}
+		return strings.Join(parts, ". ") + "."
 	}
 
 	var parts []string
-	if len(added) != 0 {
-		parts = append(parts, fmt.Sprintf("Added <@&%s> to %s.", roleID, userMentions(added)))
-	}
-	if len(removed) != 0 {
-		parts = append(parts, fmt.Sprintf("Removed <@&%s> from %s.", roleID, userMentions(removed)))
+	for _, c := range changes {
+		if len(c.added) != 0 {
+			parts = append(parts, fmt.Sprintf("Added <@&%s> to %s.", c.roleID, userMentions(c.added)))
+		}
+		if len(c.removed) != 0 {
+			parts = append(parts, fmt.Sprintf("Removed <@&%s> from %s.", c.roleID, userMentions(c.removed)))
+		}
 	}
 	return strings.Join(parts, " ")
+}
+
+// roleList is "role <@&1>" for one role and "roles <@&1>, <@&2>" for more.
+func roleList(ids []snowflake.ID) string {
+	mentions := make([]string, len(ids))
+	for i, id := range ids {
+		mentions[i] = discord.RoleMention(id)
+	}
+	if len(ids) == 1 {
+		return "role " + mentions[0]
+	}
+	return "roles " + strings.Join(mentions, ", ")
 }
 
 func userMentions(ids []snowflake.ID) string {
