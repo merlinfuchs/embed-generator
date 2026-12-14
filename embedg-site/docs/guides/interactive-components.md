@@ -15,23 +15,23 @@ Buttons with actions and select menus are only available after logging in and se
 
 Buttons are the simplest way to make your messages interactive. You can have up to 5 button rows with 5 buttons each which makes for a maximum number of 25 buttons that can be added to a message.
 
-There are different Styles for buttons. The first 4 styles just change the color and appearance of your button, but the last one is special. Use the "Link" button style to make a direct link to a Website or any of the other button styles if you want to respond with a message or assign roles.
+There are different Styles for buttons. The first 4 styles just change the color and appearance of your button, but the last one is special. Use the "Link" button style to make a direct link to a website, or any of the other button styles if you want to respond with a message or assign roles.
 
 A button must have a label which is displayed to the user and can optionally have an emoji which is displayed next to the label. If you want to have a button that is purely there for design purposes but isn't interactive, select the "Disabled" option.
 
-If you have selected the "Link" style you have to input an URL that the button will link to. Otherwise you can add a number of [Actions](#actions) to your button. These are used to respond to interactions or assign roles to the user.
+If you have selected the "Link" style, you have to input a URL that the button will link to. Otherwise, you can add a number of [Actions](#actions) to your button. These are used to respond to interactions or assign roles to the user.
 
 ![Interactive Buttons](./interactive-components-buttons.webp)
 
 ## Select Menus
 
-Select menus are a bit more complex and work similar to a dropdown menu. You can add up to 5 select menus to your message and each select menu takes the space of one button row (5 buttons).
+Select menus are a bit more complex and work similarly to a dropdown menu. You can add up to 5 select menus to your message and each select menu takes the space of one button row (5 buttons).
 
-You can set a "Placeholder" for your select menu which is more or less the equivalent of the label for a button. If you don't set a placeholder a generic text "Make a selection" will be displayed.
+You can set a "Placeholder" for your select menu, which is more or less the equivalent of the label for a button. If you don't set a placeholder a generic text "Make a selection" will be displayed.
 
 Each select menu can have up to 25 options. These options are what your users will be able to select from the dropdown. Each option must have a label and can optionally have a description below the label and an emoji next to it.
 
-Additionally you can add a number of [Actions](#actions). These are used to respond to interactions or assign roles to the user when they select the option.
+Additionally, you can add a number of [Actions](#actions). These are used to respond to interactions or assign roles to the user when they select the option.
 
 Discord keeps showing the option a user picked until the message changes. While it's shown, picking that option again does nothing. Turn on "Clear after use" to show the placeholder again after each pick, so the same option can be picked twice in a row. Actions that edit the message clear it anyway.
 
@@ -62,11 +62,11 @@ You can add up to 3 actions to each button or select menu for free, 10 with [Emb
 
 ### Text Response
 
-This action will create a simple text response. You can select if the message should be visible to everyone in the channel (select "Public") or only to the user that has interacted with the component or has ran the command.
+This action will create a simple text response. You can select if the message should be visible to everyone in the channel (select "Public") or only to the user who has interacted with the component or has run the command.
 
 Check "Ping Roles" if role mentions in the response should notify the members of those roles.
 
-You can also select where the message should be sent. By default a new message will be created in the channel where the user has interacted with the components or ran the command, but you can also select to send a direct message to the user or even edit the message.
+You can also select where the message should be sent. By default, a new message will be created in the channel where the user has interacted with the components or run the command, but you can also select to send a direct message to the user or even edit the message.
 
 With "Other Channel", which needs [Embed Generator Premium](../premium), the message is sent to a channel of your choice instead, for example to post a report in a staff channel when someone clicks a button. The bot sends this message, so it needs permission to send messages in that channel. You need the Manage Webhooks permission in your server's role settings to use it. See [Channel Permissions](./channel-permissions#actions-that-send-to-other-channels) if channels are greyed out.
 
@@ -90,10 +90,10 @@ This action replies with a message that you build right in the action, so you do
 
 These actions let you assign roles to the user that has interacted with the components or ran the command.
 
-Embed Generator will only be able to assign roles that they have the necessary permissions for. Make sure that the "Embed Generator" role is above all the roles that you want Embed Generator to assign and make sure it has "Manage Roles" permissions.  
-If you have a [Custom Bot](./custom-bots) configured make sure it also has the necessary permissions.
+Embed Generator can only assign roles it has permission to assign. Make sure that the "Embed Generator" role is above all the roles that you want Embed Generator to assign and make sure it has "Manage Roles" permissions.  
+If you have a [Custom Bot](./custom-bots) configured, make sure it also has the necessary permissions.
 
-By default Embed Generator will send a text response to the user to indicate that a role has been added or removed. If you want to send your own response instead, uncheck the "Default Response" option.
+By default, Embed Generator will send a text response to the user to indicate that a role has been added or removed. If you want to send your own response instead, uncheck the "Default Response" option.
 
 ![Actions Assign Roles](./actions-assign-roles.webp)
 
