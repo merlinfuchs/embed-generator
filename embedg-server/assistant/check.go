@@ -251,13 +251,15 @@ func checkIDs(sets map[string]actions.ActionSet, guild Guild) []string {
 			var unknown []string
 			switch action.Type {
 			case actions.ActionTypeToggleRole, actions.ActionTypeAddRole, actions.ActionTypeRemoveRole:
-				if !roles[action.TargetID] {
-					unknown = append(unknown, "role "+action.TargetID)
-				} else if !assignable[action.TargetID] {
-					issues = append(issues, fmt.Sprintf(
-						"Action %d of action set %q gives or takes the managed role %s, which isn't possible. Use another role or remove the action.",
-						i+1, setID, action.TargetID,
-					))
+				for _, id := range action.Roles() {
+					if !roles[id] {
+						unknown = append(unknown, "role "+id)
+					} else if !assignable[id] {
+						issues = append(issues, fmt.Sprintf(
+							"Action %d of action set %q gives or takes the managed role %s, which isn't possible. Use another role or remove the action.",
+							i+1, setID, id,
+						))
+					}
 				}
 			case actions.ActionTypeSavedMessageResponse, actions.ActionTypeSavedMessageDM, actions.ActionTypeSavedMessageEdit, actions.ActionTypeSavedMessageChannel:
 				// A response that carries its own message names no saved message.

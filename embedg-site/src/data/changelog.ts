@@ -30,6 +30,11 @@ export const changelog: ChangeDay[] = [
         text: "Paste links to your docs, rules or any other page in the AI assistant and ask for a FAQ or guide. It reads the pages and builds from what they say.",
         href: "/docs/features/ai-assistant#reading-links",
       },
+      {
+        title: "Several roles in one role action",
+        text: "Add Role, Remove Role and Toggle Role can now give or take up to 10 roles at once, so a single button can hand out a whole set of roles.",
+        href: "/docs/guides/interactive-components#add-remove-or-toggle-roles",
+      },
     ],
   },
   {

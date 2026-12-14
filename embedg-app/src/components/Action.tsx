@@ -8,12 +8,12 @@ import {
   TrashIcon,
 } from "@heroicons/react/20/solid";
 import EditorInput from "./EditorInput";
-import { RoleSelect } from "./RoleSelect";
 import FormSelect from "./FormSelect";
 import SavedMessageSelect from "./SavedMessageSelect";
 import { Suspense, useMemo, useState } from "react";
 import {
   ACTION_CONDITIONS_LIMIT,
+  ACTION_ROLES_LIMIT,
   type ActionCondition,
   type ActionUserRef,
   type MessageAction,
@@ -29,7 +29,7 @@ import { useGuildChannelsQuery, useSavedMessagesQuery } from "../api/queries";
 import PremiumSuggest from "./PremiumSuggest";
 import ValidationErrorIndicator from "./ValidationErrorIndicator";
 import { lazyView } from "../util/lazyView";
-import { isRoleAction } from "../state/actionSetSlice";
+import { actionRoleIds, isRoleAction } from "../state/actionSetSlice";
 import ActionConditions from "./ActionConditions";
 import ActionMemberSelect from "./ActionMemberSelect";
 
@@ -86,9 +86,9 @@ export interface ActionUserSource {
 
 const actionDescriptions = {
   1: "Respond with a text message to the channel.",
-  2: "Toggle a role for the user.",
-  3: "Add a role to the user.",
-  4: "Remove a role from the user.",
+  2: "Toggle one or more roles for the user. Each role is toggled on its own.",
+  3: "Add one or more roles to the user.",
+  4: "Remove one or more roles from the user.",
   5: "Respond with a saved message to the channel.",
   6: "Send a text message to the user via DM.",
   7: "Send a saved message to the user via DM.",
@@ -104,9 +104,9 @@ const actionDescriptions = {
 
 /** The descriptions of the role actions that act on the member picked for them. */
 const otherMemberDescriptions = {
-  2: "Toggle a role for the member picked above.",
-  3: "Add a role to the member picked above.",
-  4: "Remove a role from the member picked above.",
+  2: "Toggle one or more roles for the member picked above. Each role is toggled on its own.",
+  3: "Add one or more roles to the member picked above.",
+  4: "Remove one or more roles from the member picked above.",
 } as const;
 
 const messageActionDescriptions = {
@@ -490,10 +490,11 @@ export default function Action({
               controls={true}
             />
           ) : action.type === 2 || action.type === 3 || action.type === 4 ? (
-            <RoleSelect
+            <RolesSelect
               guildId={guildId}
-              roleId={action.target_id || null}
-              onChange={(v) => setTargetId(v || "")}
+              roleIds={actionRoleIds(action)}
+              onChange={setRoleIds}
+              max={ACTION_ROLES_LIMIT}
             />
           ) : action.type === 13 ? (
             <div className="space-y-2">

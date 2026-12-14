@@ -1,6 +1,8 @@
 package actions
 
 import (
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -194,5 +196,47 @@ func TestValidateFormTextDisplay(t *testing.T) {
 		if err := ValidateForm("Report", "Report a user", fields); err == nil {
 			t.Fatalf("%s: expected an error", name)
 		}
+	}
+}
+
+func TestValidateRoleActions(t *testing.T) {
+	many := make([]string, MaxActionRoles+1)
+	for i := range many {
+		many[i] = fmt.Sprint(i + 1)
+	}
+
+	tests := []struct {
+		name    string
+		action  Action
+		wantErr bool
+	}{
+		{name: "one role in target_id", action: Action{Type: ActionTypeAddRole, TargetID: "1"}},
+		{name: "several roles", action: Action{Type: ActionTypeToggleRole, TargetID: "1", RoleIDs: []string{"1", "2", "3"}}},
+		{name: "role_ids without target_id", action: Action{Type: ActionTypeRemoveRole, RoleIDs: []string{"1", "2"}}},
+		{name: "no role", action: Action{Type: ActionTypeAddRole}, wantErr: true},
+		{name: "too many roles", action: Action{Type: ActionTypeAddRole, RoleIDs: many}, wantErr: true},
+		{name: "same role twice", action: Action{Type: ActionTypeAddRole, RoleIDs: []string{"1", "1"}}, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			set := ActionSet{Actions: []Action{tt.action}}
+			for _, validate := range []func(ActionSet) error{ValidateComponentActionSet, ValidateFormActionSet} {
+				if err := validate(set); (err != nil) != tt.wantErr {
+					t.Fatalf("want error %v, got %v", tt.wantErr, err)
+				}
+			}
+		})
+	}
+}
+
+func TestActionRoles(t *testing.T) {
+	if got := (Action{TargetID: "1"}).Roles(); !slices.Equal(got, []string{"1"}) {
+		t.Errorf("an older action takes its role from target_id, got %v", got)
+	}
+	if got := (Action{TargetID: "1", RoleIDs: []string{"1", "2"}}).Roles(); !slices.Equal(got, []string{"1", "2"}) {
+		t.Errorf("role_ids wins over target_id, got %v", got)
+	}
+	if got := (Action{}).Roles(); got != nil {
+		t.Errorf("no roles, got %v", got)
 	}
 }

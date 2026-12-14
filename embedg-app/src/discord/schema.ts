@@ -807,6 +807,8 @@ export const actionUserRefSchema = z.object({
 export type ActionUserRef = z.infer<typeof actionUserRefSchema>;
 
 export const ACTION_CONDITIONS_LIMIT = 10;
+/** How many roles one role action can give or take at once. */
+export const ACTION_ROLES_LIMIT = 10;
 export const ACTION_CONDITION_ROLES_LIMIT = 25;
 export const ACTION_CONDITION_TEXT_LIMIT = 2000;
 
@@ -881,7 +883,14 @@ export const messageActionSchema = z
     z.object({
       type: z.literal(2).or(z.literal(3)).or(z.literal(4)), // toggle, add, remove role
       id: uniqueIdSchema.default(() => getUniqueId()),
-      target_id: z.string().min(1),
+      // The first of the roles, which is all that actions saved before they
+      // could have more than one have.
+      target_id: z.string().min(1, "Pick at least one role"),
+      // All of the roles. Older actions don't have it, see actionRoleIds.
+      role_ids: z
+        .array(z.string())
+        .max(ACTION_ROLES_LIMIT, `Pick at most ${ACTION_ROLES_LIMIT} roles`)
+        .nullish(),
       public: z.boolean().default(false),
       allow_role_mentions: z.boolean().default(false),
       disable_default_response: z.boolean().default(false),

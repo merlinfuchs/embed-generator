@@ -5,7 +5,7 @@ import {
   messageActionSchema,
 } from "../discord/schema";
 import { useCommandActionsStore } from "./actions";
-import { hasCheckBefore } from "./actionSetSlice";
+import { actionRoleIds, hasCheckBefore } from "./actionSetSlice";
 
 const CMD = "cmd";
 
@@ -52,6 +52,56 @@ test("switching between role actions keeps the member", () => {
 
   setActionType(CMD, 0, 1);
   expect("user" in firstAction()).toBe(false);
+});
+
+test("a role action can give several roles", () => {
+  const { setActionRoleIds } = useCommandActionsStore.getState();
+
+  setActionRoleIds(CMD, 0, ["50", "51", "52"]);
+  expect(firstAction()).toMatchObject({
+    target_id: "50",
+    role_ids: ["50", "51", "52"],
+  });
+  expect(messageActionSchema.safeParse(firstAction()).success).toBe(true);
+
+  setActionRoleIds(CMD, 0, []);
+  expect(firstAction()).toMatchObject({ target_id: "", role_ids: [] });
+  expect(messageActionSchema.safeParse(firstAction()).success).toBe(false);
+});
+
+test("an older role action has its one role in target_id", () => {
+  expect(actionRoleIds({ target_id: "50" })).toEqual(["50"]);
+  expect(actionRoleIds({ target_id: "50", role_ids: null })).toEqual(["50"]);
+  expect(actionRoleIds({ target_id: "50", role_ids: ["50", "51"] })).toEqual([
+    "50",
+    "51",
+  ]);
+  expect(actionRoleIds({ target_id: "" })).toEqual([]);
+});
+
+test("a role action takes at most 10 roles", () => {
+  const action = {
+    id: 1,
+    type: 3,
+    target_id: "1",
+    role_ids: Array.from({ length: 11 }, (_, i) => String(i + 1)),
+  };
+  expect(messageActionSchema.safeParse(action).success).toBe(false);
+});
+
+test("switching between role actions keeps the roles", () => {
+  const { setActionRoleIds, setActionType } = useCommandActionsStore.getState();
+  setActionRoleIds(CMD, 0, ["50", "51"]);
+
+  setActionType(CMD, 0, 2);
+  expect(firstAction()).toMatchObject({
+    type: 2,
+    target_id: "50",
+    role_ids: ["50", "51"],
+  });
+
+  setActionType(CMD, 0, 1);
+  expect("role_ids" in firstAction()).toBe(false);
 });
 
 test("only role actions take a member", () => {
