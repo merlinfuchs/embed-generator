@@ -141,14 +141,6 @@ export function ChannelSelect({
   // Channels whose threads, or forum posts, are shown. Collapsed by default, as they can be hundreds.
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
-  function toggleExpanded(id: string) {
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
-  }
-
   function setRowExpanded(id: string, isExpanded: boolean) {
     setExpanded((prev) => {
       if (prev.has(id) === isExpanded) return prev;
@@ -169,7 +161,6 @@ export function ChannelSelect({
       }
       setTimeout(() => inputRef.current?.focus(), 0);
     } else {
-      inputRef.current?.blur();
       setQuery("");
     }
   }
@@ -344,6 +335,8 @@ export function ChannelSelect({
               const reason = c.canSelect ? null : missingAccessReason(c, ctx);
               const threadCount = threadCounts.get(c.id) ?? 0;
               const isExpanded = expanded.has(c.id);
+              // The arrows move the cursor in the search while searching.
+              const isFolder = !query && threadCount > 0;
               // Discord calls the threads of forum and media channels posts.
               const threadWord = isThreadOnlyChannel(c.type)
                 ? "posts"
@@ -355,15 +348,13 @@ export function ChannelSelect({
                   disabled={!c.canSelect}
                   // A forum the bot can't post in still opens and closes its posts. Searching
                   // lists the posts anyway.
-                  navigable={c.canSelect || (!query && threadCount > 0)}
-                  // The arrows move the cursor in the search while searching.
                   onExpand={
-                    !query && threadCount > 0
+                    isFolder
                       ? (expand) => setRowExpanded(c.id, expand)
                       : undefined
                   }
                   className={clsx(
-                    "py-2 flex space-x-2 items-center hover:bg-ink-700 data-[active]:bg-ink-700 rounded-lg pr-3",
+                    "py-2 flex space-x-2 items-center data-[active]:bg-ink-700 rounded-lg pr-3",
                     c.level === 0 ? "pl-2" : c.level === 1 ? "pl-4" : "pl-6",
                     c.canSelect ? "cursor-pointer" : "cursor-not-allowed",
                     "w-full text-left",
@@ -371,7 +362,7 @@ export function ChannelSelect({
                   onClick={() => {
                     if (c.canSelect) selectChannel(c.id);
                     // A forum the bot can't post in only works as a folder for its posts.
-                    else if (threadCount) toggleExpanded(c.id);
+                    else if (threadCount) setRowExpanded(c.id, !isExpanded);
                   }}
                 >
                   <ChannelIcon type={c.type} />
@@ -392,7 +383,7 @@ export function ChannelSelect({
                       className="ml-auto flex-none flex items-center space-x-1 text-mist-400 hover:text-mist-100 cursor-pointer"
                       onClick={(e) => {
                         e.stopPropagation();
-                        toggleExpanded(c.id);
+                        setRowExpanded(c.id, !isExpanded);
                       }}
                     >
                       <span className="text-xs">{threadCount}</span>

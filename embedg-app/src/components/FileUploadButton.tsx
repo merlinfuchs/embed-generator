@@ -75,7 +75,7 @@ export default function FileUploadButton({ onChange }: Props) {
       {open && (
         <div className="absolute right-0 top-full mt-1 w-64 bg-ink-900 rounded-lg shadow-lg border-2 border-white/10 z-10 text-white overflow-hidden">
           <PickerOption
-            className="w-full text-left px-3 py-2 hover:bg-ink-700 data-[active]:bg-ink-700 flex items-center space-x-2"
+            className="w-full text-left px-3 py-2 data-[active]:bg-ink-700 flex items-center space-x-2"
             onClick={pickFile}
           >
             <PlusIcon className="h-5 w-5 flex-none" />
@@ -89,7 +89,7 @@ export default function FileUploadButton({ onChange }: Props) {
               {existing.map((name, i) => (
                 <PickerOption
                   key={ids[i]}
-                  className="w-full text-left px-3 py-2 hover:bg-ink-700 data-[active]:bg-ink-700 flex items-center space-x-2"
+                  className="w-full text-left px-3 py-2 data-[active]:bg-ink-700 flex items-center space-x-2"
                   onClick={() => {
                     onChange(attachmentUrl(name));
                     setOpen(false);

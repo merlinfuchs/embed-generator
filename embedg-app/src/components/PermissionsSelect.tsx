@@ -157,7 +157,7 @@ export default function PermissionsSelect({
               key={f}
               aria-pressed={activeFlags.includes(f)}
               className={clsx(
-                "py-2 flex space-x-2 items-center hover:bg-ink-700 data-[active]:bg-ink-700 rounded-lg cursor-pointer px-3 w-full text-left",
+                "py-2 flex space-x-2 items-center data-[active]:bg-ink-700 rounded-lg cursor-pointer px-3 w-full text-left",
                 activeFlags.includes(f) && "bg-ink-700/50",
               )}
               onClick={() => togglePermission(f)}

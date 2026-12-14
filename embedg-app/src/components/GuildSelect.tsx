@@ -87,7 +87,7 @@ export default function GuildSelect({ guildId, onChange }: Props) {
               <PickerOption
                 key={g.id}
                 selected={g.id === guildId}
-                className="py-2 flex space-x-2 items-center rounded-lg px-3 hover:bg-ink-700 data-[active]:bg-ink-700 cursor-pointer w-full text-left"
+                className="py-2 flex space-x-2 items-center rounded-lg px-3 data-[active]:bg-ink-700 cursor-pointer w-full text-left"
                 onClick={() => selectGuild(g.id)}
               >
                 <img
@@ -102,8 +102,7 @@ export default function GuildSelect({ guildId, onChange }: Props) {
             {(props) => (
               <a
                 {...props}
-                tabIndex={-1}
-                className="py-2 flex space-x-2 items-center hover:bg-ink-700 data-[active]:bg-ink-700 rounded-lg cursor-pointer px-3 w-full"
+                className="py-2 flex space-x-2 items-center data-[active]:bg-ink-700 rounded-lg cursor-pointer px-3 w-full"
                 href="/invite"
               >
                 <PlusCircleIcon className="w-7 h-7 text-mist-300" />

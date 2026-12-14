@@ -76,7 +76,7 @@ export function RolesSelect({ guildId, roleIds, onChange }: Props) {
                 key={r.id}
                 aria-pressed={roleIds.includes(r.id)}
                 className={clsx(
-                  "py-2 flex space-x-2 items-center hover:bg-ink-700 data-[active]:bg-ink-700 rounded-lg cursor-pointer px-3 w-full text-left",
+                  "py-2 flex space-x-2 items-center data-[active]:bg-ink-700 rounded-lg cursor-pointer px-3 w-full text-left",
                   roleIds.includes(r.id) && "bg-ink-700/50",
                 )}
                 onClick={() => toggleRole(r.id)}

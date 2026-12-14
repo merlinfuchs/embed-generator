@@ -407,7 +407,7 @@ function UserMenu({ user, collapsed }: { user: UserWire; collapsed: boolean }) {
   }, [location.pathname]);
 
   const menuItem =
-    "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-mist-300 hover:bg-white/5 hover:text-mist-100 data-[active]:bg-white/5 data-[active]:text-mist-100";
+    "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-mist-300 data-[active]:bg-white/5 data-[active]:text-mist-100";
 
   return (
     <Picker open={open} onOpenChange={setOpen} className="relative">
@@ -446,12 +446,7 @@ function UserMenu({ user, collapsed }: { user: UserWire; collapsed: boolean }) {
         >
           <PickerItem>
             {(props) => (
-              <Link
-                {...props}
-                tabIndex={-1}
-                to="/app-settings"
-                className={menuItem}
-              >
+              <Link {...props} to="/app-settings" className={menuItem}>
                 <AdjustmentsHorizontalIcon className="h-5 w-5 flex-none text-mist-400" />
                 App Settings
               </Link>
@@ -459,7 +454,7 @@ function UserMenu({ user, collapsed }: { user: UserWire; collapsed: boolean }) {
           </PickerItem>
           <PickerItem>
             {(props) => (
-              <LogoutLink {...props} tabIndex={-1} className={menuItem}>
+              <LogoutLink {...props} className={menuItem}>
                 <ArrowLeftOnRectangleIcon className="h-5 w-5 flex-none text-mist-400" />
                 Log out
               </LogoutLink>
@@ -564,7 +559,7 @@ function NavigationGuildSelect({ collapsed }: { collapsed: boolean }) {
                 selected={g.id === guildId}
                 className={clsx(
                   "py-2 flex gap-2.5 items-center rounded-lg px-2.5 cursor-pointer w-full text-left data-[active]:bg-white/10",
-                  g.id === guildId ? "bg-white/5" : "hover:bg-white/5",
+                  g.id === guildId && "bg-white/5",
                 )}
                 onClick={() => selectGuild(g.id)}
               >
@@ -580,8 +575,7 @@ function NavigationGuildSelect({ collapsed }: { collapsed: boolean }) {
             {(props) => (
               <a
                 {...props}
-                tabIndex={-1}
-                className="py-2 flex gap-2.5 items-center hover:bg-white/5 data-[active]:bg-white/10 rounded-lg cursor-pointer px-2.5"
+                className="py-2 flex gap-2.5 items-center data-[active]:bg-white/10 rounded-lg cursor-pointer px-2.5"
                 href="/invite"
               >
                 <PlusCircleIcon className="w-7 h-7 text-mist-400" />

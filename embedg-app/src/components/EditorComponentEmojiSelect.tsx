@@ -2,6 +2,7 @@ import { FaceSmileIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import { useSendSettingsStore } from "../state/sendSettings";
 import EmojiPicker from "./EmojiPicker";
+import { pickerTriggerProps } from "./Picker";
 import type { Emoji } from "../discord/schema";
 import Twemoji from "./Twemoji";
 
@@ -49,6 +50,7 @@ export default function EditorComponentEmojiSelect({
           >
             <button
               type="button"
+              {...pickerTriggerProps}
               aria-label="Select emoji"
               className={clsx(
                 "flex items-center justify-center cursor-pointer text-mist-300 hover:text-white",

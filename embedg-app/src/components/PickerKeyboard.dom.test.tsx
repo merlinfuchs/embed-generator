@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { expect, test, vi } from "vitest";
 import { ChannelSelect } from "./ChannelSelect";
@@ -36,6 +36,20 @@ function withQueries(children: ReactNode) {
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>,
   );
 }
+
+const channel = (id: string, name: string, type: number, parent_id = "") => ({
+  id,
+  name,
+  type,
+  position: 0,
+  parent_id: parent_id || null,
+  user_access: true,
+  user_permissions: "0",
+  bot_access: true,
+  bot_permissions: "0",
+  bot_can_send: true,
+  bot_can_embed: true,
+});
 
 const key = (target: Element, k: string) =>
   fireEvent.keyDown(target, { key: k });
@@ -131,19 +145,6 @@ test("saved message and form select", () => {
 
 test("channel select opens a forum's posts with Arrow Right", () => {
   const queryClient = new QueryClient();
-  const channel = (id: string, name: string, type: number, parent_id = "") => ({
-    id,
-    name,
-    type,
-    position: 0,
-    parent_id: parent_id || null,
-    user_access: true,
-    user_permissions: "0",
-    bot_access: true,
-    bot_permissions: "0",
-    bot_can_send: true,
-    bot_can_embed: true,
-  });
   queryClient.setQueryData(["guild", "1", "channels"], {
     success: true,
     data: [channel("f", "support", 15), channel("p", "bug-report", 11, "f")],
@@ -166,4 +167,29 @@ test("channel select opens a forum's posts with Arrow Right", () => {
   key(trigger, "Enter");
 
   expect(onChange).toHaveBeenCalledWith("p");
+});
+
+test("picking from the channel search gives the focus back to its button", async () => {
+  const queryClient = new QueryClient();
+  queryClient.setQueryData(["guild", "1", "channels"], {
+    success: true,
+    data: [channel("r", "rules", 0), channel("g", "general", 0)],
+  });
+  queryClient.setQueryData(["guilds"], { success: true, data: [] });
+  const onChange = vi.fn();
+  render(
+    <QueryClientProvider client={queryClient}>
+      <ChannelSelect guildId="1" channelId={null} onChange={onChange} />
+    </QueryClientProvider>,
+  );
+
+  const trigger = screen.getByRole("button", { name: "Select channel" });
+  key(trigger, "ArrowDown");
+  const input = screen.getByRole("textbox");
+  input.focus();
+  fireEvent.change(input, { target: { value: "gen" } });
+  key(input, "Enter");
+
+  expect(onChange).toHaveBeenCalledWith("g");
+  await waitFor(() => expect(trigger).toHaveFocus());
 });

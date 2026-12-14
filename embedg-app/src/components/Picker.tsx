@@ -3,11 +3,13 @@ import {
   createContext,
   type KeyboardEvent,
   type ReactNode,
+  useCallback,
   useContext,
   useEffect,
   useId,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 
 /**
@@ -21,21 +23,50 @@ import {
  * - Typing a letter outside of a search input jumps to the next option that starts with it.
  * - Escape closes the dropdown and Tab moves on and closes it.
  *
- * Options are marked with `usePickerOption` or `PickerOption`. Picking one clicks it, so options
- * keep their own click handlers and the mouse and the keyboard can't do different things.
+ * Options are marked with `PickerOption`, or `PickerItem` for options that aren't buttons. Picking
+ * one clicks it, so options keep their own click handlers and the mouse and the keyboard can't do
+ * different things.
  */
 
-interface OptionHandlers {
-  onExpand?: (expand: boolean) => void;
+/**
+ * The highlight is kept outside of React state, so moving it only re-renders the two options it
+ * moves between, not the whole list.
+ */
+function createPickerState() {
+  let active: string | null = null;
+  const listeners = new Map<string, Set<() => void>>();
+
+  function notify(id: string | null) {
+    if (!id) return;
+    for (const listener of listeners.get(id) ?? []) listener();
+  }
+
+  return {
+    /** What Arrow Right and Left call, by option. */
+    expanders: new Map<string, (expand: boolean) => void>(),
+    active: () => active,
+    setActive(id: string | null) {
+      if (id === active) return;
+      const previous = active;
+      active = id;
+      notify(previous);
+      notify(id);
+    },
+    subscribe(id: string, listener: () => void) {
+      const set = listeners.get(id) ?? new Set<() => void>();
+      listeners.set(id, set);
+      set.add(listener);
+      return () => {
+        set.delete(listener);
+        if (!set.size) listeners.delete(id);
+      };
+    },
+  };
 }
 
-interface PickerContextValue {
-  active: string | null;
-  setActive: (id: string, scroll?: boolean) => void;
-  register: (id: string, handlers: OptionHandlers) => () => void;
-}
-
-const PickerContext = createContext<PickerContextValue | null>(null);
+const PickerContext = createContext<ReturnType<
+  typeof createPickerState
+> | null>(null);
 
 const OPTION = "data-picker-option";
 const TRIGGER = "data-picker-trigger";
@@ -57,12 +88,12 @@ export default function Picker({
   children,
 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
-  const [active, setActiveState] = useState<string | null>(null);
-  // Set right away, so effects that run in the same commit see each other's changes.
-  const activeRef = useRef<string | null>(null);
-  const scrollNext = useRef(false);
-  const handlers = useRef(new Map<string, OptionHandlers>());
+  const [state] = useState(createPickerState);
   const typeahead = useRef({ text: "", at: 0 });
+  // Whether the search has changed since opening, after which the best match goes first.
+  const searched = useRef(false);
+  // A click outside or Tab already moves the focus where the user wants it.
+  const restoreFocus = useRef(true);
 
   // Read when a click lands, so callers don't have to memoize it.
   const onOpenChangeRef = useRef(onOpenChange);
@@ -72,6 +103,7 @@ export default function Picker({
     if (!open) return;
     function onMouseDown(e: MouseEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) {
+        restoreFocus.current = false;
         onOpenChangeRef.current(false);
       }
     }
@@ -93,27 +125,52 @@ export default function Picker({
     return el?.getAttribute(OPTION) ?? null;
   }
 
-  function setActive(id: string | null, scroll = false) {
-    scrollNext.current = scroll;
-    activeRef.current = id;
-    setActiveState(id);
+  function activeIndex(all: HTMLElement[]) {
+    const active = state.active();
+    return all.findIndex((el) => optionId(el) === active);
   }
 
-  // Opening starts at the picked option, like a native select, or else the first one. A new
-  // search starts at the best match, which is the first one.
-  const resetRef = useRef<unknown>(resetKey);
-  useEffect(() => {
-    if (!open) {
-      setActive(null);
-      return;
-    }
-    const all = options();
-    const searched = resetRef.current !== resetKey;
-    resetRef.current = resetKey;
-    const selected = searched
+  function highlight(el: HTMLElement | undefined, scroll = false) {
+    state.setActive(optionId(el));
+    if (scroll) el?.scrollIntoView?.({ block: "nearest" });
+  }
+
+  /** The picked option, like a native select, or else the first one, the best match of a search. */
+  function startOption(all: HTMLElement[]) {
+    const selected = searched.current
       ? undefined
       : all.find((el) => el.hasAttribute("data-picker-selected"));
-    setActive(optionId(selected ?? all[0]), true);
+    return selected ?? all[0];
+  }
+
+  // Choosing an option closes most pickers and some hide their search input when they do, which
+  // drops the focus. It goes back to the button that opens the picker.
+  function focusTrigger() {
+    const focused = document.activeElement;
+    if (
+      focused &&
+      focused !== document.body &&
+      !ref.current?.contains(focused)
+    ) {
+      return;
+    }
+    ref.current?.querySelector<HTMLElement>(`[${TRIGGER}]`)?.focus();
+  }
+
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    const opened = open && !wasOpen.current;
+    const closed = !open && wasOpen.current;
+    wasOpen.current = open;
+    if (!open) {
+      state.setActive(null);
+      if (closed && restoreFocus.current) setTimeout(focusTrigger, 0);
+      return;
+    }
+    if (opened) restoreFocus.current = true;
+    // Runs again while open only when the search changes.
+    searched.current = !opened;
+    highlight(startOption(options()), true);
   }, [open, resetKey]);
 
   // Options can come and go while the dropdown is open, like when the list loads or a forum's
@@ -121,19 +178,8 @@ export default function Picker({
   useEffect(() => {
     if (!open) return;
     const all = options();
-    const current = activeRef.current;
-    if (current && all.some((el) => optionId(el) === current)) return;
-    const first = optionId(all[0]);
-    if (first !== current) setActive(first);
+    if (activeIndex(all) < 0) highlight(startOption(all));
   });
-
-  useEffect(() => {
-    if (!scrollNext.current || !active || !ref.current) return;
-    scrollNext.current = false;
-    ref.current
-      .querySelector<HTMLElement>(`[${OPTION}="${CSS.escape(active)}"]`)
-      ?.scrollIntoView?.({ block: "nearest" });
-  }, [active]);
 
   function move(
     e: KeyboardEvent,
@@ -143,49 +189,28 @@ export default function Picker({
     // Leaves the keys to what is inside, like the color picker, when there is no list.
     if (!all.length) return;
     e.preventDefault();
-    const index = all.findIndex((el) => optionId(el) === active);
-    setActive(optionId(all[to(index, all.length)]), true);
-  }
-
-  function activeElement() {
-    return options().find((el) => optionId(el) === active);
-  }
-
-  function close() {
-    onOpenChange(false);
-    // The search input of some pickers hides when they close, which would drop the focus.
-    setTimeout(() => {
-      const trigger = ref.current?.querySelector<HTMLElement>(`[${TRIGGER}]`);
-      if (
-        trigger &&
-        (!document.activeElement ||
-          document.activeElement === document.body ||
-          ref.current?.contains(document.activeElement))
-      ) {
-        trigger.focus();
-      }
-    }, 0);
+    highlight(all[to(activeIndex(all), all.length)], true);
   }
 
   function jumpToText(char: string) {
     const now = Date.now();
-    const state = typeahead.current;
-    state.text = now - state.at > 700 ? char : state.text + char;
-    state.at = now;
+    const typed = typeahead.current;
+    typed.text = now - typed.at > 700 ? char : typed.text + char;
+    typed.at = now;
 
     // Pressing the same letter again cycles through the options that start with it.
-    const repeated = [...state.text].every((c) => c === char);
-    const search = repeated ? char : state.text;
+    const repeated = [...typed.text].every((c) => c === char);
+    const search = repeated ? char : typed.text;
 
     const all = options();
-    const start = all.findIndex((el) => optionId(el) === active);
+    const start = activeIndex(all);
     // A single letter looks past the highlighted option, a word can match it.
     const offset = search.length === 1 ? 1 : 0;
     for (let i = 0; i < all.length; i++) {
       const el = all[(start + offset + i + all.length) % all.length];
       const text = el.textContent?.trim().toLowerCase() ?? "";
       if (text.startsWith(search)) {
-        setActive(optionId(el), true);
+        highlight(el, true);
         return;
       }
     }
@@ -223,16 +248,18 @@ export default function Picker({
         return;
       case "ArrowRight":
       case "ArrowLeft": {
-        const onExpand = active ? handlers.current.get(active)?.onExpand : null;
-        if (!onExpand) return;
+        const id = state.active();
+        const expand = id ? state.expanders.get(id) : undefined;
+        if (!expand) return;
         e.preventDefault();
-        onExpand(e.key === "ArrowRight");
+        expand(e.key === "ArrowRight");
         return;
       }
       case "Enter":
       case " ": {
         if (e.key === " " && inInput) return;
-        const el = activeElement();
+        const all = options();
+        const el = all[activeIndex(all)];
         if (!el) return;
         e.preventDefault();
         el.click();
@@ -242,9 +269,10 @@ export default function Picker({
         // A modal around the picker would close as well otherwise.
         e.preventDefault();
         e.stopPropagation();
-        close();
+        onOpenChange(false);
         return;
       case "Tab":
+        restoreFocus.current = false;
         onOpenChange(false);
         return;
     }
@@ -260,19 +288,8 @@ export default function Picker({
     }
   }
 
-  const context: PickerContextValue = {
-    active,
-    setActive,
-    register(id, h) {
-      handlers.current.set(id, h);
-      return () => {
-        handlers.current.delete(id);
-      };
-    },
-  };
-
   return (
-    <PickerContext.Provider value={context}>
+    <PickerContext.Provider value={state}>
       {/* The keys bubble up here from the trigger, the search input and the options. */}
       <div ref={ref} className={className} onKeyDown={onKeyDown}>
         {children}
@@ -282,43 +299,40 @@ export default function Picker({
 }
 
 interface OptionOptions {
-  /** Shown as unavailable and skipped by the keyboard. */
-  disabled?: boolean;
   /**
-   * Whether the keyboard can land on it, which is when it isn't disabled by default. A disabled
-   * option can still be a folder for the options under it.
+   * Shown as unavailable and skipped by the keyboard, unless it has options under it to show
+   * with Arrow Right.
    */
-  navigable?: boolean;
+  disabled?: boolean;
   /** The current value. The dropdown opens with it highlighted. */
   selected?: boolean;
   /** Arrow Right and Left call this to show or hide the options under it. */
   onExpand?: (expand: boolean) => void;
 }
 
-/** Props to spread on an option of a `Picker`, for options that aren't plain buttons. */
-export function usePickerOption({
-  disabled,
-  navigable = !disabled,
-  selected,
-  onExpand,
-}: OptionOptions = {}) {
-  const ctx = useContext(PickerContext);
-  if (!ctx) throw new Error("usePickerOption is used outside of a Picker");
+function usePickerOption({ disabled, selected, onExpand }: OptionOptions) {
+  const state = useContext(PickerContext);
+  if (!state) throw new Error("A picker option is used outside of a Picker");
 
   const id = useId();
 
   const onExpandRef = useRef(onExpand);
   onExpandRef.current = onExpand;
   const expandable = !!onExpand;
-  useEffect(
-    () =>
-      ctx.register(id, {
-        onExpand: expandable ? (e) => onExpandRef.current?.(e) : undefined,
-      }),
-    [id, expandable],
-  );
+  useEffect(() => {
+    if (!expandable) return;
+    state.expanders.set(id, (expand) => onExpandRef.current?.(expand));
+    return () => {
+      state.expanders.delete(id);
+    };
+  }, [state, id, expandable]);
 
-  const active = ctx.active === id;
+  const subscribe = useCallback(
+    (listener: () => void) => state.subscribe(id, listener),
+    [state, id],
+  );
+  const active = useSyncExternalStore(subscribe, () => state.active() === id);
+  const navigable = !disabled || expandable;
 
   return {
     [OPTION]: id,
@@ -327,7 +341,9 @@ export function usePickerOption({
     // Styled with data-[active]: so the mouse and the keyboard share one highlight.
     "data-active": active ? "" : undefined,
     "aria-disabled": disabled,
-    onMouseMove: navigable && !active ? () => ctx.setActive(id) : undefined,
+    // Options are reached with the arrows, not with Tab.
+    tabIndex: -1,
+    onMouseMove: navigable && !active ? () => state.setActive(id) : undefined,
   };
 }
 
@@ -340,21 +356,15 @@ type PickerOptionProps = OptionOptions &
 /** A button option of a `Picker`. */
 export function PickerOption({
   disabled,
-  navigable,
   selected,
   onExpand,
   children,
   ...props
 }: PickerOptionProps) {
-  const optionProps = usePickerOption({
-    disabled,
-    navigable,
-    selected,
-    onExpand,
-  });
+  const optionProps = usePickerOption({ disabled, selected, onExpand });
   return (
     // Not disabled: a disabled button swallows the hover a tooltip on it needs.
-    <button type="button" tabIndex={-1} {...props} {...optionProps}>
+    <button type="button" {...props} {...optionProps}>
       {children}
     </button>
   );

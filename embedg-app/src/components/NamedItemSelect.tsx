@@ -80,7 +80,7 @@ export default function NamedItemSelect({
               <PickerOption
                 key={i.id}
                 selected={i.id === value}
-                className="py-2 flex space-x-2 items-center hover:bg-ink-700 data-[active]:bg-ink-700 rounded-lg cursor-pointer px-3 w-full text-left"
+                className="py-2 flex space-x-2 items-center data-[active]:bg-ink-700 rounded-lg cursor-pointer px-3 w-full text-left"
                 onClick={() => select(i.id)}
               >
                 <div></div>

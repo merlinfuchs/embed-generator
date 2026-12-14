@@ -75,7 +75,7 @@ export default function TimezoneSelect({ value, onChange }: Props) {
               <PickerOption
                 key={tz}
                 selected={tz === value}
-                className="py-2 hover:bg-ink-700 data-[active]:bg-ink-700 rounded-lg cursor-pointer px-3 w-full text-left text-mist-300"
+                className="py-2 data-[active]:bg-ink-700 rounded-lg cursor-pointer px-3 w-full text-left text-mist-300"
                 onClick={() => select(tz)}
               >
                 {tz}

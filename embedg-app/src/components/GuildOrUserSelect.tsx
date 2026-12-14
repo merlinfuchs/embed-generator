@@ -88,7 +88,7 @@ export default function GuildOrUserSelect({ value, onChange }: Props) {
           {user?.success && (
             <PickerOption
               selected={value === "user"}
-              className="py-2 flex space-x-2 items-center hover:bg-ink-700 data-[active]:bg-ink-700 rounded-lg cursor-pointer px-3 w-full text-left"
+              className="py-2 flex space-x-2 items-center data-[active]:bg-ink-700 rounded-lg cursor-pointer px-3 w-full text-left"
               onClick={() => selectValue("user")}
             >
               <img
@@ -111,7 +111,7 @@ export default function GuildOrUserSelect({ value, onChange }: Props) {
               <PickerOption
                 key={g.id}
                 selected={g.id === value}
-                className="py-2 flex space-x-2 items-center rounded-lg px-3 hover:bg-ink-700 data-[active]:bg-ink-700 cursor-pointer w-full text-left"
+                className="py-2 flex space-x-2 items-center rounded-lg px-3 data-[active]:bg-ink-700 cursor-pointer w-full text-left"
                 onClick={() => selectValue(g.id)}
               >
                 <img

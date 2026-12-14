@@ -149,7 +149,7 @@ export default function EditorComponentAddDropdown({
             <PickerOption
               key={componentType.type}
               aria-label={componentType.label}
-              className="px-3 py-2 rounded-lg text-white hover:bg-ink-700 data-[active]:bg-ink-700 w-full text-left flex items-center gap-2"
+              className="px-3 py-2 rounded-lg text-white data-[active]:bg-ink-700 w-full text-left flex items-center gap-2"
               onClick={() => {
                 if (componentType.handler) {
                   componentType.handler();

@@ -64,7 +64,7 @@ export function RoleSelect({ guildId, roleId, onChange }: Props) {
               <PickerOption
                 key={r.id}
                 selected={r.id === roleId}
-                className="py-2 flex space-x-2 items-center hover:bg-ink-700 data-[active]:bg-ink-700 rounded-lg cursor-pointer px-3 w-full text-left"
+                className="py-2 flex space-x-2 items-center data-[active]:bg-ink-700 rounded-lg cursor-pointer px-3 w-full text-left"
                 onClick={() => selectRole(r.id)}
               >
                 <div
