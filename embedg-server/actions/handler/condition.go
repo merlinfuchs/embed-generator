@@ -11,7 +11,6 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/merlinfuchs/embed-generator/embedg-server/actions"
-	"github.com/merlinfuchs/embed-generator/embedg-server/actions/template"
 	"github.com/merlinfuchs/embed-generator/embedg-server/guildstate"
 	"github.com/merlinfuchs/embed-generator/embedg-server/store"
 )
@@ -46,7 +45,7 @@ func (m *ActionHandler) checkConditionsFailure(
 	interaction discord.Interaction,
 	action actions.Action,
 	users inputUsers,
-	templates *template.TemplateContext,
+	templates renderers,
 ) (string, error) {
 	if interaction.Member() == nil {
 		return "", userErr("This can only be used in a server.")
@@ -72,16 +71,16 @@ func (m *ActionHandler) conditionFailure(
 	interaction discord.Interaction,
 	c actions.Condition,
 	users inputUsers,
-	templates *template.TemplateContext,
+	templates renderers,
 ) (string, error) {
 	if c.Type == actions.ConditionTypeCompare {
-		text, err := templates.ParseAndExecute(c.Text)
+		text, err := templates.text(c.Text)
 		if err != nil {
-			return "", templateErr(err)
+			return "", err
 		}
-		value, err := templates.ParseAndExecute(c.Value)
+		value, err := templates.text(c.Value)
 		if err != nil {
-			return "", templateErr(err)
+			return "", err
 		}
 		if !compare(text, c.Operator, value) {
 			return "You don't meet the conditions to use this.", nil

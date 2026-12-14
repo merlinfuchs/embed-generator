@@ -16,6 +16,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/actions"
 	"github.com/merlinfuchs/embed-generator/embedg-server/actions/parser"
 	"github.com/merlinfuchs/embed-generator/embedg-server/actions/template"
+	"github.com/merlinfuchs/embed-generator/embedg-server/actions/variables"
 	"github.com/merlinfuchs/embed-generator/embedg-server/audit"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 	"github.com/merlinfuchs/embed-generator/embedg-server/guildstate"
@@ -297,8 +298,11 @@ func (m *ScheduledMessageManager) CheckScheduledMessage(ctx context.Context, sch
 	if err != nil {
 		return err
 	}
-	if err := templates.CheckMessage(data); err != nil {
-		return skipWith("Template error: "+err.Error(), err)
+	// Expr variables can't fail to parse, one that doesn't resolve is sent as written.
+	if data.Variables == actions.VariablesLegacy {
+		if err := templates.CheckMessage(data); err != nil {
+			return skipWith("Template error: "+err.Error(), err)
+		}
 	}
 	if _, err := m.actionParser.ParseMessageComponents(data.Components, true); err != nil {
 		return skipWith("Invalid components: "+err.Error(), err)
@@ -339,7 +343,15 @@ func (m *ScheduledMessageManager) DeliverMessage(ctx context.Context, scheduledM
 		return nil, err
 	}
 
-	if err := templates.ParseAndExecuteMessage(data); err != nil {
+	if data.Variables == actions.VariablesExpr {
+		internalErr, err := variables.FillChannelMessage(ctx, m.guildState, scheduledMessage.GuildID, scheduledMessage.ChannelID, nil, data)
+		if internalErr != nil {
+			return nil, fmt.Errorf("failed to fill in message variables: %w", internalErr)
+		}
+		if err != nil {
+			return nil, skipWith("The message is too long after filling in its variables: "+err.Error(), err)
+		}
+	} else if err := templates.ParseAndExecuteMessage(data); err != nil {
 		// Unless a lookup behind the template failed, it fails the same way on the next try.
 		if internalErr := templateSource.Err(); internalErr != nil {
 			return nil, fmt.Errorf("failed to parse and execute message template: %w", internalErr)
@@ -459,7 +471,7 @@ func (m *ScheduledMessageManager) DeliverMessage(ctx context.Context, scheduledM
 		return msg, nil
 	}
 
-	err = m.actionParser.CreateActionsForMessage(ctx, data.Actions, permContext, msg.ID, false)
+	err = m.actionParser.CreateActionsForMessage(ctx, data, permContext, msg.ID, false)
 	if err != nil {
 		slog.Error(
 			"Failed to create actions for scheduled message",

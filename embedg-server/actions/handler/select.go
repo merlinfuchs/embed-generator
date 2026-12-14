@@ -6,12 +6,11 @@ import (
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/snowflake/v2"
-	"github.com/merlinfuchs/embed-generator/embedg-server/actions/template"
 )
 
 // pickedSelection is what was picked in a user, role, mentionable or channel select, nil when
 // nothing was.
-func pickedSelection(data discord.ComponentInteractionData) *template.SelectProvider {
+func pickedSelection(data discord.ComponentInteractionData) *selection {
 	var mentions, ids []string
 	add := func(values []snowflake.ID, mention func(snowflake.ID) string) {
 		for _, id := range values {
@@ -40,7 +39,7 @@ func pickedSelection(data discord.ComponentInteractionData) *template.SelectProv
 	if len(ids) == 0 {
 		return nil
 	}
-	return template.NewSelectProvider(strings.Join(mentions, " "), strings.Join(ids, " "))
+	return &selection{mentions: strings.Join(mentions, " "), ids: strings.Join(ids, " ")}
 }
 
 // renameSelect is a copy of the components where the user, role, mentionable or channel select with
