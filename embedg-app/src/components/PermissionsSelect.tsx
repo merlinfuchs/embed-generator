@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import ClickOutsideHandler from "./ClickOutsideHandler";
+import Picker, { PickerOption, pickerTriggerProps } from "./Picker";
 import SelectDropdown from "./SelectDropdown";
 import {
   CheckIcon,
@@ -107,69 +107,72 @@ export default function PermissionsSelect({
   const [open, setOpen] = useState(false);
 
   return (
-    <ClickOutsideHandler onClickOutside={() => setOpen(false)}>
-      <div className="px-3 h-10 flex items-center rounded-lg bg-ink-900 relative select-none">
-        <button
-          type="button"
-          onClick={() => setOpen((prev) => !prev)}
-          className="flex-auto text-left"
-        >
-          {activeFlags.length ? (
-            <div className="flex items-center space-x-2 cursor-pointer w-full">
-              <div className="flex-auto flex space-x-2 items-center">
-                <ShieldExclamationIcon className="h-5 w-5 text-mist-500" />
-                <div className="text-mist-300 truncate">
-                  {activeFlags[0].replaceAll("_", " ")}
-                </div>
-                {activeFlags.length > 1 && (
-                  <div className="text-mist-400 font-light">
-                    + {activeFlags.length - 1} others
-                  </div>
-                )}
+    <Picker
+      open={open}
+      onOpenChange={setOpen}
+      className="px-3 h-10 flex items-center rounded-lg bg-ink-900 relative select-none"
+    >
+      <button
+        type="button"
+        {...pickerTriggerProps}
+        onClick={() => setOpen((prev) => !prev)}
+        className="flex-auto text-left"
+      >
+        {activeFlags.length ? (
+          <div className="flex items-center space-x-2 cursor-pointer w-full">
+            <div className="flex-auto flex space-x-2 items-center">
+              <ShieldExclamationIcon className="h-5 w-5 text-mist-500" />
+              <div className="text-mist-300 truncate">
+                {activeFlags[0].replaceAll("_", " ")}
               </div>
-              <ChevronDownIcon
-                className={clsx(
-                  "text-white w-5 h-5 flex-none transition-transform",
-                  open && "rotate-180",
-                )}
-              />
-            </div>
-          ) : (
-            <div className="flex items-center space-x-2 cursor-pointer w-full">
-              <div className="flex-auto text-mist-500">{placeholder}</div>
-              <ChevronDownIcon
-                className={clsx(
-                  "text-mist-500 w-5 h-5 flex-none transition-transform",
-                  open && "rotate-180",
-                )}
-              />
-            </div>
-          )}
-        </button>
-        {open && (
-          <SelectDropdown>
-            {Object.keys(permissionFlags).map((f) => (
-              <button
-                type="button"
-                key={f}
-                className={clsx(
-                  "py-2 flex space-x-2 items-center hover:bg-ink-700 rounded-lg cursor-pointer px-3 w-full text-left",
-                  activeFlags.includes(f) && "bg-ink-700/50",
-                )}
-                onClick={() => togglePermission(f)}
-              >
-                <ShieldExclamationIcon className="h-5 w-5 text-mist-500" />
-                <div className="text-mist-300 truncate flex-auto">
-                  {f.replaceAll("_", " ")}
+              {activeFlags.length > 1 && (
+                <div className="text-mist-400 font-light">
+                  + {activeFlags.length - 1} others
                 </div>
-                {activeFlags.includes(f) && (
-                  <CheckIcon className="h-5 w-5 text-mist-300" />
-                )}
-              </button>
-            ))}
-          </SelectDropdown>
+              )}
+            </div>
+            <ChevronDownIcon
+              className={clsx(
+                "text-white w-5 h-5 flex-none transition-transform",
+                open && "rotate-180",
+              )}
+            />
+          </div>
+        ) : (
+          <div className="flex items-center space-x-2 cursor-pointer w-full">
+            <div className="flex-auto text-mist-500">{placeholder}</div>
+            <ChevronDownIcon
+              className={clsx(
+                "text-mist-500 w-5 h-5 flex-none transition-transform",
+                open && "rotate-180",
+              )}
+            />
+          </div>
         )}
-      </div>
-    </ClickOutsideHandler>
+      </button>
+      {open && (
+        <SelectDropdown>
+          {Object.keys(permissionFlags).map((f) => (
+            <PickerOption
+              key={f}
+              aria-pressed={activeFlags.includes(f)}
+              className={clsx(
+                "py-2 flex space-x-2 items-center data-[active]:bg-ink-700 rounded-lg cursor-pointer px-3 w-full text-left",
+                activeFlags.includes(f) && "bg-ink-700/50",
+              )}
+              onClick={() => togglePermission(f)}
+            >
+              <ShieldExclamationIcon className="h-5 w-5 text-mist-500" />
+              <div className="text-mist-300 truncate flex-auto">
+                {f.replaceAll("_", " ")}
+              </div>
+              {activeFlags.includes(f) && (
+                <CheckIcon className="h-5 w-5 text-mist-300" />
+              )}
+            </PickerOption>
+          ))}
+        </SelectDropdown>
+      )}
+    </Picker>
   );
 }

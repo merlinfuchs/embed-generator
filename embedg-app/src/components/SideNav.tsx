@@ -22,7 +22,7 @@ import clsx from "clsx";
 import logo from "../assets/logo.svg";
 import { type ComponentType, useEffect, useMemo, useState } from "react";
 import { Link, NavLink, useLocation, useMatch } from "react-router-dom";
-import ClickOutsideHandler from "./ClickOutsideHandler";
+import Picker, { PickerItem, PickerOption, pickerTriggerProps } from "./Picker";
 import { useGuildsQuery, useUserQuery } from "../api/queries";
 import type { UserWire } from "../api/wire";
 import { guildIconUrl, userAvatarUrl } from "../discord/cdn";
@@ -407,15 +407,13 @@ function UserMenu({ user, collapsed }: { user: UserWire; collapsed: boolean }) {
   }, [location.pathname]);
 
   const menuItem =
-    "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-mist-300 hover:bg-white/5 hover:text-mist-100";
+    "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-mist-300 data-[active]:bg-white/5 data-[active]:text-mist-100";
 
   return (
-    <ClickOutsideHandler
-      onClickOutside={() => setOpen(false)}
-      className="relative"
-    >
+    <Picker open={open} onOpenChange={setOpen} className="relative">
       <button
         type="button"
+        {...pickerTriggerProps}
         aria-label="Account"
         aria-expanded={open}
         className={clsx(
@@ -446,17 +444,25 @@ function UserMenu({ user, collapsed }: { user: UserWire; collapsed: boolean }) {
             collapsed ? "left-0 w-52" : "inset-x-0",
           )}
         >
-          <Link to="/app-settings" className={menuItem}>
-            <AdjustmentsHorizontalIcon className="h-5 w-5 flex-none text-mist-400" />
-            App Settings
-          </Link>
-          <LogoutLink className={menuItem}>
-            <ArrowLeftOnRectangleIcon className="h-5 w-5 flex-none text-mist-400" />
-            Log out
-          </LogoutLink>
+          <PickerItem>
+            {(props) => (
+              <Link {...props} to="/app-settings" className={menuItem}>
+                <AdjustmentsHorizontalIcon className="h-5 w-5 flex-none text-mist-400" />
+                App Settings
+              </Link>
+            )}
+          </PickerItem>
+          <PickerItem>
+            {(props) => (
+              <LogoutLink {...props} className={menuItem}>
+                <ArrowLeftOnRectangleIcon className="h-5 w-5 flex-none text-mist-400" />
+                Log out
+              </LogoutLink>
+            )}
+          </PickerItem>
         </div>
       )}
-    </ClickOutsideHandler>
+    </Picker>
   );
 }
 
@@ -482,12 +488,10 @@ function NavigationGuildSelect({ collapsed }: { collapsed: boolean }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <ClickOutsideHandler
-      onClickOutside={() => setOpen(false)}
-      className="relative"
-    >
+    <Picker open={open} onOpenChange={setOpen} className="relative">
       <button
         type="button"
+        {...pickerTriggerProps}
         aria-label={guild ? `Server: ${guild.name}` : "Select a server"}
         aria-expanded={open}
         title={collapsed && guild ? guild.name : undefined}
@@ -550,12 +554,12 @@ function NavigationGuildSelect({ collapsed }: { collapsed: boolean }) {
         >
           {guilds?.success &&
             guilds.data.map((g) => (
-              <button
-                type="button"
+              <PickerOption
                 key={g.id}
+                selected={g.id === guildId}
                 className={clsx(
-                  "py-2 flex gap-2.5 items-center rounded-lg px-2.5 cursor-pointer w-full text-left",
-                  g.id === guildId ? "bg-white/5" : "hover:bg-white/5",
+                  "py-2 flex gap-2.5 items-center rounded-lg px-2.5 cursor-pointer w-full text-left data-[active]:bg-white/10",
+                  g.id === guildId && "bg-white/5",
                 )}
                 onClick={() => selectGuild(g.id)}
               >
@@ -565,17 +569,22 @@ function NavigationGuildSelect({ collapsed }: { collapsed: boolean }) {
                   className="h-7 w-7 rounded-full flex-none"
                 />
                 <div className="text-sm text-mist-300 truncate">{g.name}</div>
-              </button>
+              </PickerOption>
             ))}
-          <a
-            className="py-2 flex gap-2.5 items-center hover:bg-white/5 rounded-lg cursor-pointer px-2.5"
-            href="/invite"
-          >
-            <PlusCircleIcon className="w-7 h-7 text-mist-400" />
-            <div className="text-sm text-mist-300">Invite the bot</div>
-          </a>
+          <PickerItem>
+            {(props) => (
+              <a
+                {...props}
+                className="py-2 flex gap-2.5 items-center data-[active]:bg-white/10 rounded-lg cursor-pointer px-2.5"
+                href="/invite"
+              >
+                <PlusCircleIcon className="w-7 h-7 text-mist-400" />
+                <div className="text-sm text-mist-300">Invite the bot</div>
+              </a>
+            )}
+          </PickerItem>
         </div>
       )}
-    </ClickOutsideHandler>
+    </Picker>
   );
 }

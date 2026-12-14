@@ -1,6 +1,7 @@
 import { AtSymbolIcon, FaceSmileIcon } from "@heroicons/react/24/outline";
 import { useSendSettingsStore } from "../state/sendSettings";
 import EmojiPicker from "./EmojiPicker";
+import { pickerTriggerProps } from "./Picker";
 import { type RefObject, useEffect, useRef } from "react";
 import EditorMentionPicker from "./EditorMentionPicker";
 
@@ -165,6 +166,7 @@ export default function InputControlBar({ onChange, inputRef }: Props) {
       >
         <button
           type="button"
+          {...pickerTriggerProps}
           aria-label="Insert emoji"
           className={CONTROL_CLASS}
         >

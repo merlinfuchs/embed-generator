@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { HexColorPicker } from "react-colorful";
-import ClickOutsideHandler from "./ClickOutsideHandler";
+import Picker, { pickerTriggerProps } from "./Picker";
 import { parseHexColor } from "../util/discord";
 
 interface Props {
@@ -49,13 +49,12 @@ export default function ColorPicker({ value, onChange }: Props) {
           placeholder="rrggbb"
         />
       </div>
-      <ClickOutsideHandler
-        onClickOutside={() => setShow(false)}
-        className="relative"
-      >
+      <Picker open={show} onOpenChange={setShow} className="relative">
         <button
           type="button"
           aria-label="Pick a color"
+          aria-expanded={show}
+          {...pickerTriggerProps}
           className="w-12 h-full rounded-lg cursor-pointer relative bg-ink-600"
           style={{ backgroundColor: displayColor }}
           onClick={() => setShow(!show)}
@@ -65,7 +64,7 @@ export default function ColorPicker({ value, onChange }: Props) {
             <HexColorPicker color={`#${hexColor}`} onChange={setColor} />
           </div>
         )}
-      </ClickOutsideHandler>
+      </Picker>
     </div>
   );
 }
