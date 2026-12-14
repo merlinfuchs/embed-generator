@@ -1,13 +1,13 @@
 ---
 sidebar_position: 7
-description: "List of message variables in Embed Generator, like the user mention, member count or channel name, with loop and if-else examples for custom commands and component responses."
+description: "List of message variables in Embed Generator, like the user mention, member count, or channel name, with loop and if-else examples for custom commands and component responses."
 ---
 
 # Message Variables
 
 Message variables are a way to dynamically adjust the content of your message based on the context. This is especially useful in responses to custom commands and interactive components.
 
-To use a variable in your message just put `{{ .VariableName }}` where you want the value to appear. For example put `{{ .Interaction.User.Mention }}` in your message content to ping the user that has used a command.
+To use a variable in your message, just put `{{ .VariableName }}` where you want the value to appear. For example, put `{{ .Interaction.User.Mention }}` in your message content to ping the user that has used a command.
 Please notice the dot (`.`) in front of each variable name!
 
 ![Variables in Button](./variables-button.webp)
@@ -45,7 +45,7 @@ Please notice the dot (`.`) in front of each variable name!
 | .Interaction.Command             | text                                      | Mention the command that was used.                                                                                                                                                                                                      |
 | .Interaction.Command.ID          | text                                      | The ID of the command that was used.                                                                                                                                                                                                    |
 | .Interaction.Command.Name        | text                                      | The name of the command that was used.                                                                                                                                                                                                  |
-| .Interaction.Command.Args.my_arg | text / user / channel / role / attachment | The value of one of the command arguments. Replace `my_arg` with the name of the argument. Depending on the type of the command argument this might have sub variables like `.Interaction.Command.Args.my_arg.ID` for the id of a user. |
+| .Interaction.Command.Args.my_arg | text / user / channel / role / attachment | The value of one of the command arguments. Replace `my_arg` with the name of the argument. Depending on the type of the command argument this might have sub variables like `.Interaction.Command.Args.my_arg.ID` for the ID of a user. |
 | .Form.my_field                   | text                                      | What a member typed into a field of a form, the mentions of what they picked in a user, role or channel select, the labels of the options they picked, or Yes or No for a checkbox. Only available in the actions of a form. Replace `my_field` with the variable name of the field. See the [forms guide](./forms). |
 | .FormIDs.my_field                | text                                      | The IDs of what a member picked in a user, role or channel select of a form, the values of the options they picked, or true or false for a checkbox. Only available in the actions of a form. |
 | .Selected | text | The mentions of what a member picked in a user, role, user & role or channel select, separated by spaces. Only available in the actions of those [select menus](./interactive-components#user-role-and-channel-selects). |
@@ -53,13 +53,13 @@ Please notice the dot (`.`) in front of each variable name!
 
 ## Advanced Usage
 
-Under the hood message variables are powered by [Go Templates](https://pkg.go.dev/text/template) which supports more than just basic variables. You can do if statements, loops, and a lot more!
+Under the hood, message variables are powered by [Go Templates](https://pkg.go.dev/text/template), which supports more than just basic variables. You can do if statements, loops, and a lot more!
 
-Below there are some example of what you can do, but for more information pleae read the [Go Template documentation](https://pkg.go.dev/text/template).
+Below are some examples of what you can do, but for more information, please read the [Go Template documentation](https://pkg.go.dev/text/template).
 
 ### Loop Example
 
-List the roles of the user that has used the custom command or interactive component:
+List the roles of the user who has used the custom command or interactive component:
 
 ```go
 {{ range .Interaction.User.Roles -}}
@@ -67,9 +67,9 @@ List the roles of the user that has used the custom command or interactive compo
 {{- end }}
 ```
 
-Notice the dot (`.`, also known as cursor) encompasses all active data available for use in the templating system, in other words it always refers to current context. In the loop it refers to the current item, in this case one of the roles.
+Notice the dot (`.`, also known as cursor) encompasses all active data available for use in the templating system; in other words, it always refers to the current context. In the loop, it refers to the current item, in this case one of the roles.
 
-Also notice the dash (`-`) inside each of the actions which is used to strip all whitespaces from that side.
+Also notice the dash (`-`) inside each of the actions, which is used to strip all whitespace from that side.
 
 ### If-Else Example
 
@@ -83,11 +83,11 @@ Check if the server has more than 5 boosts and respond based on it.
 {{- end }}
 ```
 
-Notice the dash (`-`) inside each of the actions which is used to strip all whitespaces from that side.
+Notice the dash (`-`) inside each of the actions, which is used to strip all whitespace from that side.
 
 ### Dates and Times
 
-`currentTime` is the time the message is sent, in UTC. In a scheduled message that is the time of each run. `discordTimestamp` turns a time into a Discord timestamp, which every viewer sees in their own timezone:
+`currentTime` is the time the message is sent, in UTC. In a scheduled message, that is the time of each run. `discordTimestamp` turns a time into a Discord timestamp, which every viewer sees in their own timezone:
 
 ```go
 Sent {{ discordTimestamp currentTime "R" }}, the event starts {{ discordTimestamp (newDate 2026 10 2 18 0 0) "F" }}
