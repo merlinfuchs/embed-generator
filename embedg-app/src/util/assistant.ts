@@ -5,6 +5,7 @@ import type {
   AssistantChatRequestWire,
   AssistantChatResponseDataWire,
   AssistantFieldWire,
+  AssistantLinkWire,
 } from "../api/wire";
 import { parseMessageWithAction } from "../discord/importSchema";
 import { type Message, messageSchema } from "../discord/schema";
@@ -24,6 +25,8 @@ export interface AssistantResult {
   repairs: number;
   // Problems left with the assistant's message, for the user to fix.
   issues: string[];
+  // The pages the assistant read for the prompt.
+  links: AssistantLinkWire[];
 }
 
 /**
@@ -72,6 +75,7 @@ export async function runAssistantPrompt({
     fields: res.data.fields,
     repairs: res.data.repairs,
     issues: [...new Set(issues)],
+    links: res.data.links,
   };
 }
 

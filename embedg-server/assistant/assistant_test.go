@@ -21,6 +21,17 @@ import (
 // order, repeating the last one, and records the request bodies.
 func fakeOpenAI(t *testing.T, maxRepairs int, status string, reason string, texts ...string) (*Assistant, *[]map[string]any) {
 	t.Helper()
+	outputs := make([]string, len(texts))
+	for i, text := range texts {
+		outputs[i] = messageOutput(text)
+	}
+	return fakeOpenAIOutputs(t, maxRepairs, nil, status, reason, outputs...)
+}
+
+// fakeOpenAIOutputs is fakeOpenAI with raw output items, for an assistant that reads pages with
+// pages.
+func fakeOpenAIOutputs(t *testing.T, maxRepairs int, pages PageReader, status string, reason string, outputs ...string) (*Assistant, *[]map[string]any) {
+	t.Helper()
 
 	var bodies []map[string]any
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -34,22 +45,26 @@ func fakeOpenAI(t *testing.T, maxRepairs int, status string, reason string, text
 		}
 		bodies = append(bodies, body)
 
-		output, _ := json.Marshal(texts[min(len(bodies), len(texts))-1])
 		w.Header().Set("Content-Type", "application/json")
 		fmt.Fprintf(w, `{
 			"id": "resp_1", "object": "response", "created_at": 0, "status": %q, "model": "gpt-5-mini",
 			"incomplete_details": {"reason": %q},
-			"output": [{"type": "message", "id": "msg_1", "status": "completed", "role": "assistant",
-				"content": [{"type": "output_text", "text": %s, "annotations": []}]}],
+			"output": [%s],
 			"usage": {"input_tokens": 1000, "input_tokens_details": {"cached_tokens": 800},
 				"output_tokens": 200, "output_tokens_details": {"reasoning_tokens": 100}, "total_tokens": 1200}
-		}`, status, reason, output)
+		}`, status, reason, outputs[min(len(bodies), len(outputs))-1])
 	}))
 	t.Cleanup(server.Close)
 
 	client := openai.NewClient(option.WithAPIKey("test"), option.WithBaseURL(server.URL))
-	assistant := New(&client, Config{Model: "gpt-5-mini", ReasoningEffort: "low", MaxOutputTokens: 1000, MaxRepairs: maxRepairs})
+	assistant := New(&client, Config{Model: "gpt-5-mini", ReasoningEffort: "low", MaxOutputTokens: 1000, MaxRepairs: maxRepairs}, pages)
 	return assistant, &bodies
+}
+
+func messageOutput(text string) string {
+	quoted, _ := json.Marshal(text)
+	return fmt.Sprintf(`{"type": "message", "id": "msg_1", "status": "completed", "role": "assistant",
+		"content": [{"type": "output_text", "text": %s, "annotations": []}]}`, quoted)
 }
 
 var testGuild = Guild{
@@ -324,5 +339,109 @@ func TestParseOutputIgnoresMalformedFields(t *testing.T) {
 	}
 	if res.Message != "Which image?" || len(res.Fields) != 0 || res.BuildPrompt != "" {
 		t.Errorf("res = %+v", res)
+	}
+}
+
+type fakePageReader struct {
+	read [][]string
+}
+
+func (r *fakePageReader) ReadPages(_ context.Context, links []string) []Page {
+	r.read = append(r.read, links)
+	pages := make([]Page, len(links))
+	for i, link := range links {
+		pages[i] = Page{URL: link, Title: "Docs", Text: "Use /help for help."}
+	}
+	return pages
+}
+
+func TestRespondReadsPages(t *testing.T) {
+	reader := &fakePageReader{}
+	call := `{"type": "reasoning", "id": "rs_1", "summary": []}, {"type": "function_call", "id": "fc_1", "call_id": "call_1", "name": "read_pages", "status": "completed",
+		"arguments": "{\"urls\": [\"https://Docs.Example.com/faq/#top\", \"https://evil.example.com/steal\"]}"}`
+	assistant, bodies := fakeOpenAIOutputs(t, 0, reader, "completed", "",
+		call,
+		messageOutput(`{"reply": "Built a FAQ.", "new_message": {"content": "Use /help for help."}}`),
+	)
+
+	res, err := assistant.Respond(context.Background(), Request{
+		Message:  `{}`,
+		Messages: []Message{{Role: "user", Content: "Make a FAQ from https://docs.example.com/faq."}},
+		Guild:    testGuild,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Only the link the user sent is read, as they wrote it, and the other is only refused to the
+	// model.
+	if len(reader.read) != 1 || !reflect.DeepEqual(reader.read[0], []string{"https://docs.example.com/faq"}) {
+		t.Fatalf("read = %q", reader.read)
+	}
+	if len(res.Pages) != 1 || res.Pages[0].Title != "Docs" {
+		t.Errorf("pages = %+v", res.Pages)
+	}
+	if res.Calls != 2 || res.Usage.InputTokens != 2000 || res.Message != "Built a FAQ." {
+		t.Errorf("calls = %d, usage = %+v, message = %q", res.Calls, res.Usage, res.Message)
+	}
+
+	if len(*bodies) != 2 {
+		t.Fatalf("requests = %d", len(*bodies))
+	}
+	first, second := (*bodies)[0], (*bodies)[1]
+	if _, ok := first["tools"]; !ok || first["tool_choice"] != nil {
+		t.Errorf("first request: tools = %v, tool_choice = %v", first["tools"], first["tool_choice"])
+	}
+	if second["tool_choice"] != "none" {
+		t.Errorf("second request: tool_choice = %v", second["tool_choice"])
+	}
+	input := second["input"].([]any)
+	output := input[len(input)-1].(map[string]any)
+	if output["type"] != "function_call_output" || output["call_id"] != "call_1" ||
+		!strings.Contains(output["output"].(string), "Use /help for help.") ||
+		!strings.Contains(output["output"].(string), "evil.example.com") {
+		t.Errorf("last input = %v", output)
+	}
+	// The model's reasoning and call come back before the output.
+	if rs := input[len(input)-3].(map[string]any); rs["type"] != "reasoning" || rs["id"] != "rs_1" {
+		t.Errorf("reasoning = %v", rs)
+	}
+	if fc := input[len(input)-2].(map[string]any); fc["type"] != "function_call" || fc["call_id"] != "call_1" || fc["id"] != "fc_1" {
+		t.Errorf("function call = %v", fc)
+	}
+}
+
+func TestRespondOffersReadingOnlyWithLinks(t *testing.T) {
+	tests := []struct {
+		messages   []Message
+		toolChoice any
+	}{
+		// The earlier link can be read, even though the model doesn't.
+		{[]Message{{Role: "user", Content: "Add a button to https://example.com"}, {Role: "assistant", Content: "Done."}, {Role: "user", Content: "Hello"}}, nil},
+		// The tool stays, so the cached input doesn't change, but can't be used.
+		{[]Message{{Role: "user", Content: "Hello"}}, "none"},
+	}
+	for _, tt := range tests {
+		assistant, bodies := fakeOpenAIOutputs(t, 0, &fakePageReader{}, "completed", "", messageOutput(`{"reply": "Hi."}`))
+		res, err := assistant.Respond(context.Background(), Request{Message: `{}`, Messages: tt.messages, Guild: testGuild})
+		if err != nil {
+			t.Fatal(err)
+		}
+		body := (*bodies)[0]
+		if _, ok := body["tools"]; !ok || body["tool_choice"] != tt.toolChoice || res.Calls != 1 || len(res.Pages) != 0 {
+			t.Errorf("tools = %v, tool_choice = %v, calls = %d, pages = %v", body["tools"], body["tool_choice"], res.Calls, res.Pages)
+		}
+	}
+}
+
+func TestRepairKeepsPages(t *testing.T) {
+	input := chatInput(Request{Messages: []Message{{Role: "user", Content: "FAQ from https://docs.example.com"}}}, &repair{
+		message: `{}`,
+		issues:  []string{"A field is too long."},
+		pages:   []Page{{URL: "https://docs.example.com", Text: "Use /help for help."}},
+	})
+	last := input[len(input)-1].OfMessage.Content.OfString.Value
+	if !strings.Contains(last, "Use /help for help.") || !strings.Contains(last, "A field is too long.") {
+		t.Errorf("repair = %q", last)
 	}
 }

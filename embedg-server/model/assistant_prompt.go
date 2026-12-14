@@ -6,8 +6,8 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
 )
 
-// AssistantPrompt is a prompt sent to the AI assistant. Repairs of the message it produced are
-// added as rounds instead of counting as new prompts.
+// AssistantPrompt is a prompt sent to the AI assistant. Reading pages and repairs of the message
+// it produced are added as rounds, one per model call, instead of counting as new prompts.
 type AssistantPrompt struct {
 	ID      string
 	GuildID common.ID

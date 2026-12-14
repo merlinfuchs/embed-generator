@@ -19,6 +19,9 @@ model = "gpt-6-luna"
 reasoning_effort = "medium"
 max_output_tokens = 16000 # per model call, reasoning included
 max_repairs = 2 # fixes of its own mistakes that don't count as prompts
+# Links users give the assistant are read with Jina Reader (jina.ai/reader). Without a key it allows
+# 20 requests a minute per IP. A key raises that to 500.
+# jina_api_key = ""
 
 # Embed links can't lead to domains on this JSON list of phishing domains, and existing links that
 # do get blocked when they're opened. Set it to "" to turn the check off. New links can't use the

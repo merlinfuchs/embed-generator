@@ -1,5 +1,9 @@
 import { create } from "zustand";
-import type { AssistantChatMessageWire, AssistantFieldWire } from "../api/wire";
+import type {
+  AssistantChatMessageWire,
+  AssistantFieldWire,
+  AssistantLinkWire,
+} from "../api/wire";
 
 export interface AssistantChatEntry extends AssistantChatMessageWire {
   // A request the user can send to make the change the answer suggests.
@@ -9,6 +13,8 @@ export interface AssistantChatEntry extends AssistantChatMessageWire {
   // Problems left with the assistant's message.
   issues?: string[];
   repaired?: boolean;
+  // The pages the assistant read for the prompt.
+  links?: AssistantLinkWire[];
   // The prompt failed, and content is the error.
   failed?: boolean;
 }

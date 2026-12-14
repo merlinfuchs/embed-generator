@@ -55,8 +55,10 @@ type AssistantChatResponseDataWire struct {
 	// have, that the assistant couldn't fix.
 	Issues []string `json:"issues"`
 	// Repairs is how often the assistant fixed its own message.
-	Repairs int                `json:"repairs"`
-	Usage   AssistantUsageWire `json:"usage"`
+	Repairs int `json:"repairs"`
+	// Links are the pages that were read for the prompt.
+	Links []AssistantLinkWire `json:"links"`
+	Usage AssistantUsageWire  `json:"usage"`
 }
 
 type AssistantChatResponseWire APIResponse[AssistantChatResponseDataWire]
@@ -81,4 +83,12 @@ type AssistantFieldWire struct {
 	Type    string   `json:"type"`
 	Options []string `json:"options"`
 	Default string   `json:"default"`
+}
+
+// AssistantLinkWire is a page the user linked that the assistant read.
+type AssistantLinkWire struct {
+	URL   string `json:"url"`
+	Title string `json:"title"`
+	// Error says why the page couldn't be read, or is empty if it could.
+	Error string `json:"error"`
 }

@@ -188,7 +188,7 @@ func (h *AssistantHandler) HandleChat(c *fiber.Ctx, req wire.AssistantChatReques
 		// Answers that don't change the message don't count. Ones that can't be used do, as they
 		// cost as much.
 		prompt.Edited = err != nil || res.MessageJSON != "" || res.Repairs > 0
-		prompt.Rounds = 1 + res.Repairs
+		prompt.Rounds = res.Calls
 		prompt.Usage = res.Usage
 		prompt.UpdatedAt = time.Now().UTC()
 		// Failing to record the usage shouldn't lose the answer.
@@ -209,6 +209,11 @@ func (h *AssistantHandler) HandleChat(c *fiber.Ctx, req wire.AssistantChatReques
 		used--
 	}
 
+	links := make([]wire.AssistantLinkWire, len(res.Pages))
+	for i, p := range res.Pages {
+		links[i] = wire.AssistantLinkWire{URL: p.URL, Title: p.Title, Error: p.Error}
+	}
+
 	fields := make([]wire.AssistantFieldWire, len(res.Fields))
 	for i, f := range res.Fields {
 		fields[i] = wire.AssistantFieldWire(f)
@@ -223,6 +228,7 @@ func (h *AssistantHandler) HandleChat(c *fiber.Ctx, req wire.AssistantChatReques
 			Fields:      fields,
 			Issues:      res.Issues,
 			Repairs:     res.Repairs,
+			Links:       links,
 			Usage:       usageWire(limit, model.AssistantPromptCount{Edited: used, Total: count.Total}),
 		},
 	})

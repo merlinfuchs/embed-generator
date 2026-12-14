@@ -13,4 +13,10 @@ Changes land in the editor right away. You can keep editing them by hand, undo t
 
 Every server gets a few prompts each month for free, and [Embed Generator Premium](../premium) raises the limit. Only requests that change the message count. Questions, answers where the assistant asks you something, and fixes of its own mistakes are free.
 
+## Reading links
+
+Paste links to your docs, rules or announcements and ask for something like "a FAQ from https://...". The assistant reads the pages and builds the message from what they say, without making up answers. It reads up to 3 pages per request, and only pages you linked in the chat. Links you want in the message, like the URL of a button, aren't read.
+
+The chat shows which pages were read. Sites that build their pages with scripts work too. Pages that need you to log in can't be read. When a page couldn't be read, the assistant tells you why, and you can paste the text instead.
+
 ![AI Assistant Feature Preview](./ai-assistant-feature.webp)

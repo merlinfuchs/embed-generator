@@ -255,6 +255,9 @@ type AssistantConfig struct {
 	// MaxRepairs is how often the assistant may fix problems with the message it produced
 	// without them counting as new prompts.
 	MaxRepairs int `toml:"max_repairs"`
+	// JinaAPIKey is for Jina Reader, which reads the links users give the assistant. It's
+	// optional and raises Jina's rate limit.
+	JinaAPIKey string `toml:"jina_api_key"`
 }
 
 type FormsConfig struct {

@@ -38,7 +38,7 @@ func main() {
 		ReasoningEffort: *effort,
 		MaxOutputTokens: 16000,
 		MaxRepairs:      *maxRepairs,
-	})
+	}, assistant.NewLinkReader(os.Getenv("JINA_API_KEY")))
 
 	// The app's wire types, plus the guild the server would load, and in the response the tokens
 	// used and how long it took.
@@ -67,6 +67,10 @@ func main() {
 			return
 		}
 
+		links := make([]wire.AssistantLinkWire, len(res.Pages))
+		for i, p := range res.Pages {
+			links[i] = wire.AssistantLinkWire{URL: p.URL, Title: p.Title, Error: p.Error}
+		}
 		fields := make([]wire.AssistantFieldWire, len(res.Fields))
 		for i, f := range res.Fields {
 			fields[i] = wire.AssistantFieldWire(f)
@@ -82,6 +86,7 @@ func main() {
 				Fields:      fields,
 				Issues:      res.Issues,
 				Repairs:     res.Repairs,
+				Links:       links,
 			},
 			Eval: evalInfo{Model: *modelName, Tokens: res.Usage, MS: time.Since(start).Milliseconds()},
 		})

@@ -2,6 +2,8 @@ import {
   ArrowUturnLeftIcon,
   ArrowUturnRightIcon,
   ClockIcon,
+  ExclamationTriangleIcon,
+  GlobeAltIcon,
   InformationCircleIcon,
   PaperAirplaneIcon,
   PencilSquareIcon,
@@ -21,7 +23,10 @@ import TextareaAutosize from "react-textarea-autosize";
 import { Link } from "react-router-dom";
 import { useAssistantChatMutation } from "../../api/mutations";
 import { useAssistantUsageQuery } from "../../api/queries";
-import type { AssistantChatMessageWire } from "../../api/wire";
+import type {
+  AssistantChatMessageWire,
+  AssistantLinkWire,
+} from "../../api/wire";
 import AssistantFieldsCard from "../../components/AssistantFieldsCard";
 import AssistantMarkdown from "../../components/AssistantMarkdown";
 import {
@@ -40,6 +45,7 @@ import { useSendSettingsStore } from "../../state/sendSettings";
 import { runAssistantPrompt } from "../../util/assistant";
 import { upgradesFor, usePlans } from "../../util/plans";
 import { usePremiumGuildFeatures } from "../../util/premium";
+import { safeHref } from "../../util/url";
 
 /** A chat next to the editor that builds and changes the message. */
 export default function AssistantView() {
@@ -108,6 +114,7 @@ export default function AssistantView() {
           fields: res.fields,
           issues: res.issues,
           repaired: res.repairs > 0 && res.issues.length === 0,
+          links: res.links,
         });
       } catch (err) {
         addEntry(guildId, {
@@ -176,6 +183,10 @@ export default function AssistantView() {
               Describe the message you want, like &quot;A welcome message for my
               gaming server with a button that gives the Member role&quot;, or
               ask for a change to the one in the editor.
+            </p>
+            <p>
+              Paste links to your docs or rules and ask for a FAQ or guide. It
+              reads the pages and builds the message from what they say.
             </p>
             <p>
               Changes are applied right away. You can undo them, and nothing is
@@ -387,6 +398,7 @@ const ChatBubble = memo(function ChatBubble({
 
   return (
     <div className={clsx("mr-8 space-y-2", entry.failed && "text-red")}>
+      {!!entry.links?.length && <LinkList links={entry.links} />}
       {entry.failed ? (
         <p className="whitespace-pre-wrap">{entry.content}</p>
       ) : (
@@ -421,3 +433,32 @@ const ChatBubble = memo(function ChatBubble({
     </div>
   );
 });
+
+/** The pages the assistant read for a prompt, and why others couldn't be. */
+function LinkList({ links }: { links: AssistantLinkWire[] }) {
+  return (
+    <div className="space-y-1 text-xs">
+      {links.map((link) => (
+        <div key={link.url} className="flex items-start space-x-1.5">
+          {link.error ? (
+            <ExclamationTriangleIcon className="h-3.5 w-3.5 mt-px flex-none text-amber-300" />
+          ) : (
+            <GlobeAltIcon className="h-3.5 w-3.5 mt-px flex-none text-mist-400" />
+          )}
+          <div className="min-w-0">
+            <a
+              href={safeHref(link.url)}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="block truncate text-mist-300 hover:text-mist-100 hover:underline"
+              title={link.url}
+            >
+              {link.title || link.url}
+            </a>
+            {link.error && <div className="text-mist-400">{link.error}</div>}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
