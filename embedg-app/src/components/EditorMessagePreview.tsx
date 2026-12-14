@@ -76,6 +76,8 @@ function useVariablesPreview(msg: Message | undefined) {
         }
       : null;
   const { data, isPlaceholderData } = useVariablesPreviewQuery(req);
+  // A webhook fills in nothing, which the inputs already say.
+  const mark = settings?.scope !== "webhook";
 
   return useMemo(() => {
     if (!msg || !req || !texts || isPlaceholderData || !data?.success) {
@@ -89,6 +91,6 @@ function useVariablesPreview(msg: Message | undefined) {
     texts.indices.forEach((textIndex, i) => {
       values[textIndex] = data.data.texts[i];
     });
-    return applyVariablesPreview(msg, values);
-  }, [msg, req === null, data, isPlaceholderData, texts]);
+    return applyVariablesPreview(msg, values, mark);
+  }, [msg, req === null, data, isPlaceholderData, texts, mark]);
 }

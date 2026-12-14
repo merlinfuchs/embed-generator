@@ -1089,6 +1089,11 @@ export interface PlaceholderPreviewWire {
   end: number /* int */;
   value: null | string;
   /**
+   * StandIn is a value that stands in for one only known when the text is sent, like
+   * [args.reason] for a command option.
+   */
+  stand_in: boolean;
+  /**
    * Reason is unknown, unavailable, invalid, failed, empty or too_long when there's no value.
    */
   reason: string;

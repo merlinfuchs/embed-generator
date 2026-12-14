@@ -6,6 +6,8 @@ import {
   sendsSameWithVariables,
   usesLegacyTemplates,
 } from "./variables";
+// @ts-expect-error - markdown.js is untyped
+import { toHTML } from "./markdown";
 import type { Message } from "./schema";
 
 const seg = (text: string, placeholder: boolean) => ({ text, placeholder });
@@ -100,5 +102,29 @@ describe("applyVariablesPreview", () => {
       ],
     ]);
     expect(res.content).toBe("Hi Merlin, {nope}!");
+  });
+
+  it("marks what's sent as written and stand-ins in markdown texts", () => {
+    const msg = {
+      content: "{nope} {args.reason}",
+      username: "{nope}",
+      embeds: [],
+      components: [],
+    } as unknown as Message;
+    const values = [
+      { start: 0, end: 6, value: null, reason: "unknown", detail: "nope" },
+      { start: 7, end: 20, value: "[args.reason]", stand_in: true },
+    ];
+    const res = applyVariablesPreview(msg, [values, [values[0]]], true);
+    expect(res.content).toBe(
+      "\u0001{nope} isn't a variable, so this is sent as written.\u0002{nope}\u0003 \u0004args.reason\u0003",
+    );
+    expect(res.username).toBe("{nope}");
+    expect(toHTML(res.content)).toBe(
+      '<span class="preview-variable-written" title="{nope} isn&#x27;t a variable, so this is sent as written.">{nope}</span> <span class="preview-variable-stand-in" title="Filled in when the message is sent">args.reason</span>',
+    );
+    expect(toHTML(`**${res.content}**`)).toMatch(
+      /^<strong><span class="preview-variable-written".*<\/span><\/strong>$/,
+    );
   });
 });

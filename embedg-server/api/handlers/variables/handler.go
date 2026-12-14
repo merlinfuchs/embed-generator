@@ -106,11 +106,12 @@ func (h *VariablesHandler) HandlePreviewVariables(c *fiber.Ctx, req wire.Variabl
 		texts[i] = make([]wire.PlaceholderPreviewWire, len(previews))
 		for j, p := range previews {
 			texts[i][j] = wire.PlaceholderPreviewWire{
-				Start:  p.Start,
-				End:    p.End,
-				Value:  null.StringFromPtr(p.Value),
-				Reason: p.Reason,
-				Detail: p.Detail,
+				Start:   p.Start,
+				End:     p.End,
+				Value:   null.StringFromPtr(p.Value),
+				StandIn: p.StandIn,
+				Reason:  p.Reason,
+				Detail:  p.Detail,
 			}
 		}
 	}

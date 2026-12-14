@@ -16,9 +16,10 @@ func previewContext(t *testing.T, scope Scope) *Context {
 
 func TestPreview(t *testing.T) {
 	type want struct {
-		value  string
-		reason string
-		detail string
+		value   string
+		standIn bool
+		reason  string
+		detail  string
 	}
 	tests := []struct {
 		name  string
@@ -33,7 +34,7 @@ func TestPreview(t *testing.T) {
 		{"invalid", ScopeMessage, "{channel.id +}", []want{{reason: ReasonInvalid}}},
 		{"failed", ScopeMessage, `{int("x")}`, []want{{reason: ReasonFailed}}},
 		{"empty", ScopeMessage, "{nil}", []want{{reason: ReasonEmpty}}},
-		{"placeholder", ScopeCommand, "{args.reason} {user.mention}", []want{{value: "[args.reason]"}, {value: "[user.mention]"}}},
+		{"placeholder", ScopeCommand, "{args.reason} {user.mention}", []want{{value: "[args.reason]", standIn: true}, {value: "[user.mention]", standIn: true}}},
 		{"let", ScopeMessage, "{let x = 1; x + 1}", []want{{value: "2"}}},
 		{"function", ScopeMessage, `{upper("a")}`, []want{{value: "A"}}},
 		{"closure", ScopeMessage, `{join(map(["a"], upper(#)), "")}`, []want{{value: "A"}}},
@@ -58,6 +59,9 @@ func TestPreview(t *testing.T) {
 				}
 				if w.value != "" && *g.Value != w.value {
 					t.Fatalf("%d: value %q, want %q", i, *g.Value, w.value)
+				}
+				if g.StandIn != w.standIn {
+					t.Fatalf("%d: stand-in %v, want %v", i, g.StandIn, w.standIn)
 				}
 			}
 		})

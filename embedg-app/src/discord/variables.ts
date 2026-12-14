@@ -130,7 +130,7 @@ export function placeholderAtCursor(
  */
 export function mapMessageTexts(
   msg: Message,
-  fn: (text: string) => string,
+  fn: (text: string, markdown: boolean) => string,
 ): Message {
   const res = structuredClone(msg);
   visitMessageTexts(res, fn);
@@ -141,23 +141,33 @@ export function mapMessageTexts(
  * Walks the texts of mapMessageTexts in place. A text is only written when fn
  * changes it, so reading them doesn't need a copy.
  */
-function visitMessageTexts(res: Message, fn: (text: string) => string) {
-  const map = <T extends Record<string, any>>(obj: T, keys: (keyof T)[]) => {
+function visitMessageTexts(
+  res: Message,
+  fn: (text: string, markdown: boolean) => string,
+) {
+  // Markdown is the texts the preview renders as markdown.
+  const map = <T extends Record<string, any>>(
+    obj: T,
+    keys: (keyof T)[],
+    markdown: (keyof T)[] = [],
+  ) => {
     for (const key of keys) {
       if (typeof obj[key] !== "string") continue;
-      const text = fn(obj[key]);
+      const text = fn(obj[key], markdown.includes(key));
       if (text !== obj[key]) obj[key] = text as T[keyof T];
     }
   };
 
-  map(res, ["content", "username", "avatar_url"]);
+  map(res, ["content", "username", "avatar_url"], ["content"]);
   for (const embed of res.embeds) {
-    map(embed, ["title", "description", "url"]);
+    map(embed, ["title", "description", "url"], ["title", "description"]);
     if (embed.author) map(embed.author, ["name", "url", "icon_url"]);
     if (embed.footer) map(embed.footer, ["text", "icon_url"]);
     if (embed.image) map(embed.image, ["url"]);
     if (embed.thumbnail) map(embed.thumbnail, ["url"]);
-    for (const field of embed.fields ?? []) map(field, ["name", "value"]);
+    for (const field of embed.fields ?? []) {
+      map(field, ["name", "value"], ["name", "value"]);
+    }
   }
   if (res.poll) {
     map(res.poll.question, ["text"]);
@@ -165,7 +175,11 @@ function visitMessageTexts(res: Message, fn: (text: string) => string) {
   }
 
   const component = (c: Record<string, any>) => {
-    map(c, ["label", "url", "placeholder", "content", "description"]);
+    map(
+      c,
+      ["label", "url", "placeholder", "content", "description"],
+      ["content"],
+    );
     for (const option of c.options ?? []) map(option, ["label", "description"]);
     for (const media of [c.media, c.file]) if (media) map(media, ["url"]);
     for (const item of c.items ?? []) {
@@ -210,21 +224,82 @@ export interface PlaceholderValue {
   start: number;
   end: number;
   value: string | null;
+  /** The value only stands in for one that's known when the message is sent, like [args.reason]. */
+  stand_in?: boolean;
+  reason?: string;
+  detail?: string;
 }
 
-/** The message with the placeholders the preview filled in replaced by their values. */
+/**
+ * Control characters around a placeholder in the preview, which the markdown
+ * renderer turns into a mark. They can't be typed into a text, so they don't
+ * clash with what's written.
+ */
+export const PREVIEW_MARK = {
+  /** Starts a placeholder sent as written, followed by why and then SPLIT. */
+  written: "\u0001",
+  split: "\u0002",
+  /** Starts a stand-in, followed by the variable it stands in for. */
+  standIn: "\u0004",
+  end: "\u0003",
+};
+
+/** Why the preview couldn't fill in a placeholder, from the reason it gives. */
+export function sentAsWrittenText(p: PlaceholderValue) {
+  switch (p.reason) {
+    case "unknown":
+      return `{${p.detail}} isn't a variable, so this is sent as written.`;
+    case "unavailable":
+      return `{${p.detail}} doesn't work here, so this is sent as written.`;
+    case "invalid":
+      return "This has a typo, like a missing quote or bracket, so it's sent as written.";
+    case "empty":
+      return "This has no value, so it's sent as written.";
+    case "too_long":
+      return "Variables can add at most 4000 characters to a text, so this is sent as written.";
+    default:
+      return "This couldn't be filled in, so it's sent as written.";
+  }
+}
+
+/**
+ * The message with the placeholders the preview filled in replaced by their
+ * values. With mark, the texts rendered as markdown get the placeholders sent
+ * as written and the stand-ins wrapped in PREVIEW_MARK, so they stand out.
+ */
 export function applyVariablesPreview(
   msg: Message,
   texts: PlaceholderValue[][],
+  mark = false,
 ): Message {
   let i = 0;
-  return mapMessageTexts(msg, (text) => {
+  return mapMessageTexts(msg, (text, markdown) => {
     const placeholders = texts[i++] ?? [];
     let res = text;
     // From the end, so the offsets of the ones before stay valid.
     for (const p of [...placeholders].reverse()) {
-      if (p.value === null) continue;
-      res = res.slice(0, p.start) + p.value + res.slice(p.end);
+      const written = res.slice(p.start, p.end);
+      let replaced = p.value;
+      if (mark && markdown) {
+        const marks = Object.values(PREVIEW_MARK);
+        const clean = (s: string) =>
+          [...s].filter((c) => !marks.includes(c)).join("");
+        if (p.value === null) {
+          replaced =
+            PREVIEW_MARK.written +
+            clean(sentAsWrittenText(p)) +
+            PREVIEW_MARK.split +
+            clean(written) +
+            PREVIEW_MARK.end;
+        } else if (p.stand_in) {
+          replaced =
+            PREVIEW_MARK.standIn +
+            clean(p.value.replace(/^\[(.*)\]$/, "$1")) +
+            PREVIEW_MARK.end;
+        }
+      }
+      if (replaced === null) continue;
+      res = res.slice(0, p.start) + replaced + res.slice(p.end);
     }
     return res;
   });

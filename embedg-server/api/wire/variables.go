@@ -83,6 +83,9 @@ type PlaceholderPreviewWire struct {
 	Start int         `json:"start"`
 	End   int         `json:"end"`
 	Value null.String `json:"value"`
+	// StandIn is a value that stands in for one only known when the text is sent, like
+	// [args.reason] for a command option.
+	StandIn bool `json:"stand_in"`
 	// Reason is unknown, unavailable, invalid, failed, empty or too_long when there's no value.
 	Reason string `json:"reason"`
 	// Detail is the name for unknown and unavailable, and the error for invalid and failed.

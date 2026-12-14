@@ -61,6 +61,24 @@ const CHANNEL_LINK_IN_BRACKETS_RE = new RegExp(`^<${CHANNEL_LINK}>`);
 const MESSAGE_ICON =
   '<svg class="discord-channel-link-icon" aria-label="Message" role="img" viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M12 3C6.48 3 2 6.94 2 11.8c0 2.48 1.17 4.72 3.05 6.32-.2 1.42-.86 2.62-1.86 3.55a.5.5 0 0 0 .37.86c2.04-.07 3.73-.7 4.96-1.6 1.1.32 2.27.5 3.48.5 5.52 0 10-3.94 10-8.8S17.52 3 12 3Z"/></svg>';
 
+/**
+ * Matches a mark of PREVIEW_MARK at the start of source, like a regex would:
+ * the whole mark, then what's before split if there is one, then the rest up
+ * to the end of the mark. Without a regex, as those can't hold control
+ * characters.
+ */
+function matchMark(source, start, split) {
+  if (source[0] !== start) return null;
+  const end = source.indexOf("\u0003");
+  if (end === -1) return null;
+  const inner = source.slice(1, end);
+  const capture = [source.slice(0, end + 1)];
+  if (!split) return [...capture, inner];
+  const at = inner.indexOf(split);
+  if (at === -1) return null;
+  return [...capture, inner.slice(0, at), inner.slice(at + 1)];
+}
+
 const titleRules = {
   newline: markdown.defaultRules.newline,
   escape: markdown.defaultRules.escape,
@@ -148,6 +166,40 @@ const titleRules = {
         ),
         {
           class: "discord-custom-emoji",
+        },
+        state,
+      ),
+  },
+
+  // A placeholder the preview couldn't fill in, see PREVIEW_MARK.
+  previewWritten: {
+    order: 0,
+    match: (source) => matchMark(source, "\u0001", "\u0002"),
+    parse: (capture, parse, state) => ({
+      title: capture[1],
+      content: parse(capture[2], state),
+    }),
+    html: (node, output, state) =>
+      htmlTag(
+        "span",
+        output(node.content, state),
+        { class: "preview-variable-written", title: node.title },
+        state,
+      ),
+  },
+
+  // A value that stands in for one only known when the message is sent.
+  previewStandIn: {
+    order: 0,
+    match: (source) => matchMark(source, "\u0004"),
+    parse: (capture) => ({ name: capture[1] }),
+    html: (node, _output, state) =>
+      htmlTag(
+        "span",
+        markdown.sanitizeText(node.name),
+        {
+          class: "preview-variable-stand-in",
+          title: "Filled in when the message is sent",
         },
         state,
       ),
