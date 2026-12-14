@@ -24,9 +24,6 @@ type AssistantChatRequestWire struct {
 	// Message is the message in the editor as JSON.
 	Message  string                     `json:"message"`
 	Messages []AssistantChatMessageWire `json:"messages"`
-	// ReadLinks reads the web pages linked in the last message, so the assistant can build from
-	// them.
-	ReadLinks bool `json:"read_links"`
 }
 
 func (req AssistantChatRequestWire) Validate() error {

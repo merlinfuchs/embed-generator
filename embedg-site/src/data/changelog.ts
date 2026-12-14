@@ -22,7 +22,7 @@ export const changelog: ChangeDay[] = [
     changes: [
       {
         title: "The AI assistant can read links",
-        text: "Turn on Read links in the AI assistant and paste links to your docs, rules or any other page. It reads them and builds from what they say, like a FAQ of your docs.",
+        text: "Paste links to your docs, rules or any other page in the AI assistant and ask for a FAQ or guide. It reads the pages and builds from what they say.",
         href: "/docs/features/ai-assistant#reading-links",
       },
     ],

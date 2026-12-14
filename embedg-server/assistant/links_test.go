@@ -40,7 +40,7 @@ func jinaAnswer(status int, body string) func(w http.ResponseWriter) {
 	}
 }
 
-func TestReadLinks(t *testing.T) {
+func TestReadPages(t *testing.T) {
 	r := newTestReader(t, "", map[string]func(w http.ResponseWriter){
 		"/docs":     jinaAnswer(200, `{"code":200,"data":{"title":"Docs","content":"# Help\n\nUse /help.","httpStatus":200}}`),
 		"/untitled": jinaAnswer(200, `{"code":200,"data":{"title":"","content":"# Rules\n\nBe nice."}}`),
@@ -63,7 +63,7 @@ func TestReadLinks(t *testing.T) {
 		{path: "/broken", err: "couldn't be read right now"},
 	}
 	for _, tt := range tests {
-		pages := r.ReadLinks(context.Background(), "Read https://example.com"+tt.path)
+		pages := r.ReadPages(context.Background(), []string{"https://example.com" + tt.path})
 		if len(pages) != 1 {
 			t.Fatalf("%s: got %d pages", tt.path, len(pages))
 		}
@@ -80,23 +80,23 @@ func TestReadLinks(t *testing.T) {
 	}
 }
 
-func TestReadLinksSendsAPIKey(t *testing.T) {
+func TestReadPagesSendsAPIKey(t *testing.T) {
 	r := newTestReader(t, "secret", map[string]func(w http.ResponseWriter){
 		"/docs": jinaAnswer(200, `{"code":200,"data":{"title":"Docs","content":"Text"}}`),
 	})
-	pages := r.ReadLinks(context.Background(), "https://example.com/docs")
+	pages := r.ReadPages(context.Background(), []string{"https://example.com/docs"})
 	if len(pages) != 1 || pages[0].Error != "" {
 		t.Errorf("got %+v", pages)
 	}
 }
 
-func TestReadLinksCutsLongPages(t *testing.T) {
+func TestReadPagesCutsLongPages(t *testing.T) {
 	long := strings.Repeat("word ", maxPageText)
 	body, _ := json.Marshal(map[string]any{"data": map[string]any{"title": "Long", "content": long}})
 	r := newTestReader(t, "", map[string]func(w http.ResponseWriter){
 		"/long": jinaAnswer(200, string(body)),
 	})
-	pages := r.ReadLinks(context.Background(), "https://example.com/long")
+	pages := r.ReadPages(context.Background(), []string{"https://example.com/long"})
 	if len(pages) != 1 || len(pages[0].Text) > maxPageText+100 || !strings.HasSuffix(pages[0].Text, "cut off.]") {
 		t.Errorf("page wasn't cut: %d bytes", len(pages[0].Text))
 	}

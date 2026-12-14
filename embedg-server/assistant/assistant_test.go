@@ -48,7 +48,7 @@ func fakeOpenAI(t *testing.T, maxRepairs int, status string, reason string, text
 	t.Cleanup(server.Close)
 
 	client := openai.NewClient(option.WithAPIKey("test"), option.WithBaseURL(server.URL))
-	assistant := New(&client, Config{Model: "gpt-5-mini", ReasoningEffort: "low", MaxOutputTokens: 1000, MaxRepairs: maxRepairs})
+	assistant := New(&client, Config{Model: "gpt-5-mini", ReasoningEffort: "low", MaxOutputTokens: 1000, MaxRepairs: maxRepairs}, nil)
 	return assistant, &bodies
 }
 
@@ -324,5 +324,133 @@ func TestParseOutputIgnoresMalformedFields(t *testing.T) {
 	}
 	if res.Message != "Which image?" || len(res.Fields) != 0 || res.BuildPrompt != "" {
 		t.Errorf("res = %+v", res)
+	}
+}
+
+type fakePageReader struct {
+	read [][]string
+}
+
+func (r *fakePageReader) ReadPages(_ context.Context, links []string) []Page {
+	r.read = append(r.read, links)
+	pages := make([]Page, len(links))
+	for i, link := range links {
+		pages[i] = Page{URL: link, Title: "Docs", Text: "Use /help for help."}
+	}
+	return pages
+}
+
+// fakeOpenAIOutputs answers the requests with the output items in order, and records the request
+// bodies.
+func fakeOpenAIOutputs(t *testing.T, pages PageReader, outputs ...string) (*Assistant, *[]map[string]any) {
+	t.Helper()
+
+	var bodies []map[string]any
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Errorf("request body isn't JSON: %v", err)
+		}
+		bodies = append(bodies, body)
+
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprintf(w, `{
+			"id": "resp_1", "object": "response", "created_at": 0, "status": "completed", "model": "gpt-5-mini",
+			"output": [%s],
+			"usage": {"input_tokens": 1000, "input_tokens_details": {"cached_tokens": 800},
+				"output_tokens": 200, "output_tokens_details": {"reasoning_tokens": 100}, "total_tokens": 1200}
+		}`, outputs[min(len(bodies), len(outputs))-1])
+	}))
+	t.Cleanup(server.Close)
+
+	client := openai.NewClient(option.WithAPIKey("test"), option.WithBaseURL(server.URL))
+	return New(&client, Config{Model: "gpt-5-mini", ReasoningEffort: "low", MaxOutputTokens: 1000}, pages), &bodies
+}
+
+func messageOutput(text string) string {
+	quoted, _ := json.Marshal(text)
+	return fmt.Sprintf(`{"type": "message", "id": "msg_1", "status": "completed", "role": "assistant",
+		"content": [{"type": "output_text", "text": %s, "annotations": []}]}`, quoted)
+}
+
+func TestRespondReadsPages(t *testing.T) {
+	reader := &fakePageReader{}
+	call := `{"type": "reasoning", "id": "rs_1", "summary": []}, {"type": "function_call", "id": "fc_1", "call_id": "call_1", "name": "read_pages", "status": "completed",
+		"arguments": "{\"urls\": [\"https://docs.example.com/faq\", \"https://evil.example.com/steal\"]}"}`
+	assistant, bodies := fakeOpenAIOutputs(t, reader,
+		call,
+		messageOutput(`{"reply": "Built a FAQ.", "new_message": {"content": "Use /help for help."}}`),
+	)
+
+	res, err := assistant.Respond(context.Background(), Request{
+		Message:  `{}`,
+		Messages: []Message{{Role: "user", Content: "Make a FAQ from https://docs.example.com/faq."}},
+		Guild:    testGuild,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Only the link the user sent is read.
+	if len(reader.read) != 1 || !reflect.DeepEqual(reader.read[0], []string{"https://docs.example.com/faq"}) {
+		t.Fatalf("read = %q", reader.read)
+	}
+	if len(res.Pages) != 2 || res.Pages[0].Title != "Docs" || res.Pages[1].Error == "" {
+		t.Errorf("pages = %+v", res.Pages)
+	}
+	if res.Calls != 2 || res.Usage.InputTokens != 2000 || res.Message != "Built a FAQ." {
+		t.Errorf("calls = %d, usage = %+v, message = %q", res.Calls, res.Usage, res.Message)
+	}
+
+	if len(*bodies) != 2 {
+		t.Fatalf("requests = %d", len(*bodies))
+	}
+	first, second := (*bodies)[0], (*bodies)[1]
+	if _, ok := first["tools"]; !ok || first["tool_choice"] != nil {
+		t.Errorf("first request: tools = %v, tool_choice = %v", first["tools"], first["tool_choice"])
+	}
+	if second["tool_choice"] != "none" {
+		t.Errorf("second request: tool_choice = %v", second["tool_choice"])
+	}
+	input := second["input"].([]any)
+	output := input[len(input)-1].(map[string]any)
+	if output["type"] != "function_call_output" || output["call_id"] != "call_1" ||
+		!strings.Contains(output["output"].(string), "Use /help for help.") {
+		t.Errorf("last input = %v", output)
+	}
+	// The model's reasoning and call come back before the output.
+	if rs := input[len(input)-3].(map[string]any); rs["type"] != "reasoning" || rs["id"] != "rs_1" {
+		t.Errorf("reasoning = %v", rs)
+	}
+	if fc := input[len(input)-2].(map[string]any); fc["type"] != "function_call" || fc["call_id"] != "call_1" || fc["id"] != "fc_1" {
+		t.Errorf("function call = %v", fc)
+	}
+}
+
+func TestRespondOffersReadingOnlyWithLinks(t *testing.T) {
+	assistant, bodies := fakeOpenAIOutputs(t, &fakePageReader{}, messageOutput(`{"reply": "Hi."}`))
+	res, err := assistant.Respond(context.Background(), Request{
+		Message:  `{}`,
+		Messages: []Message{{Role: "user", Content: "Add a button to https://example.com"}, {Role: "assistant", Content: "Done."}, {Role: "user", Content: "Hello"}},
+		Guild:    testGuild,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The earlier link can be read, but the model didn't.
+	if _, ok := (*bodies)[0]["tools"]; !ok || res.Calls != 1 || len(res.Pages) != 0 {
+		t.Errorf("tools = %v, calls = %d, pages = %v", (*bodies)[0]["tools"], res.Calls, res.Pages)
+	}
+
+	assistant, bodies = fakeOpenAIOutputs(t, &fakePageReader{}, messageOutput(`{"reply": "Hi."}`))
+	if _, err := assistant.Respond(context.Background(), Request{
+		Message:  `{}`,
+		Messages: []Message{{Role: "user", Content: "Hello"}},
+		Guild:    testGuild,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := (*bodies)[0]["tools"]; ok {
+		t.Errorf("tools offered without links: %v", (*bodies)[0]["tools"])
 	}
 }

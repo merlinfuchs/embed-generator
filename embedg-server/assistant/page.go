@@ -18,7 +18,7 @@ type Page struct {
 }
 
 const (
-	// maxLinks is how many links of a prompt are read.
+	// maxLinks is how many pages are read for a prompt.
 	maxLinks = 3
 	// maxPageText is how much of a page's text the model gets, so a long page doesn't use up
 	// the input of the others.
@@ -27,7 +27,7 @@ const (
 
 var linkPattern = regexp.MustCompile(`https?://[^\s<>"'` + "`" + `]+`)
 
-// FindLinks returns the first links in text, without duplicates.
+// FindLinks returns the links in text, without duplicates.
 func FindLinks(text string) []string {
 	var links []string
 	for _, link := range linkPattern.FindAllString(text, -1) {
@@ -47,9 +47,6 @@ func FindLinks(text string) []string {
 			continue
 		}
 		links = append(links, link)
-		if len(links) == maxLinks {
-			break
-		}
 	}
 	return links
 }

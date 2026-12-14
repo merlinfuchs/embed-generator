@@ -137,9 +137,7 @@ function OpenDialog() {
 
 test("the settings open without changing the URL or closing the assistant", async () => {
   useAssistantStore.setState({ open: true });
-  onTestFinished(() => {
-    useAssistantStore.setState({ open: false });
-  });
+  onTestFinished(() => useAssistantStore.setState({ open: false }));
   loadMessage({ content: "" });
   renderEditor(
     <>

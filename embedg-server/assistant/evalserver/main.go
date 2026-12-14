@@ -38,7 +38,7 @@ func main() {
 		ReasoningEffort: *effort,
 		MaxOutputTokens: 16000,
 		MaxRepairs:      *maxRepairs,
-	})
+	}, assistant.NewLinkReader(os.Getenv("JINA_API_KEY")))
 
 	// The app's wire types, plus the guild the server would load, and in the response the tokens
 	// used and how long it took.

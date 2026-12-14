@@ -250,10 +250,8 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 			ReasoningEffort: cfg.Assistant.ReasoningEffort,
 			MaxOutputTokens: cfg.Assistant.MaxOutputTokens,
 			MaxRepairs:      cfg.Assistant.MaxRepairs,
-		})
+		}, assistant.NewLinkReader(cfg.Assistant.JinaAPIKey))
 	}
-
-	assistantLinks := assistant.NewLinkReader(cfg.Assistant.JinaAPIKey)
 
 	var billingManager *billing.BillingManager
 	if cfg.Paddle.Enabled() {
@@ -293,7 +291,6 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		Rest:                    embedg.Rest(),
 		ShardManager:            embedg.ShardManager(),
 		Assistant:               aiAssistant,
-		AssistantLinks:          assistantLinks,
 		AssistantPromptStore:    pg,
 		FileStore:               fileStore,
 		AppContext:              embedg,

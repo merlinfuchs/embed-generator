@@ -42,7 +42,6 @@ type AssistantHandler struct {
 	guildState        *guildstate.Provider
 	// assistant is nil if no OpenAI API key is configured.
 	assistant *ai.Assistant
-	links     *ai.LinkReader
 }
 
 func New(
@@ -52,7 +51,6 @@ func New(
 	savedMessageStore store.SavedMessageStore,
 	guildState *guildstate.Provider,
 	assistant *ai.Assistant,
-	links *ai.LinkReader,
 ) *AssistantHandler {
 	return &AssistantHandler{
 		am:                am,
@@ -61,7 +59,6 @@ func New(
 		savedMessageStore: savedMessageStore,
 		guildState:        guildState,
 		assistant:         assistant,
-		links:             links,
 	}
 }
 
@@ -175,19 +172,9 @@ func (h *AssistantHandler) HandleChat(c *fiber.Ctx, req wire.AssistantChatReques
 	// Bounded, so a slow model or repairs can't outlast proxies in front of the API.
 	ctx, cancel := context.WithTimeout(c.UserContext(), respondTimeout)
 	defer cancel()
-
-	// Read after the prompt is recorded, so the limits are checked before any request is made,
-	// and within its time. Pages that can't be read don't fail the prompt, the assistant tells
-	// the user instead.
-	var pages []ai.Page
-	if req.ReadLinks && h.links != nil {
-		pages = h.links.ReadLinks(ctx, prompt.Prompt)
-	}
-
 	res, err := h.assistant.Respond(ctx, ai.Request{
 		Message:  req.Message,
 		Messages: messages,
-		Pages:    pages,
 		Guild:    guild,
 		GuildID:  guildID,
 		UserID:   session.UserID,
@@ -201,7 +188,7 @@ func (h *AssistantHandler) HandleChat(c *fiber.Ctx, req wire.AssistantChatReques
 		// Answers that don't change the message don't count. Ones that can't be used do, as they
 		// cost as much.
 		prompt.Edited = err != nil || res.MessageJSON != "" || res.Repairs > 0
-		prompt.Rounds = 1 + res.Repairs
+		prompt.Rounds = res.Calls
 		prompt.Usage = res.Usage
 		prompt.UpdatedAt = time.Now().UTC()
 		// Failing to record the usage shouldn't lose the answer.
@@ -222,8 +209,8 @@ func (h *AssistantHandler) HandleChat(c *fiber.Ctx, req wire.AssistantChatReques
 		used--
 	}
 
-	links := make([]wire.AssistantLinkWire, len(pages))
-	for i, p := range pages {
+	links := make([]wire.AssistantLinkWire, len(res.Pages))
+	for i, p := range res.Pages {
 		links[i] = wire.AssistantLinkWire{URL: p.URL, Title: p.Title, Error: p.Error}
 	}
 

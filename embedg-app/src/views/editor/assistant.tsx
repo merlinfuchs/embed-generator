@@ -56,8 +56,6 @@ export default function AssistantView() {
 
   const entries = useAssistantStore((s) => s.entries);
   const busy = useAssistantStore((s) => s.busy);
-  const readLinks = useAssistantStore((s) => s.readLinks);
-  const setReadLinks = useAssistantStore((s) => s.setReadLinks);
   const clear = useAssistantStore((s) => s.clear);
   const setGuildId = useAssistantStore((s) => s.setGuildId);
 
@@ -84,8 +82,7 @@ export default function AssistantView() {
 
       // The store rather than the rendered state, as the prompt keeps going
       // when the panel is closed.
-      const { entries, addEntry, setBusy, readLinks } =
-        useAssistantStore.getState();
+      const { entries, addEntry, setBusy } = useAssistantStore.getState();
       const messages: AssistantChatMessageWire[] = [
         // Failed requests are left out with their error, so the assistant
         // doesn't make them again.
@@ -100,7 +97,6 @@ export default function AssistantView() {
       try {
         const res = await runAssistantPrompt({
           messages,
-          readLinks,
           getMessage: getCurrentMessage,
           applyMessage: (message) => {
             // The message was for the server the chat was about.
@@ -188,9 +184,8 @@ export default function AssistantView() {
               ask for a change to the one in the editor.
             </p>
             <p>
-              Turn on <span className="text-mist-200">Read links</span> below
-              and paste links to your docs or rules, and it can build a FAQ or
-              guide from them.
+              Paste links to your docs or rules and ask for a FAQ or guide. It
+              reads the pages and builds the message from what they say.
             </p>
             <p>
               Changes are applied right away. You can undo them, and nothing is
@@ -273,33 +268,9 @@ export default function AssistantView() {
                 <PaperAirplaneIcon className="h-4 w-4" />
               </button>
             </div>
-            <div className="flex items-center justify-between space-x-3">
-              <button
-                type="button"
-                role="switch"
-                aria-checked={readLinks}
-                title="Read the web pages you link, to build from them"
-                className={clsx(
-                  "flex items-center space-x-1.5 px-2 py-1 rounded-full border text-xs transition-colors",
-                  readLinks
-                    ? "border-azure-400/60 bg-azure-500/15 text-azure-300"
-                    : "border-white/10 text-mist-400 hover:text-mist-200 hover:bg-white/5",
-                )}
-                onClick={() => setReadLinks(!readLinks)}
-              >
-                <GlobeAltIcon className="h-3.5 w-3.5" />
-                <span>Read links</span>
-              </button>
-              {!!limit && (
-                <div className="text-xs text-mist-400 text-right">
-                  {left} of {limit} prompts left this month
-                </div>
-              )}
-            </div>
-            {readLinks && !hasLink(input) && (
+            {!!limit && (
               <div className="text-xs text-mist-400">
-                Paste up to {maxLinks} links to docs or other pages, like
-                &quot;Make a FAQ from https://...&quot;.
+                {left} of {limit} prompts left this month
               </div>
             )}
           </>
@@ -307,13 +278,6 @@ export default function AssistantView() {
       </div>
     </div>
   );
-}
-
-// How many links of a prompt the server reads.
-const maxLinks = 3;
-
-function hasLink(text: string) {
-  return /https?:\/\/\S/.test(text);
 }
 
 /**

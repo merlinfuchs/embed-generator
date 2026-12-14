@@ -1,11 +1,9 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
 import type {
   AssistantChatMessageWire,
   AssistantFieldWire,
   AssistantLinkWire,
 } from "../api/wire";
-import { localStorageJSON } from "./storage";
 
 export interface AssistantChatEntry extends AssistantChatMessageWire {
   // A request the user can send to make the change the answer suggests.
@@ -35,11 +33,6 @@ export interface AssistantStore {
   guildId: string | null;
   entries: AssistantChatEntry[];
   busy: boolean;
-  /**
-   * Whether the assistant reads the links in the user's prompts. Kept between
-   * visits, like a setting.
-   */
-  readLinks: boolean;
 
   /** Starts a new chat if the server changed. */
   setGuildId: (guildId: string | null) => void;
@@ -47,36 +40,22 @@ export interface AssistantStore {
   addEntry: (guildId: string, entry: AssistantChatEntry) => void;
   setOpen: (open: boolean) => void;
   setBusy: (busy: boolean) => void;
-  setReadLinks: (readLinks: boolean) => void;
   clear: () => void;
 }
 
-export const useAssistantStore = create<AssistantStore>()(
-  persist(
-    (set) => ({
-      open: false,
-      guildId: null,
-      entries: [],
-      busy: false,
-      readLinks: false,
+export const useAssistantStore = create<AssistantStore>()((set) => ({
+  open: false,
+  guildId: null,
+  entries: [],
+  busy: false,
 
-      setGuildId: (guildId) =>
-        set((s) => (s.guildId === guildId ? s : { guildId, entries: [] })),
-      addEntry: (guildId, entry) =>
-        set((s) =>
-          s.guildId === guildId ? { entries: [...s.entries, entry] } : s,
-        ),
-      setOpen: (open) => set({ open }),
-      setBusy: (busy) => set({ busy }),
-      setReadLinks: (readLinks) => set({ readLinks }),
-      clear: () => set({ entries: [] }),
-    }),
-    {
-      name: "assistant",
-      version: 0,
-      storage: localStorageJSON,
-      // Only the setting, as the chat is about one server and visit.
-      partialize: (s) => ({ readLinks: s.readLinks }),
-    },
-  ),
-);
+  setGuildId: (guildId) =>
+    set((s) => (s.guildId === guildId ? s : { guildId, entries: [] })),
+  addEntry: (guildId, entry) =>
+    set((s) =>
+      s.guildId === guildId ? { entries: [...s.entries, entry] } : s,
+    ),
+  setOpen: (open) => set({ open }),
+  setBusy: (busy) => set({ busy }),
+  clear: () => set({ entries: [] }),
+}));

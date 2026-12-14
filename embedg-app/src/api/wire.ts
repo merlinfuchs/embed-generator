@@ -58,11 +58,6 @@ export interface AssistantChatRequestWire {
    */
   message: string;
   messages: AssistantChatMessageWire[];
-  /**
-   * ReadLinks reads the web pages linked in the last message, so the assistant can build from
-   * them.
-   */
-  read_links: boolean;
 }
 export interface AssistantChatResponseDataWire {
   /**

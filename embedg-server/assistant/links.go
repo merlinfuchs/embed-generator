@@ -42,14 +42,9 @@ func NewLinkReader(apiKey string) *LinkReader {
 	return &LinkReader{client: &http.Client{}, baseURL: jinaReaderURL, apiKey: apiKey}
 }
 
-// ReadLinks reads the links in text at the same time. Pages that can't be read have an Error
-// rather than failing the prompt, so the model can tell the user.
-func (r *LinkReader) ReadLinks(ctx context.Context, text string) []Page {
-	links := FindLinks(text)
-	if len(links) == 0 {
-		return nil
-	}
-
+// ReadPages reads links at the same time. Pages that can't be read have an Error rather than
+// failing the prompt, so the model can tell the user.
+func (r *LinkReader) ReadPages(ctx context.Context, links []string) []Page {
 	ctx, cancel := context.WithTimeout(ctx, readLinksTimeout)
 	defer cancel()
 

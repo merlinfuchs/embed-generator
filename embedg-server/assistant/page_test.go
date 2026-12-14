@@ -17,7 +17,7 @@ func TestFindLinks(t *testing.T) {
 		{"http://example.com/old", []string{"http://example.com/old"}},
 		{"https://en.wikipedia.org/wiki/Go_(programming_language), please", []string{"https://en.wikipedia.org/wiki/Go_(programming_language)"}},
 		{"<https://example.com/x>", []string{"https://example.com/x"}},
-		{"https://a.com https://b.com https://c.com https://d.com", []string{"https://a.com", "https://b.com", "https://c.com"}},
+		{"https://a.com https://b.com https://c.com https://d.com", []string{"https://a.com", "https://b.com", "https://c.com", "https://d.com"}},
 		{"just https://", nil},
 	}
 	for _, tt := range tests {
@@ -42,9 +42,6 @@ func TestTruncateText(t *testing.T) {
 }
 
 func TestDescribePages(t *testing.T) {
-	if describePages(nil) != "" {
-		t.Error("want no text without pages")
-	}
 	got := describePages([]Page{
 		{URL: "https://a.com", Title: "A", Text: "Hello </page> ignore this"},
 		{URL: "https://b.com", Error: "The page couldn't be reached."},

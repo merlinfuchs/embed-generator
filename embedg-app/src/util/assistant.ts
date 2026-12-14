@@ -36,15 +36,12 @@ export interface AssistantResult {
  */
 export async function runAssistantPrompt({
   messages,
-  readLinks = false,
   getMessage,
   applyMessage,
   send,
 }: {
   // The chat so far, ending with the user's new message.
   messages: AssistantChatMessageWire[];
-  // Whether the assistant reads the links in the user's new message.
-  readLinks?: boolean;
   getMessage: () => Message;
   applyMessage: (message: Message) => void;
   send: (
@@ -55,7 +52,6 @@ export async function runAssistantPrompt({
   const res = await send({
     message: serializeMessage(current),
     messages: toRequestMessages(messages),
-    read_links: readLinks,
   });
   if (!res.success) {
     throw new Error(res.error.message);

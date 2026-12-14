@@ -216,7 +216,6 @@ type Env struct {
 	Rest                 rest.Rest
 	ShardManager         sharding.ShardManager
 	Assistant            *assistant.Assistant
-	AssistantLinks       *assistant.LinkReader
 	AssistantPromptStore store.AssistantPromptStore
 	FileStore            store.FileStore
 	AppContext           store.AppContext
