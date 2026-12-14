@@ -189,10 +189,8 @@ func withoutIssues(issues []string, remove []string) []string {
 
 // readPagesTool lets the model read the pages the user linked.
 var readPagesTool = responses.ToolUnionParam{OfFunction: &responses.FunctionToolParam{
-	Name: "read_pages",
-	Description: openai.String("Reads web pages the user linked in the chat and returns their text as Markdown. " +
-		"Use it when the user wants the message built from what a page says, like a FAQ of their docs. " +
-		"Don't use it for links that only go into the message, like buttons, images or invites."),
+	Name:        "read_pages",
+	Description: openai.String("Reads web pages the user linked in the chat and returns their text as Markdown."),
 	Parameters: map[string]any{
 		"type": "object",
 		"properties": map[string]any{
@@ -214,16 +212,14 @@ func (a *Assistant) respond(ctx context.Context, req Request, repair *repair) (*
 	input := chatInput(req, repair)
 	// Only links the user sent can be read, so a page can't make the model read others. Repairs
 	// only fix problems with the message, which doesn't need the pages.
+	kind := "repair"
 	var links []string
-	if repair == nil && a.pages != nil {
+	if repair == nil {
+		kind = "answer"
 		links = userLinks(req.Messages)
 	}
-	kind := "answer"
-	if repair != nil {
-		kind = "repair"
-	}
 
-	resp, usage, err := a.call(ctx, req, input, callOptions{readPages: len(links) > 0, kind: kind})
+	resp, usage, err := a.call(ctx, req, input, kind, len(links) > 0)
 	if err != nil {
 		return nil, err
 	}
@@ -239,7 +235,7 @@ func (a *Assistant) respond(ctx context.Context, req Request, repair *repair) (*
 		input = append(input, toolRound(resp)...)
 		input = append(input, outputs...)
 
-		resp, usage, err = a.call(ctx, req, input, callOptions{readPages: true, pagesRead: true, kind: "pages"})
+		resp, usage, err = a.call(ctx, req, input, "pages", false)
 		if err != nil {
 			return res, err
 		}
@@ -258,17 +254,9 @@ func (a *Assistant) respond(ctx context.Context, req Request, repair *repair) (*
 	return out, nil
 }
 
-type callOptions struct {
-	// readPages lets the model read the pages the user linked.
-	readPages bool
-	// pagesRead makes the model answer, as it has read the pages it asked for.
-	pagesRead bool
-	// kind is what the call is for, for the logs.
-	kind string
-}
-
-// call makes a single model call.
-func (a *Assistant) call(ctx context.Context, req Request, input responses.ResponseInputParam, opts callOptions) (*responses.Response, model.AssistantUsage, error) {
+// call makes a single model call. kind is what it's for, for the logs, and canRead whether the
+// model may read pages in it.
+func (a *Assistant) call(ctx context.Context, req Request, input responses.ResponseInputParam, kind string, canRead bool) (*responses.Response, model.AssistantUsage, error) {
 	params := responses.ResponseNewParams{
 		Model:           a.config.Model,
 		Instructions:    openai.String(instructions),
@@ -292,11 +280,13 @@ func (a *Assistant) call(ctx context.Context, req Request, input responses.Respo
 		// Lets OpenAI tell users apart for abuse detection.
 		SafetyIdentifier: openai.String(common.HashBytes([]byte(req.UserID.String()))),
 	}
-	if opts.readPages {
+	if a.pages != nil {
+		// The tool is always there and turned off when the model can't read, as changing the
+		// tools would lose the cached instructions and chat.
 		params.Tools = []responses.ToolUnionParam{readPagesTool}
 		// One call reads all pages, so there's only one round of reading.
 		params.ParallelToolCalls = openai.Bool(false)
-		if opts.pagesRead {
+		if !canRead {
 			params.ToolChoice = responses.ResponseNewParamsToolChoiceUnion{
 				OfToolChoiceMode: openai.Opt(responses.ToolChoiceOptionsNone),
 			}
@@ -316,7 +306,7 @@ func (a *Assistant) call(ctx context.Context, req Request, input responses.Respo
 	slog.Info(
 		"Assistant response",
 		slog.String("guild_id", req.GuildID.String()),
-		slog.String("kind", opts.kind),
+		slog.String("kind", kind),
 		slog.String("status", string(resp.Status)),
 		slog.String("incomplete_reason", resp.IncompleteDetails.Reason),
 		slog.Int("input_tokens", usage.InputTokens),
@@ -367,18 +357,14 @@ func toolRound(resp *responses.Response) responses.ResponseInputParam {
 
 // userLinks are the links in the user's messages, the only ones the model may read.
 func userLinks(messages []Message) []string {
-	var links []string
+	var text strings.Builder
 	for _, m := range messages {
-		if m.Role != "user" {
-			continue
-		}
-		for _, link := range FindLinks(m.Content) {
-			if !slices.Contains(links, link) {
-				links = append(links, link)
-			}
+		if m.Role == "user" {
+			text.WriteString(m.Content)
+			text.WriteString("\n")
 		}
 	}
-	return links
+	return findLinks(text.String())
 }
 
 // readPages reads the pages the model asked for, and returns the outputs of its calls.
@@ -408,7 +394,9 @@ func (a *Assistant) readRequested(ctx context.Context, arguments string, allowed
 	}
 
 	var pages []Page
+	// read are the links to read, and at holds where their pages go.
 	var read []string
+	var at []int
 	for _, link := range args.URLs {
 		link = strings.TrimSpace(link)
 		if slices.ContainsFunc(pages, func(p Page) bool { return p.URL == link }) {
@@ -422,16 +410,14 @@ func (a *Assistant) readRequested(ctx context.Context, arguments string, allowed
 			page.Error = fmt.Sprintf("Only %d pages can be read per request.", maxLinks)
 		default:
 			read = append(read, link)
+			at = append(at, len(pages))
 		}
 		pages = append(pages, page)
 	}
 
 	if len(read) > 0 {
-		results := a.pages.ReadPages(ctx, read)
-		for i := range pages {
-			if j := slices.Index(read, pages[i].URL); j >= 0 && pages[i].Error == "" {
-				pages[i] = results[j]
-			}
+		for i, page := range a.pages.ReadPages(ctx, read) {
+			pages[at[i]] = page
 		}
 	}
 	return pages, describePages(pages)

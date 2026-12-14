@@ -21,8 +21,8 @@ func TestFindLinks(t *testing.T) {
 		{"just https://", nil},
 	}
 	for _, tt := range tests {
-		if got := FindLinks(tt.text); !slices.Equal(got, tt.want) {
-			t.Errorf("FindLinks(%q) = %q, want %q", tt.text, got, tt.want)
+		if got := findLinks(tt.text); !slices.Equal(got, tt.want) {
+			t.Errorf("findLinks(%q) = %q, want %q", tt.text, got, tt.want)
 		}
 	}
 }

@@ -103,12 +103,13 @@ func (r *LinkReader) readLink(ctx context.Context, link string) Page {
 		return page
 	}
 
-	page.Text = strings.TrimSpace(strings.ToValidUTF8(res.Data.Content, ""))
-	page.Title = strings.TrimSpace(strings.ToValidUTF8(res.Data.Title, ""))
+	// Decoding JSON already made the text valid UTF-8.
+	page.Text = strings.TrimSpace(res.Data.Content)
+	page.Title = strings.TrimSpace(res.Data.Title)
 	if page.Title == "" {
 		page.Title = firstHeading(page.Text)
 	}
-	page.Title = truncateText(page.Title, 200)
+	page.Title = truncateTitle(page.Title, 200)
 	if page.Text == "" {
 		page.Error = "The page has no text that can be read."
 		return page

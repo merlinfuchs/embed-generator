@@ -45,6 +45,7 @@ import { useSendSettingsStore } from "../../state/sendSettings";
 import { runAssistantPrompt } from "../../util/assistant";
 import { upgradesFor, usePlans } from "../../util/plans";
 import { usePremiumGuildFeatures } from "../../util/premium";
+import { safeHref } from "../../util/url";
 
 /** A chat next to the editor that builds and changes the message. */
 export default function AssistantView() {
@@ -446,7 +447,7 @@ function LinkList({ links }: { links: AssistantLinkWire[] }) {
           )}
           <div className="min-w-0">
             <a
-              href={link.url}
+              href={safeHref(link.url)}
               target="_blank"
               rel="noreferrer noopener"
               className="block truncate text-mist-300 hover:text-mist-100 hover:underline"

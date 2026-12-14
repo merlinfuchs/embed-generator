@@ -27,8 +27,8 @@ const (
 
 var linkPattern = regexp.MustCompile(`https?://[^\s<>"'` + "`" + `]+`)
 
-// FindLinks returns the links in text, without duplicates.
-func FindLinks(text string) []string {
+// findLinks returns the links in text, without duplicates.
+func findLinks(text string) []string {
 	var links []string
 	for _, link := range linkPattern.FindAllString(text, -1) {
 		// Punctuation after a link usually ends the sentence, unless the link opened the bracket.
@@ -76,4 +76,16 @@ func truncateText(text string, limit int) string {
 		cut = cut[:i]
 	}
 	return strings.TrimSpace(cut) + "\n\n[The rest of the page was cut off.]"
+}
+
+// truncateTitle cuts a title to at most limit bytes, without splitting a character.
+func truncateTitle(title string, limit int) string {
+	if len(title) <= limit {
+		return title
+	}
+	cut := title[:limit]
+	for len(cut) > 0 && !utf8.RuneStart(title[len(cut)]) {
+		cut = cut[:len(cut)-1]
+	}
+	return strings.TrimSpace(cut) + "…"
 }
