@@ -358,7 +358,7 @@ func (r *fakePageReader) ReadPages(_ context.Context, links []string) []Page {
 func TestRespondReadsPages(t *testing.T) {
 	reader := &fakePageReader{}
 	call := `{"type": "reasoning", "id": "rs_1", "summary": []}, {"type": "function_call", "id": "fc_1", "call_id": "call_1", "name": "read_pages", "status": "completed",
-		"arguments": "{\"urls\": [\"https://docs.example.com/faq\", \"https://evil.example.com/steal\"]}"}`
+		"arguments": "{\"urls\": [\"https://Docs.Example.com/faq/#top\", \"https://evil.example.com/steal\"]}"}`
 	assistant, bodies := fakeOpenAIOutputs(t, 0, reader, "completed", "",
 		call,
 		messageOutput(`{"reply": "Built a FAQ.", "new_message": {"content": "Use /help for help."}}`),
@@ -373,11 +373,12 @@ func TestRespondReadsPages(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Only the link the user sent is read.
+	// Only the link the user sent is read, as they wrote it, and the other is only refused to the
+	// model.
 	if len(reader.read) != 1 || !reflect.DeepEqual(reader.read[0], []string{"https://docs.example.com/faq"}) {
 		t.Fatalf("read = %q", reader.read)
 	}
-	if len(res.Pages) != 2 || res.Pages[0].Title != "Docs" || res.Pages[1].Error == "" {
+	if len(res.Pages) != 1 || res.Pages[0].Title != "Docs" {
 		t.Errorf("pages = %+v", res.Pages)
 	}
 	if res.Calls != 2 || res.Usage.InputTokens != 2000 || res.Message != "Built a FAQ." {
@@ -397,7 +398,8 @@ func TestRespondReadsPages(t *testing.T) {
 	input := second["input"].([]any)
 	output := input[len(input)-1].(map[string]any)
 	if output["type"] != "function_call_output" || output["call_id"] != "call_1" ||
-		!strings.Contains(output["output"].(string), "Use /help for help.") {
+		!strings.Contains(output["output"].(string), "Use /help for help.") ||
+		!strings.Contains(output["output"].(string), "evil.example.com") {
 		t.Errorf("last input = %v", output)
 	}
 	// The model's reasoning and call come back before the output.
@@ -429,5 +431,17 @@ func TestRespondOffersReadingOnlyWithLinks(t *testing.T) {
 		if _, ok := body["tools"]; !ok || body["tool_choice"] != tt.toolChoice || res.Calls != 1 || len(res.Pages) != 0 {
 			t.Errorf("tools = %v, tool_choice = %v, calls = %d, pages = %v", body["tools"], body["tool_choice"], res.Calls, res.Pages)
 		}
+	}
+}
+
+func TestRepairKeepsPages(t *testing.T) {
+	input := chatInput(Request{Messages: []Message{{Role: "user", Content: "FAQ from https://docs.example.com"}}}, &repair{
+		message: `{}`,
+		issues:  []string{"A field is too long."},
+		pages:   []Page{{URL: "https://docs.example.com", Text: "Use /help for help."}},
+	})
+	last := input[len(input)-1].OfMessage.Content.OfString.Value
+	if !strings.Contains(last, "Use /help for help.") || !strings.Contains(last, "A field is too long.") {
+		t.Errorf("repair = %q", last)
 	}
 }

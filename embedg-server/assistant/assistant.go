@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/url"
 	"slices"
 	"strings"
 
@@ -152,7 +153,7 @@ func (a *Assistant) Respond(ctx context.Context, req Request) (*Response, error)
 		if message == "" {
 			message = req.Message
 		}
-		next, err := a.respond(ctx, req, &repair{answer: res.Message, message: message, issues: res.Issues})
+		next, err := a.respond(ctx, req, &repair{answer: res.Message, message: message, issues: res.Issues, pages: res.Pages})
 		if next != nil {
 			res.Repairs++
 			res.Calls += next.Calls
@@ -179,6 +180,8 @@ type repair struct {
 	answer  string
 	message string
 	issues  []string
+	// pages are the pages read for the answer, so the repair can keep to them.
+	pages []Page
 }
 
 func withoutIssues(issues []string, remove []string) []string {
@@ -237,7 +240,8 @@ func (a *Assistant) respond(ctx context.Context, req Request, repair *repair) (*
 
 		resp, usage, err = a.call(ctx, req, input, "pages", false)
 		if err != nil {
-			return res, err
+			// Without an answer, the prompt doesn't count, like when the first call fails.
+			return nil, err
 		}
 		res.Calls++
 		res.Usage = res.Usage.Add(usage)
@@ -384,7 +388,7 @@ func (a *Assistant) readPages(ctx context.Context, calls []responses.ResponseFun
 }
 
 // readRequested reads the pages of a read_pages call, at most limit of them, and returns them
-// with the text for the model.
+// with the text for the model. Links the user didn't send are only refused to the model.
 func (a *Assistant) readRequested(ctx context.Context, arguments string, allowed []string, limit int) ([]Page, string) {
 	var args struct {
 		URLs []string `json:"urls"`
@@ -393,24 +397,28 @@ func (a *Assistant) readRequested(ctx context.Context, arguments string, allowed
 		return nil, "Give the links to read as urls."
 	}
 
-	var pages []Page
+	var pages, refused []Page
 	// read are the links to read, and at holds where their pages go.
 	var read []string
 	var at []int
 	for _, link := range args.URLs {
 		link = strings.TrimSpace(link)
+		// The model may write a link a little differently, so the user's is read.
+		i := slices.IndexFunc(allowed, func(a string) bool { return linkKey(a) == linkKey(link) })
+		if i < 0 {
+			refused = append(refused, Page{URL: link, Error: "Only links the user sent in the chat can be read."})
+			continue
+		}
+		link = allowed[i]
 		if slices.ContainsFunc(pages, func(p Page) bool { return p.URL == link }) {
 			continue
 		}
 		page := Page{URL: link}
-		switch {
-		case !slices.Contains(allowed, link):
-			page.Error = "Only links you sent in the chat can be read."
-		case len(read) >= limit:
-			page.Error = fmt.Sprintf("Only %d pages can be read per request.", maxLinks)
-		default:
+		if len(read) < limit {
 			read = append(read, link)
 			at = append(at, len(pages))
+		} else {
+			page.Error = fmt.Sprintf("Only %d pages can be read per request.", maxLinks)
 		}
 		pages = append(pages, page)
 	}
@@ -420,7 +428,21 @@ func (a *Assistant) readRequested(ctx context.Context, arguments string, allowed
 			pages[at[i]] = page
 		}
 	}
-	return pages, describePages(pages)
+	return pages, describePages(append(pages, refused...))
+}
+
+// linkKey is a link in the form links are compared in: without a fragment or a trailing slash,
+// and with the scheme and host in lower case.
+func linkKey(link string) string {
+	u, err := url.Parse(link)
+	if err != nil {
+		return link
+	}
+	key := strings.ToLower(u.Scheme) + "://" + strings.ToLower(u.Host) + strings.TrimSuffix(u.Path, "/")
+	if u.RawQuery != "" {
+		key += "?" + u.RawQuery
+	}
+	return key
 }
 
 func chatInput(req Request, repair *repair) responses.ResponseInputParam {
@@ -459,11 +481,15 @@ func chatInput(req Request, repair *repair) responses.ResponseInputParam {
 	if repair.answer != "" {
 		input = append(input, easyMessage(responses.EasyInputMessageRoleAssistant, repair.answer))
 	}
+	var pages string
+	if len(repair.pages) > 0 {
+		pages = describePages(repair.pages) + "\n"
+	}
 	return append(input, easyMessage(
 		responses.EasyInputMessageRoleUser,
 		fmt.Sprintf(
-			"Current message:\n%s\n\nThese problems were found with your message:\n- %s\n\nFix them and return the whole message again.",
-			repair.message, strings.Join(repair.issues, "\n- "),
+			"%sCurrent message:\n%s\n\nThese problems were found with your message:\n- %s\n\nFix them and return the whole message again.",
+			pages, repair.message, strings.Join(repair.issues, "\n- "),
 		),
 	))
 }
