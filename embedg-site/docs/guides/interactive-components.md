@@ -50,7 +50,7 @@ These select menus let members pick from your server, so you don't set up any op
 
 Each one has a placeholder, "Disabled" and "Clear after use" like other select menus. **Min Choices** and **Max Choices** set how many can be picked. Both are 1 by default, and Max Choices goes up to 25.
 
-The menu has one list of [actions](#actions), which runs on every pick. Use `{{.Selected}}` in a response to mention what was picked and `{{.SelectedIDs}}` for the IDs, both separated by spaces. For example, `{{.User.Mention}} picked {{.Selected}}`. The [Show Form](./forms) action opens a form, but the picks aren't passed on to it.
+The menu has one list of [actions](#actions), which runs on every pick. Use `{selected}` in a response to mention what was picked and `{selected_ids}` for the IDs, both separated by spaces. For example, `{user} picked {selected}`. The [Show Form](./forms) action opens a form, but the picks aren't passed on to it.
 
 Role actions always give or take the role you choose in the action, not the role a member picked. Members can pick any role of the server in a Role Select, including staff roles.
 
@@ -118,7 +118,7 @@ This action stops the actions after it unless every one of its conditions passes
 - **Has None of the Roles**: the member has none of the roles, like a Verify button that only works for members without the Verified role.
 - **Isn't Whoever Uses It**: the member picked isn't the one who used it, so a /warn command can't be used on yourself.
 - **Ranks Below Whoever Uses It**: the highest role of whoever used it is above the member's. The server owner ranks above everyone. Needs Embed Generator Premium.
-- **Text Matches**: compares a text with [variables](./variables), like `{{.Channel.ID}}`, to a value. Case and spaces at either end don't matter. Needs Embed Generator Premium.
+- **Text Matches**: compares a text with [variables](./variables), like `{channel.id}`, to a value. Case and spaces at either end don't matter. Needs Embed Generator Premium.
 
 When a check fails, the bot replies with why, only visible to whoever used it. Turn off **Default Response** to write your own reply instead.
 

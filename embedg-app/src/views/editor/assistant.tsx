@@ -102,7 +102,11 @@ export default function AssistantView() {
           applyMessage: (message) => {
             // The message was for the server the chat was about.
             if (useAssistantStore.getState().guildId === guildId) {
-              setCurrentMessage(message);
+              // The answer can leave out which variables the message uses.
+              setCurrentMessage({
+                ...message,
+                variables: message.variables ?? getCurrentMessage().variables,
+              });
             }
           },
           send: (req) => chat.mutateAsync({ guildId, req }),

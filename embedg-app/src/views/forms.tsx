@@ -31,8 +31,7 @@ export default function FormsView() {
           Forms are pop-ups that ask members for text, or to pick users, roles,
           channels or options. Open one from a button, a select menu or a custom
           command by adding a Show Form action, and use their answers in the
-          form's own actions with variables like{" "}
-          <code>{"{{.Form.reason}}"}</code>.
+          form's own actions with variables like <code>{"{form.reason}"}</code>.
         </PageHeader>
         {user?.success ? (
           guildsQuery.isLoading || formsQuery.isLoading ? (

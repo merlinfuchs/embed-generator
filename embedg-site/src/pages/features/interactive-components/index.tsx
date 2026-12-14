@@ -196,7 +196,7 @@ const actions = [
   { type: "Toggle Role", detail: "@Gamer" },
   {
     type: "Text Response",
-    detail: "Welcome to the squad, {{ .Interaction.User.Mention }}!",
+    detail: "Welcome to the squad, {user}!",
     note: "only visible to the member",
   },
 ];

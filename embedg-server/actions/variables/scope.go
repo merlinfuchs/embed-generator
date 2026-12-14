@@ -52,12 +52,26 @@ var memberDesc = map[Scope]string{
 	ScopeForm:      "Same as user",
 }
 
+var serverDesc = map[Scope]string{
+	ScopeMessage:   "The server the message is sent to",
+	ScopeComponent: "The server the button or select menu is in",
+	ScopeCommand:   "The server the command was used in",
+	ScopeForm:      "The server the form was submitted in",
+}
+
+var channelDesc = map[Scope]string{
+	ScopeMessage:   "The channel the message is sent to",
+	ScopeComponent: "The channel the button or select menu is in",
+	ScopeCommand:   "The channel the command was used in",
+	ScopeForm:      "The channel the form was submitted in",
+}
+
 var topLevel = []variable{
 	{name: "user", desc: userDesc, value: UserEnv{}, scopes: []Scope{ScopeComponent, ScopeCommand, ScopeForm}},
 	{name: "member", desc: memberDesc, value: UserEnv{}, scopes: []Scope{ScopeComponent, ScopeCommand, ScopeForm}},
-	{name: "server", value: ServerEnv{}, scopes: []Scope{ScopeMessage, ScopeComponent, ScopeCommand, ScopeForm}},
-	{name: "channel", value: ChannelEnv{}, scopes: []Scope{ScopeMessage, ScopeComponent, ScopeCommand, ScopeForm}},
-	{name: "command", value: CommandEnv{}, scopes: []Scope{ScopeCommand}},
+	{name: "server", desc: serverDesc, value: ServerEnv{}, scopes: []Scope{ScopeMessage, ScopeComponent, ScopeCommand, ScopeForm}},
+	{name: "channel", desc: channelDesc, value: ChannelEnv{}, scopes: []Scope{ScopeMessage, ScopeComponent, ScopeCommand, ScopeForm}},
+	{name: "command", desc: map[Scope]string{ScopeCommand: "The command that was used"}, value: CommandEnv{}, scopes: []Scope{ScopeCommand}},
 	{
 		name:   "args",
 		desc:   map[Scope]string{ScopeCommand: "The options of the command by name, like args.reason"},
@@ -66,7 +80,7 @@ var topLevel = []variable{
 	},
 	{
 		name:   "form",
-		desc:   map[Scope]string{ScopeForm: "The answers by the key of their field, like form.reason"},
+		desc:   map[Scope]string{ScopeForm: "The answers by the variable name of their field, like form.reason"},
 		value:  map[string]string{},
 		scopes: []Scope{ScopeForm},
 	},
@@ -78,13 +92,13 @@ var topLevel = []variable{
 	},
 	{
 		name:   "selected",
-		desc:   map[Scope]string{ScopeComponent: "The mentions of what was picked in a user, role or channel select, separated by spaces"},
+		desc:   map[Scope]string{ScopeComponent: "The mentions of what was picked in a user, role, or channel select, separated by spaces"},
 		value:  "",
 		scopes: []Scope{ScopeComponent},
 	},
 	{
 		name:   "selected_ids",
-		desc:   map[Scope]string{ScopeComponent: "The IDs of what was picked in a user, role or channel select, separated by spaces"},
+		desc:   map[Scope]string{ScopeComponent: "The IDs of what was picked in a user, role, or channel select, separated by spaces"},
 		value:  "",
 		scopes: []Scope{ScopeComponent},
 	},
@@ -109,14 +123,14 @@ type Function struct {
 // Functions are ours and the expr builtins worth suggesting. expr has many more.
 var Functions = []Function{
 	{"now", "now()", "The current time, shown in the reader's timezone"},
-	{"discordTimestamp", `discordTimestamp(time, "R")`, "A time or Unix timestamp as a Discord timestamp. Styles are t, T, d, D, f, F and R"},
+	{"discordTimestamp", `discordTimestamp(time, "R")`, "A time or Unix timestamp as a Discord timestamp. Styles are t, T, d, D, f, F, and R"},
 	{"formatTime", `formatTime(time, "D MMMM YYYY", "Europe/Berlin")`, "A time as text in a pattern like YYYY-MM-DD, with an optional timezone"},
-	{"date", `date("2026-12-24")`, "A time from text"},
+	{"date", `date("2026-12-24")`, "A time from a date written as text"},
 	{"randInt", "randInt(1, 6)", "A random whole number from the first to the second, both included"},
 	{"upper", "upper(text)", "The text in upper case"},
 	{"lower", "lower(text)", "The text in lower case"},
 	{"len", "len(list)", "The number of items, or of characters in a text"},
 	{"join", `join(list, ", ")`, "The items as one text, with the separator between them"},
-	{"map", "map(list, .name)", "Each item replaced by what follows"},
+	{"map", "map(list, .name)", "Each item turned into what comes after the comma, like its name"},
 	{"filter", "filter(list, .name != \"\")", "The items that match the condition"},
 }

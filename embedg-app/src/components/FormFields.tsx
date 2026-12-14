@@ -4,7 +4,12 @@ import {
   DocumentDuplicateIcon,
   TrashIcon,
 } from "@heroicons/react/20/solid";
-import type { FormFieldOptionWire, FormFieldWire } from "../api/wire";
+import type {
+  FormFieldOptionWire,
+  FormFieldWire,
+  VariableWire,
+} from "../api/wire";
+import { useFormActionsStore } from "../state/actions";
 import { AutoAnimate } from "../util/autoAnimate";
 import CheckBox from "./CheckBox";
 import Collapsable from "./Collapsable";
@@ -159,15 +164,64 @@ export function optionValueFromLabel(label: string): string {
  * A message with every answer of a form under its label, for posting the
  * answers to a staff channel.
  */
-export function answersText(fields: FormFieldWire[]): string {
+export function answersText(
+  fields: FormFieldWire[],
+  variables: boolean,
+): string {
   const lines = fields
     .filter((f) => f.key)
     .map((f) => {
       // Braces in a label would be read as a variable.
       const label = (f.label || f.key).replace(/[{}*]/g, "");
-      return `**${label}:** {{.Form.${f.key}}}`;
+      const value = variables
+        ? `{${variablePath("form", f.key)}}`
+        : `{{.Form.${f.key}}}`;
+      return `**${label}:** ${value}`;
     });
-  return ["New answers from {{.User.Mention}}", ...lines].join("\n");
+  const from = variables
+    ? "New answers from {user.mention}"
+    : "New answers from {{.User.Mention}}";
+  return [from, ...lines].join("\n");
+}
+
+/**
+ * Whether the actions of a form use variables like {form.reason}. A form
+ * without actions gets them for the first one added.
+ */
+export function useFormVariables(formId: string): boolean {
+  return useFormActionsStore((s) => {
+    const set = s.actions[formId];
+    return !set || set.variables === "expr";
+  });
+}
+
+/** How a key is read from a variable, with brackets when it isn't a plain name. */
+export function variablePath(variable: string, key: string): string {
+  return /^[A-Za-z_]\w*$/.test(key)
+    ? `${variable}.${key}`
+    : `${variable}[${JSON.stringify(key)}]`;
+}
+
+/** The answers of a form as fields of form and form_ids, for the variables in its actions. */
+export function formVariableFields(
+  fields: FormFieldWire[],
+): Record<string, VariableWire[]> {
+  const answered = fields.filter(
+    (f) => f.key && fieldType(f).kind !== "display",
+  );
+  const field = (name: string, description: string): VariableWire => ({
+    name,
+    description,
+    type: "text",
+    fields: [],
+  });
+
+  return {
+    form: answered.map((f) => field(f.key, f.label || f.key)),
+    form_ids: answered
+      .filter((f) => fieldType(f).kind !== "text")
+      .map((f) => field(f.key, f.label || f.key)),
+  };
 }
 
 /** Whether the variable name still follows the label, because it wasn't changed by hand. */
@@ -257,17 +311,23 @@ export default function FormFields({ formId, fields, setFields }: Props) {
   );
 }
 
-function variableDescription(field: FormFieldWire): string {
-  const name = field.key || "name";
+function variableDescription(field: FormFieldWire, variables: boolean): string {
+  const key = field.key || "name";
+  const value = variables
+    ? `{${variablePath("form", key)}}`
+    : `{{.Form.${key}}}`;
+  const ids = variables
+    ? `{${variablePath("form_ids", key)}}`
+    : `{{.FormIDs.${key}}}`;
   switch (fieldType(field).kind) {
     case "entity":
-      return `Use {{.Form.${name}}} in the form's actions to insert the mentions of what was picked, or {{.FormIDs.${name}}} for their IDs.`;
+      return `Use ${value} in the form's actions to insert the mentions of what was picked, or ${ids} for their IDs.`;
     case "options":
-      return `Use {{.Form.${name}}} in the form's actions to insert the labels of what was picked, or {{.FormIDs.${name}}} for their values.`;
+      return `Use ${value} in the form's actions to insert the labels of what was picked, or ${ids} for their values.`;
     case "checkbox":
-      return `Use {{.Form.${name}}} for Yes or No, or {{.FormIDs.${name}}} for true or false.`;
+      return `Use ${value} for Yes or No, or ${ids} for true or false.`;
     default:
-      return `Use {{.Form.${name}}} in the form's actions to insert what was typed.`;
+      return `Use ${value} in the form's actions to insert what was typed.`;
   }
 }
 
@@ -409,6 +469,7 @@ function FormFieldCard({
   const text = type.kind === "text";
   const display = type.kind === "display";
   const otherKeys = fields.filter((_, i) => i !== index).map((f) => f.key);
+  const variables = useFormVariables(formId);
 
   function move(offset: number) {
     const next = [...fields];
@@ -669,7 +730,7 @@ function FormFieldCard({
                 label="Variable Name"
                 type="text"
                 maxLength={MAX_KEY_LENGTH}
-                description={variableDescription(field)}
+                description={variableDescription(field, variables)}
                 value={field.key}
                 onChange={(key) => update({ key: key.toLowerCase() })}
               />
