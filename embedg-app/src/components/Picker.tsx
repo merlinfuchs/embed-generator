@@ -21,7 +21,7 @@ import {
  * - Enter, or Space outside of a search input, picks the highlighted option, the same as a click.
  * - Arrow Right and Left show or hide the options under the highlighted one, where it has any.
  * - Typing a letter outside of a search input jumps to the next option that starts with it.
- * - Escape closes the dropdown and Tab moves on and closes it.
+ * - Escape closes the dropdown and Tab moves on and closes it, where it has a list.
  *
  * Options are marked with `PickerOption`, or `PickerItem` for options that aren't buttons. Picking
  * one clicks it, so options keep their own click handlers and the mouse and the keyboard can't do
@@ -208,7 +208,10 @@ export default function Picker({
     const offset = search.length === 1 ? 1 : 0;
     for (let i = 0; i < all.length; i++) {
       const el = all[(start + offset + i + all.length) % all.length];
-      const text = el.textContent?.trim().toLowerCase() ?? "";
+      // The label, where the text has more, like "Add Button" in the Add Component menu.
+      const text = (el.getAttribute("aria-label") ?? el.textContent ?? "")
+        .trim()
+        .toLowerCase();
       if (text.startsWith(search)) {
         highlight(el, true);
         return;
@@ -272,6 +275,8 @@ export default function Picker({
         onOpenChange(false);
         return;
       case "Tab":
+        // What's inside a picker without a list, like the color picker, is reached with Tab.
+        if (!options().length) return;
         restoreFocus.current = false;
         onOpenChange(false);
         return;

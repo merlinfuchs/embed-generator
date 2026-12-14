@@ -187,3 +187,50 @@ test("Arrow Right and Left expand and collapse the highlighted option", () => {
   key("ArrowRight");
   expect(onExpand).toHaveBeenCalledTimes(2);
 });
+
+test("Tab moves into a picker without a list instead of closing it", () => {
+  function Popover() {
+    const [open, setOpen] = useState(false);
+    return (
+      <Picker open={open} onOpenChange={setOpen}>
+        <button
+          type="button"
+          {...pickerTriggerProps}
+          onClick={() => setOpen(!open)}
+        >
+          Pick a color
+        </button>
+        {open && <input aria-label="Hex" />}
+      </Picker>
+    );
+  }
+  render(<Popover />);
+  const button = screen.getByText("Pick a color");
+  key("ArrowDown", button);
+  key("Tab", button);
+  expect(screen.getByLabelText("Hex")).toBeInTheDocument();
+});
+
+test("typing matches the label of an option that has one", () => {
+  function Menu() {
+    const [open, setOpen] = useState(false);
+    return (
+      <Picker open={open} onOpenChange={setOpen}>
+        <button type="button" {...pickerTriggerProps}>
+          Add Component
+        </button>
+        {open &&
+          ["Button", "Section"].map((label) => (
+            <PickerOption key={label} aria-label={label}>
+              Add {label}
+            </PickerOption>
+          ))}
+      </Picker>
+    );
+  }
+  render(<Menu />);
+  const button = screen.getByText("Add Component");
+  key("ArrowDown", button);
+  key("s", button);
+  expect(highlighted()).toBe("Add Section");
+});
