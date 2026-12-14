@@ -5,6 +5,7 @@ import { toHTML } from "../discord/markdown";
 import { colorIntToHex } from "../util/discord";
 import { usePreviewUrl } from "../state/attachments";
 import { safeHref } from "../util/url";
+import { formatEmbedTimestamp } from "../util/timestamp";
 
 /** A classic embed, the body of a message that isn't using Components V2. */
 export default function MessagePreviewEmbed({
@@ -27,14 +28,10 @@ export default function MessagePreviewEmbed({
     : embed.timestamp
       ? parseISO(embed.timestamp)
       : undefined;
-  // Same as Discord's short date: the viewer's locale with a 4-digit year.
+  // Like Discord: "Today at 9:05 AM", "Yesterday at 9:05 AM", or the date and time.
   const timestamp =
     date && !Number.isNaN(date.getTime())
-      ? date.toLocaleDateString([], {
-          year: "numeric",
-          month: "2-digit",
-          day: "2-digit",
-        })
+      ? formatEmbedTimestamp(date, new Date())
       : "";
   return (
     <div key={embed.id} className="discord-embed overflow-hidden">

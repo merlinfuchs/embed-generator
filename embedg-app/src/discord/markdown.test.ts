@@ -19,8 +19,10 @@ describe("toHTML", () => {
     expect(toHTML("<script>alert(1)</script>")).not.toContain("<script>");
   });
 
-  it("drops javascript: links", () => {
-    expect(toHTML("[click](javascript:alert(1))")).not.toContain("javascript:");
+  it("doesn't link javascript: links", () => {
+    const html = toHTML("[click](javascript:alert(1))");
+    expect(html).not.toContain("<a");
+    expect(html).toBe("[click](javascript:alert(1))");
   });
 
   it("keeps spaces inside inline code", () => {
@@ -73,11 +75,11 @@ describe("toHTML", () => {
     expect(toHTML("  hello  ")).toBe("hello");
   });
 
-  it("shows timestamps like the timestamp generator, f when the style is missing or unknown", () => {
+  it("shows timestamps like the timestamp generator, f when the style is missing", () => {
     const unix = 1794291300;
     const shown = (markdown: string) =>
       toHTML(markdown).match(
-        /<span class="discord-timestamp">(.*)<\/span>/,
+        /<span class="discord-timestamp"[^>]*>(.*)<\/span>/,
       )?.[1];
 
     for (const style of ["d", "D", "t", "T", "f", "F", "s", "S"] as const) {
@@ -86,7 +88,61 @@ describe("toHTML", () => {
       );
     }
     expect(shown(`<t:${unix}>`)).toBe(formatTimestamp(unix, "f", unix));
-    expect(shown(`<t:${unix}:x>`)).toBe(formatTimestamp(unix, "f", unix));
+  });
+});
+
+describe("timestamps", () => {
+  it("leaves a time a date can't hold as text instead of crashing", () => {
+    expect(toHTML("<t:99999999999999:R>")).toBe("&lt;t:99999999999999:R&gt;");
+    expect(toHTML("<t:99999999999999999999:R>")).not.toContain(
+      "discord-timestamp",
+    );
+  });
+
+  it("leaves a style Discord doesn't have as text", () => {
+    expect(toHTML("<t:1700000000:X>")).toBe("&lt;t:1700000000:X&gt;");
+  });
+
+  it("takes times before 1970", () => {
+    expect(toHTML("<t:-100:D>")).toContain("discord-timestamp");
+  });
+
+  it("has the full date as a tooltip", () => {
+    expect(toHTML("<t:1700000000:R>")).toContain(
+      `title="${formatTimestamp(1700000000, "F", 0)}"`,
+    );
+  });
+});
+
+describe("masked links", () => {
+  it("links some text to an http(s) URL", () => {
+    expect(toHTML("[docs](https://a.com)")).toBe(
+      '<a href="https://a.com" target="_blank">docs</a>',
+    );
+  });
+
+  it("doesn't mask a URL behind another URL", () => {
+    const html = toHTML("[https://a.com](https://b.com)");
+    expect(html).not.toContain("<a");
+    expect(html).toBe("[https://a.com](https://b.com)");
+  });
+
+  it("leaves a link without text or a target as text", () => {
+    expect(toHTML("[x]()")).toBe("[x]()");
+    expect(toHTML("[ ](https://a.com)")).not.toContain("<a></a>");
+    expect(toHTML("[](https://a.com)")).not.toMatch(/<a[^>]*><\/a>/);
+  });
+});
+
+describe("quotes", () => {
+  it("doesn't end with an empty line", () => {
+    expect(toHTML("> quote\nafter")).toContain(
+      "<blockquote>quote</blockquote></div>after",
+    );
+  });
+
+  it("keeps the lines inside", () => {
+    expect(toHTML("> a\n> b")).toContain("<blockquote>a<br>b</blockquote>");
   });
 });
 

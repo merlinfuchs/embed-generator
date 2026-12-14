@@ -14,6 +14,7 @@ import { useSendSettingsStore } from "../state/sendSettings";
 import Twemoji from "./Twemoji";
 import { useGuildBrandingQuery } from "../api/queries";
 import { getRelativeUrl } from "../util/url";
+import { revealSpoiler } from "../util/spoiler";
 import PreviewComponents, {
   Markup,
   PreviewAttachments,
@@ -56,6 +57,7 @@ export default function MessagePreview({ msg, unfurledComponent }: Props) {
     <Twemoji>
       <div
         className="discord-messages"
+        onClick={revealSpoiler}
         style={{
           border: "none",
           whiteSpace: "pre-wrap",

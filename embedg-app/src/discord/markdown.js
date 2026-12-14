@@ -1,6 +1,10 @@
 import markdown from "simple-markdown";
 import highlight from "highlight.js/lib/common";
-import { formatTimestamp, isTimestampStyle } from "../util/timestamp";
+import {
+  formatTimestamp,
+  isTimestampStyle,
+  isValidTimestamp,
+} from "../util/timestamp";
 import { parseANSI } from "../util/ansi";
 
 // https://github.com/ItzDerock/discord-markdown-parser
@@ -232,7 +236,8 @@ const bodyRules = {
       const all = capture[0];
       const isBlock = Boolean(/^ *>>> ?/.exec(all));
       const removeSyntaxRegex = isBlock ? /^ *>>> ?/ : /^ *> ?/gm;
-      const content = all.replace(removeSyntaxRegex, "");
+      // The newline that ends the quote ends the block too, it isn't a line inside it.
+      const content = all.replace(removeSyntaxRegex, "").replace(/\n$/, "");
 
       return {
         content: parse(content, Object.assign({}, state, { inQuote: true })),
@@ -307,6 +312,26 @@ const bodyRules = {
     },
   }),
   link: Object.assign({}, markdown.defaultRules.link, {
+    // Discord only makes a masked link of an http(s) target and some text. Anything else, like an
+    // empty label, an empty target or a javascript: one, stays the text that was typed.
+    match: (source, state, prevCapture) => {
+      const capture = markdown.defaultRules.link.match(
+        source,
+        state,
+        prevCapture,
+      );
+      if (!capture) return null;
+      const target = markdown.unescapeUrl(capture[2]);
+      if (!capture[1].trim() || !/^https?:\/\/\S/i.test(target)) return null;
+      return capture;
+    },
+    parse: (capture, parse, state) => {
+      // A URL as the text could hide where the link goes, so Discord doesn't mask it and shows
+      // what was typed.
+      if (/https?:\/\//i.test(capture[1]))
+        return { type: "text", content: capture[0] };
+      return markdown.defaultRules.link.parse(capture, parse, state);
+    },
     html: (node, output, state) => {
       var attributes = {
         href: markdown.sanitizeUrl(node.target),
@@ -524,24 +549,35 @@ const bodyRules = {
         state,
       ),
   },
+  // <t:unix> or <t:unix:style>. Discord only takes its own styles and a time it can show, the
+  // rest stays the text that was typed.
   discordTimestamp: {
     order: markdown.defaultRules.strong.order,
-    match: (source) => /^<t:(\d+)(?::([a-zA-Z]))?>/.exec(source),
+    match: (source) => {
+      const capture = /^<t:(-?\d{1,17})(?::([a-zA-Z]))?>/.exec(source);
+      if (!capture) return null;
+      if (capture[2] && !isTimestampStyle(capture[2])) return null;
+      if (!isValidTimestamp(Number(capture[1]))) return null;
+      return capture;
+    },
     parse: (capture) => ({
       timestamp: parseInt(capture[1], 10),
       format: capture[2] || "f",
     }),
     html: (node, _output, state) => {
-      const style = isTimestampStyle(node.format) ? node.format : "f";
       const formattedDate = formatTimestamp(
         node.timestamp,
-        style,
+        node.format,
         Math.floor(Date.now() / 1000),
       );
       return htmlTag(
         "span",
-        formattedDate,
-        { class: "discord-timestamp" },
+        markdown.sanitizeText(formattedDate),
+        {
+          class: "discord-timestamp",
+          // The full date, which Discord shows when hovering any of them.
+          title: formatTimestamp(node.timestamp, "F", 0),
+        },
         state,
       );
     },
