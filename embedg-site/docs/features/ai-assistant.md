@@ -17,6 +17,6 @@ Every server gets a few prompts each month for free, and [Embed Generator Premiu
 
 Turn on **Read links** below the chat input, and the assistant reads the web pages you link in your request. It builds from what they say, so you can paste links to your docs, rules or announcements and ask for "a FAQ from https://...". It reads up to 3 links per request and only uses what's on the pages, without making up answers.
 
-Pages that only show their text after running in a browser, or that need you to log in, can't be read. The assistant tells you when it couldn't read a link, and you can paste the text instead. It reads the pages again only when you link them again, so follow-up changes work with the message.
+Pages are loaded in a browser, so sites that build their pages with scripts work too. Pages that need you to log in can't be read. The assistant tells you when it couldn't read a link, and you can paste the text instead. It reads the pages again only when you link them again, so follow-up changes work with the message.
 
 ![AI Assistant Feature Preview](./ai-assistant-feature.webp)

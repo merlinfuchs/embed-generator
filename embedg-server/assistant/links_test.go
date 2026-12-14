@@ -2,58 +2,68 @@ package assistant
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 )
 
-func newTestLinkReader(server *httptest.Server) *LinkReader {
-	// The test server is on loopback, which the real client refuses. Like it, this one doesn't
-	// follow redirects.
-	client := server.Client()
-	client.CheckRedirect = func(*http.Request, []*http.Request) error {
-		return http.ErrUseLastResponse
+// newTestReader is a Jina that answers every link with its entry in answers, by path.
+func newTestReader(t *testing.T, apiKey string, answers map[string]func(w http.ResponseWriter)) *LinkReader {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if got := r.Header.Get("Authorization"); apiKey != "" && got != "Bearer "+apiKey || apiKey == "" && got != "" {
+			t.Errorf("Authorization = %q", got)
+		}
+		var body struct {
+			URL string `json:"url"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Fatal(err)
+		}
+		path := body.URL[strings.LastIndex(body.URL, "/"):]
+		answer, ok := answers[path]
+		if !ok {
+			t.Fatalf("unexpected link %q", body.URL)
+		}
+		answer(w)
+	}))
+	t.Cleanup(server.Close)
+	return &LinkReader{client: server.Client(), baseURL: server.URL, apiKey: apiKey}
+}
+
+func jinaAnswer(status int, body string) func(w http.ResponseWriter) {
+	return func(w http.ResponseWriter) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(body))
 	}
-	return &LinkReader{client: client, validateURL: func(string) error { return nil }}
 }
 
 func TestReadLinks(t *testing.T) {
-	mux := http.NewServeMux()
-	mux.HandleFunc("/docs", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_, _ = w.Write([]byte(`<title>Docs</title><main><h1>Help</h1><p>Use /help.</p></main>`))
+	r := newTestReader(t, "", map[string]func(w http.ResponseWriter){
+		"/docs":     jinaAnswer(200, `{"code":200,"data":{"title":"Docs","content":"# Help\n\nUse /help.","httpStatus":200}}`),
+		"/untitled": jinaAnswer(200, `{"code":200,"data":{"title":"","content":"# Rules\n\nBe nice."}}`),
+		"/missing":  jinaAnswer(200, `{"code":200,"data":{"title":"Not found","content":"Oops","httpStatus":404}}`),
+		"/empty":    jinaAnswer(200, `{"code":200,"data":{"title":"App","content":"  "}}`),
+		"/blocked":  jinaAnswer(403, `{"data":null,"code":403,"name":"AbuseAlleviationError","message":"blocked"}`),
+		"/limited":  jinaAnswer(429, `{"data":null,"code":429}`),
+		"/broken":   jinaAnswer(502, `<html>Bad gateway</html>`),
 	})
-	mux.HandleFunc("/old", func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, "/docs", http.StatusMovedPermanently)
-	})
-	mux.HandleFunc("/loop", func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, "/loop", http.StatusFound)
-	})
-	mux.HandleFunc("/image", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "image/png")
-		_, _ = w.Write([]byte{0x89, 'P', 'N', 'G'})
-	})
-	mux.HandleFunc("/app", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html")
-		_, _ = w.Write([]byte(`<body><div id="root"></div><script>render()</script></body>`))
-	})
-	server := httptest.NewTLSServer(mux)
-	defer server.Close()
-	r := newTestLinkReader(server)
 
 	tests := []struct {
 		path, title, text, err string
 	}{
 		{path: "/docs", title: "Docs", text: "# Help\n\nUse /help."},
-		{path: "/old", title: "Docs", text: "# Help\n\nUse /help."},
+		{path: "/untitled", title: "Rules", text: "# Rules\n\nBe nice."},
 		{path: "/missing", err: "error 404"},
-		{path: "/loop", err: "redirects too often"},
-		{path: "/image", err: "isn't a web page"},
-		{path: "/app", err: "running it in a browser"},
+		{path: "/empty", err: "no text"},
+		{path: "/blocked", err: "couldn't be read."},
+		{path: "/limited", err: "Too many links"},
+		{path: "/broken", err: "couldn't be read right now"},
 	}
 	for _, tt := range tests {
-		pages := r.ReadLinks(context.Background(), "Read "+server.URL+tt.path)
+		pages := r.ReadLinks(context.Background(), "Read https://example.com"+tt.path)
 		if len(pages) != 1 {
 			t.Fatalf("%s: got %d pages", tt.path, len(pages))
 		}
@@ -70,10 +80,24 @@ func TestReadLinks(t *testing.T) {
 	}
 }
 
-func TestReadLinksRefusesURLs(t *testing.T) {
-	r := NewLinkReader(http.DefaultClient)
-	pages := r.ReadLinks(context.Background(), "https://127.0.0.1/admin")
-	if len(pages) != 1 || !strings.Contains(pages[0].Error, "can't be read") {
+func TestReadLinksSendsAPIKey(t *testing.T) {
+	r := newTestReader(t, "secret", map[string]func(w http.ResponseWriter){
+		"/docs": jinaAnswer(200, `{"code":200,"data":{"title":"Docs","content":"Text"}}`),
+	})
+	pages := r.ReadLinks(context.Background(), "https://example.com/docs")
+	if len(pages) != 1 || pages[0].Error != "" {
 		t.Errorf("got %+v", pages)
+	}
+}
+
+func TestReadLinksCutsLongPages(t *testing.T) {
+	long := strings.Repeat("word ", maxPageText)
+	body, _ := json.Marshal(map[string]any{"data": map[string]any{"title": "Long", "content": long}})
+	r := newTestReader(t, "", map[string]func(w http.ResponseWriter){
+		"/long": jinaAnswer(200, string(body)),
+	})
+	pages := r.ReadLinks(context.Background(), "https://example.com/long")
+	if len(pages) != 1 || len(pages[0].Text) > maxPageText+100 || !strings.HasSuffix(pages[0].Text, "cut off.]") {
+		t.Errorf("page wasn't cut: %d bytes", len(pages[0].Text))
 	}
 }

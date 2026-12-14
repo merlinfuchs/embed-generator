@@ -253,13 +253,7 @@ func Run(ctx context.Context, pg *postgres.Client, blob *s3.Client, cfg *config.
 		})
 	}
 
-	// Reads the links users give the assistant through the same proxy as the answers of forms, as
-	// they're URLs that users pick too.
-	linkClient, err := forward.NewPublicClient(cfg.Forms.ProxyURL)
-	if err != nil {
-		return err
-	}
-	assistantLinks := assistant.NewLinkReader(linkClient)
+	assistantLinks := assistant.NewLinkReader(cfg.Assistant.JinaAPIKey)
 
 	var billingManager *billing.BillingManager
 	if cfg.Paddle.Enabled() {

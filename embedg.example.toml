@@ -19,6 +19,9 @@ model = "gpt-6-luna"
 reasoning_effort = "medium"
 max_output_tokens = 16000 # per model call, reasoning included
 max_repairs = 2 # fixes of its own mistakes that don't count as prompts
+# Links users give the assistant are read with Jina Reader (jina.ai/reader). Without a key it allows
+# 20 requests a minute per IP. A key raises that to 500.
+# jina_api_key = ""
 
 # Embed links can't lead to domains on this JSON list of phishing domains, and existing links that
 # do get blocked when they're opened. Set it to "" to turn the check off. New links can't use the
@@ -26,10 +29,9 @@ max_repairs = 2 # fixes of its own mistakes that don't count as prompts
 [phishing]
 domain_list_url = "https://phish.sinking.yachts/v2/all"
 
-# Forms with a Send Answers to URL action post to URLs that users pick, and the AI assistant reads
-# the links users give it. Set proxy_url to an egress proxy like Smokescreen to send them through
-# it, so the proxy refuses private addresses and the requests don't come from this server's IP.
-# Unset, they're sent directly and checked here.
+# Forms with a Send Answers to URL action post to URLs that users pick. Set proxy_url to an egress
+# proxy like Smokescreen to send them through it, so the proxy refuses private addresses and the
+# requests don't come from this server's IP. Unset, they're sent directly and checked here.
 [forms]
 # proxy_url = "http://egress-proxy:4750"
 

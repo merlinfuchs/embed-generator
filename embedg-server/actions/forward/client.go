@@ -121,20 +121,6 @@ func newClient(allowAddr func(netip.Addr) bool, proxy *url.URL) *http.Client {
 	}
 }
 
-// NewPublicClient is an HTTP client for URLs that users pick, like newClient, that only reaches
-// public addresses. It goes through the egress proxy at proxyURL, or connects directly when it's
-// empty.
-func NewPublicClient(proxyURL string) (*http.Client, error) {
-	var proxy *url.URL
-	if proxyURL != "" {
-		var err error
-		if proxy, err = url.Parse(proxyURL); err != nil {
-			return nil, fmt.Errorf("invalid proxy URL: %w", err)
-		}
-	}
-	return newClient(isPublicAddr, proxy), nil
-}
-
 func fixedProxy(proxy *url.URL) func(*http.Request) (*url.URL, error) {
 	if proxy == nil {
 		return nil

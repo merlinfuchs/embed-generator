@@ -255,11 +255,14 @@ type AssistantConfig struct {
 	// MaxRepairs is how often the assistant may fix problems with the message it produced
 	// without them counting as new prompts.
 	MaxRepairs int `toml:"max_repairs"`
+	// JinaAPIKey is for Jina Reader, which reads the links users give the assistant. It's
+	// optional and raises Jina's rate limit.
+	JinaAPIKey string `toml:"jina_api_key"`
 }
 
 type FormsConfig struct {
 	// ProxyURL is an egress proxy, like Smokescreen, that the answers of forms are sent to URLs
-	// through, and that the AI assistant reads the links users give it through. The proxy then
-	// checks where the URLs point instead of this server. Unset sends them directly.
+	// through. The proxy then checks where the URLs point instead of this server. Unset sends them
+	// directly.
 	ProxyURL string `toml:"proxy_url" validate:"omitempty,url"`
 }
