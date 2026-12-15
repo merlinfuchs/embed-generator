@@ -27,8 +27,8 @@ test("only times a date can hold are valid", () => {
 
 test("an embed timestamp says today, yesterday or the date, with the time", () => {
   const now = new Date(2026, 11, 14, 15, 0);
-  const time = (d: Date) =>
-    d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const unix = (d: Date) => Math.floor(d.getTime() / 1000);
+  const time = (d: Date) => formatTimestamp(unix(d), "t", 0);
 
   const today = new Date(2026, 11, 14, 9, 5);
   expect(formatEmbedTimestamp(today, now)).toBe(`Today at ${time(today)}`);
@@ -40,6 +40,6 @@ test("an embed timestamp says today, yesterday or the date, with the time", () =
 
   const older = new Date(2026, 10, 2, 9, 5);
   expect(formatEmbedTimestamp(older, now)).toBe(
-    `${older.toLocaleDateString(undefined, { year: "numeric", month: "2-digit", day: "2-digit" })} ${time(older)}`,
+    `${formatTimestamp(unix(older), "d", 0)} ${time(older)}`,
   );
 });

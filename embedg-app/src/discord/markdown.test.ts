@@ -21,7 +21,6 @@ describe("toHTML", () => {
 
   it("doesn't link javascript: links", () => {
     const html = toHTML("[click](javascript:alert(1))");
-    expect(html).not.toContain("<a");
     expect(html).toBe("[click](javascript:alert(1))");
   });
 
@@ -123,7 +122,6 @@ describe("masked links", () => {
 
   it("doesn't mask a URL behind another URL", () => {
     const html = toHTML("[https://a.com](https://b.com)");
-    expect(html).not.toContain("<a");
     expect(html).toBe("[https://a.com](https://b.com)");
   });
 

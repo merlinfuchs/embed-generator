@@ -6,6 +6,7 @@ import {
   isValidTimestamp,
 } from "../util/timestamp";
 import { parseANSI } from "../util/ansi";
+import { safeHref } from "../util/url";
 
 // https://github.com/ItzDerock/discord-markdown-parser
 // https://github.com/brussell98/discord-markdown
@@ -321,13 +322,14 @@ const bodyRules = {
         prevCapture,
       );
       if (!capture) return null;
-      const target = markdown.unescapeUrl(capture[2]);
-      if (!capture[1].trim() || !/^https?:\/\/\S/i.test(target)) return null;
+      if (!capture[1].trim() || !safeHref(markdown.unescapeUrl(capture[2])))
+        return null;
       return capture;
     },
     parse: (capture, parse, state) => {
       // A URL as the text could hide where the link goes, so Discord doesn't mask it and shows
-      // what was typed.
+      // what was typed. It's one text node, so the URL rule can't make a link of
+      // "https://a.com](https://b.com".
       if (/https?:\/\//i.test(capture[1]))
         return { type: "text", content: capture[0] };
       return markdown.defaultRules.link.parse(capture, parse, state);

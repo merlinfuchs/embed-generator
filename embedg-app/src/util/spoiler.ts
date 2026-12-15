@@ -8,6 +8,7 @@ export function revealSpoiler(e: MouseEvent<HTMLElement>) {
   if (!spoiler || spoiler.classList.contains("discord-spoiler-revealed"))
     return;
   spoiler.classList.add("discord-spoiler-revealed");
-  // The click only reveals it, it doesn't also open a link inside.
+  // The click only reveals it, it doesn't also open a link around it. A link inside can't be
+  // clicked while it's hidden.
   e.preventDefault();
 }

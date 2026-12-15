@@ -1,3 +1,4 @@
+import { isSameDay, subDays } from "date-fns";
 import { formatRelative } from "./relativeTime";
 
 export type TimestampStyle =
@@ -99,30 +100,17 @@ export function formatTimestamp(
 // Whether a Date can hold the time, Unix seconds. Past about 275,000 years either way it can't, and
 // formatting it would throw.
 export function isValidTimestamp(unix: number): boolean {
-  return (
-    Number.isFinite(unix) && !Number.isNaN(new Date(unix * 1000).getTime())
-  );
+  return !Number.isNaN(new Date(unix * 1000).getTime());
 }
 
 // What Discord shows for the timestamp of an embed, in the footer: "Today at 9:05 AM",
 // "Yesterday at 9:05 AM", or the short date and the time for any other day.
 export function formatEmbedTimestamp(date: Date, now: Date): string {
-  const time = date.toLocaleTimeString(undefined, {
-    hour: "numeric",
-    minute: "2-digit",
-  });
-  const day = (d: Date) =>
-    new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  if (day(date) === day(now)) return `Today at ${time}`;
-  if (day(date) === day(yesterday)) return `Yesterday at ${time}`;
-  const shortDate = date.toLocaleDateString(undefined, {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
-  return `${shortDate} ${time}`;
+  const unix = Math.floor(date.getTime() / 1000);
+  const time = formatTimestamp(unix, "t", 0);
+  if (isSameDay(date, now)) return `Today at ${time}`;
+  if (isSameDay(date, subDays(now, 1))) return `Yesterday at ${time}`;
+  return `${formatTimestamp(unix, "d", 0)} ${time}`;
 }
 
 export function isTimestampStyle(style: string): style is TimestampStyle {
