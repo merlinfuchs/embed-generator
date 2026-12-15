@@ -1083,8 +1083,17 @@ I don't think this is used anywhere, but I'm keeping it here just in case.
   background-color: rgba(32, 34, 37, 0.8);
 }
 
-.discord-message .discord-spoiler:active {
+/* Hidden, everything in it is hidden too: links, mentions, emojis and code have colors and
+   backgrounds of their own that would show through. */
+.discord-message .discord-spoiler:not(.discord-spoiler-revealed) * {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* A click reveals it for good, like in Discord. */
+.discord-message .discord-spoiler.discord-spoiler-revealed {
   color: inherit;
+  cursor: auto;
   background-color: hsla(0, 0%, 100%, 0.1);
 }
 

@@ -3,6 +3,7 @@ import type { FormFieldWire } from "../api/wire";
 import { fieldType } from "./FormFields";
 import { Markup } from "./MessagePreviewComponents";
 import "./MessagePreview.css";
+import { revealSpoiler } from "../util/spoiler";
 
 /** What a select menu shows while nothing is picked, or what is picked by default. */
 function selectText(field: FormFieldWire): { text: string; muted: boolean } {
@@ -36,7 +37,7 @@ function TextDisplay({ content }: { content?: string }) {
   }
   return (
     // Markdown is only styled inside a message of the message preview.
-    <div className="discord-messages discord-form-text">
+    <div className="discord-messages discord-form-text" onClick={revealSpoiler}>
       <div className="discord-message">
         <div className="discord-message-body">
           <Markup content={content} />
