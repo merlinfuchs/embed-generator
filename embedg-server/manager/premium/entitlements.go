@@ -54,12 +54,19 @@ func (m *PremiumManager) handleEntitlement(entitlement discord.Entitlement) {
 	}
 }
 
+// SyncEntitlements catches up on entitlement events the gateway missed. It only asks for
+// entitlements that haven't ended or been deleted. Asking for all of them makes Discord time out
+// once an app has enough history.
 func (m *PremiumManager) SyncEntitlements(ctx context.Context) error {
-	var after common.ID
+	// Paging forward with after needs a starting point before every ID. disgo leaves out an after
+	// of 0, so start at 1.
+	after := common.ID(1)
 	for {
 		entitlements, err := m.rest.GetEntitlements(m.appContext.ApplicationID(), rest.GetEntitlementsParams{
-			Limit: 100,
-			After: after,
+			Limit:          100,
+			After:          after,
+			ExcludeEnded:   true,
+			ExcludeDeleted: true,
 		}, rest.WithCtx(ctx))
 		if err != nil {
 			return fmt.Errorf("failed to get entitlements: %w", err)
