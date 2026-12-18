@@ -17,6 +17,12 @@ func TestCheckResponseMessage(t *testing.T) {
 		Components: []ComponentWithActions{{Type: discord.ComponentTypeButton, Style: discord.ButtonStylePrimary, ActionSetID: "a"}},
 	}
 	v2 := discord.MessageFlagIsComponentsV2
+	menuRowItem := ComponentWithActions{
+		Type: discord.ComponentTypeOverflowMenu,
+		Groups: []ComponentMenuGroup{{Components: []ComponentWithActions{
+			{Type: discord.ComponentTypeMenuActionItem, Style: discord.ButtonStyle(discord.MenuActionItemStyleLink), Label: "a", URL: "https://message.style"},
+		}}},
+	}
 
 	tests := []struct {
 		name string
@@ -65,6 +71,21 @@ func TestCheckResponseMessage(t *testing.T) {
 				{Type: discord.ComponentTypeTextDisplay, Content: strings.Repeat("a", 3000)},
 				{Type: discord.ComponentTypeCollapsible, Items: []ComponentItem{{Label: "a", Components: []ComponentWithActions{{Type: discord.ComponentTypeTextDisplay, Content: strings.Repeat("a", 1001)}}}}},
 			}},
+		},
+		{
+			name: "overflow menu without components v2",
+			msg: MessageWithActions{Content: "hi", Components: []ComponentWithActions{{
+				Type:       discord.ComponentTypeActionRow,
+				Components: []ComponentWithActions{menuRowItem},
+			}}},
+		},
+		{
+			name: "overflow menu with components v2",
+			msg: MessageWithActions{Flags: v2, Components: []ComponentWithActions{{
+				Type:       discord.ComponentTypeActionRow,
+				Components: []ComponentWithActions{menuRowItem},
+			}}},
+			ok: true,
 		},
 		{
 			name: "text displays too long",

@@ -176,3 +176,34 @@ func TestCheckCollapsibles(t *testing.T) {
 		t.Errorf("issues = %#v", issues)
 	}
 }
+
+func TestCheckOverflowMenus(t *testing.T) {
+	var msg map[string]any
+	json.Unmarshal([]byte(`{"flags": 32768, "components": [
+		{"type": 1, "components": [{"type": 2, "style": 1, "action_set_id": "a"}, {"type": 25, "groups": [
+			{"components": [{"type": 26, "style": 1, "action_set_id": "a"}, {"type": 26, "style": 3, "url": "https://example.com"}]}
+		]}]},
+		{"type": 9, "components": [{"type": 10, "content": "a"}], "accessory": {"type": 25, "groups": [
+			{"components": [{"type": 26, "style": 2, "action_set_id": "a"}, {"type": 10, "content": "b"}]}
+		]}}
+	], "actions": {"a": {"actions": []}}}`), &msg)
+
+	cleanUp(msg)
+
+	// Menu items that share an action set get their own, and link items have none.
+	var ids []string
+	walkComponents(msg, func(c map[string]any, _ string) {
+		for _, owner := range actionSetOwners(c) {
+			ids = append(ids, owner["action_set_id"].(string))
+		}
+	})
+	if want := []string{"a", "a_2", "a_3"}; !reflect.DeepEqual(ids, want) {
+		t.Errorf("ids = %v, want %v", ids, want)
+	}
+
+	// Overflow menus can be in action rows and section accessories, and only hold menu items.
+	want := []string{"components.1.accessory.groups.0.components.1: A component of type 10 can't be in a component of type 25."}
+	if issues := checkPlacement(msg); !reflect.DeepEqual(issues, want) {
+		t.Errorf("issues = %#v", issues)
+	}
+}

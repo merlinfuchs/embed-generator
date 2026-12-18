@@ -921,6 +921,19 @@ function refineMessage(
       });
     }
 
+    // Discord only documents overflow menus for components v2.
+    data.components.forEach((row, i) => {
+      if (row.type !== 1) return;
+      row.components.forEach((c, j) => {
+        if (c.type !== 25) return;
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["components", i, "components", j],
+          message: "Overflow menus only work in Components V2 messages",
+        });
+      });
+    });
+
     const length = data.embeds.reduce(
       (sum, embed) => sum + embedTextLength(embed, embed.fields),
       0,

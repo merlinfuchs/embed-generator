@@ -262,6 +262,44 @@ test("switching modes keeps top-level action rows and their actions", () => {
   ]);
 });
 
+test("switching off components v2 drops overflow menus and the rows left empty", () => {
+  const menu = (action_set_id: string) => ({
+    type: 25,
+    groups: [
+      { components: [{ type: 26, style: 1, label: "Menu", action_set_id }] },
+    ],
+  });
+  const store = createDocumentStore(
+    "test-switch-menus",
+    messageSchema.parse({
+      flags: COMPONENTS_V2_FLAG,
+      components: [
+        {
+          type: 1,
+          components: [
+            { type: 2, style: 1, label: "Kept", action_set_id: "kept" },
+            menu("dropped"),
+          ],
+        },
+        { type: 1, components: [menu("alsoDropped")] },
+      ],
+      actions: {
+        kept: { actions: [] },
+        dropped: { actions: [] },
+        alsoDropped: { actions: [] },
+      },
+    }),
+  );
+
+  store.getState().setComponentsV2(false);
+
+  const { message } = toMessage(store.getState());
+  expect(message.components).toMatchObject([
+    { type: 1, components: [{ label: "Kept" }] },
+  ]);
+  expect(Object.keys(message.actions)).toEqual(["kept"]);
+});
+
 test("switching to components v2 keeps every component", () => {
   const store = createDocumentStore(
     "test-switch-all",

@@ -653,10 +653,17 @@ export const createDocumentStore = (
             // are hidden.
             setComponentsV2: (enabled) => {
               const { message } = toMessage(get());
-              // Everything is valid in components v2, only action rows outside of it.
+              // Everything is valid in components v2, only action rows without overflow menus
+              // outside of it.
               const components = enabled
                 ? message.components
-                : message.components.filter((c) => c.type === 1);
+                : message.components.flatMap((c) => {
+                    if (c.type !== 1) return [];
+                    const kept = c.components.filter(
+                      (child) => child.type !== 25,
+                    );
+                    return kept.length ? [{ ...c, components: kept }] : [];
+                  });
               const kept = new Set<string>();
               collectActionSetIds(components, kept);
 
