@@ -19,19 +19,20 @@ type FormFieldOptionWire struct {
 
 // FormFieldWire is actions.FormField, which documents the fields.
 type FormFieldWire struct {
-	Key         string                `json:"key"`
-	Type        string                `json:"type,omitempty"`
-	Label       string                `json:"label"`
-	Placeholder string                `json:"placeholder,omitempty"`
-	Value       string                `json:"value,omitempty"`
-	Paragraph   bool                  `json:"paragraph,omitempty"`
-	Required    bool                  `json:"required"`
-	MinLength   int                   `json:"min_length,omitempty"`
-	MaxLength   int                   `json:"max_length,omitempty"`
-	MaxValues   int                   `json:"max_values,omitempty"`
-	Options     []FormFieldOptionWire `json:"options,omitempty"`
-	Default     bool                  `json:"default,omitempty"`
-	Content     string                `json:"content,omitempty"`
+	Key          string                `json:"key"`
+	Type         string                `json:"type,omitempty"`
+	Label        string                `json:"label"`
+	Placeholder  string                `json:"placeholder,omitempty"`
+	Value        string                `json:"value,omitempty"`
+	Paragraph    bool                  `json:"paragraph,omitempty"`
+	Required     bool                  `json:"required"`
+	MinLength    int                   `json:"min_length,omitempty"`
+	MaxLength    int                   `json:"max_length,omitempty"`
+	MaxValues    int                   `json:"max_values,omitempty"`
+	Options      []FormFieldOptionWire `json:"options,omitempty"`
+	Default      bool                  `json:"default,omitempty"`
+	DefaultColor *int                  `json:"default_color,omitempty"`
+	Content      string                `json:"content,omitempty"`
 }
 
 type FormWire struct {

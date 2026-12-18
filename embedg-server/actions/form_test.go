@@ -37,7 +37,7 @@ func TestValidateForm(t *testing.T) {
 			return "n", "t", []FormField{{Key: "a", Label: "l", MaxLength: 3, Value: "abcd"}}
 		},
 		"type": func() (string, string, []FormField) {
-			return "n", "t", []FormField{{Key: "a", Label: "l", Type: "color"}}
+			return "n", "t", []FormField{{Key: "a", Label: "l", Type: "date"}}
 		},
 		"max values": func() (string, string, []FormField) {
 			return "n", "t", []FormField{{Key: "a", Label: "l", Type: FormFieldTypeUser, MaxValues: 26}}
@@ -152,6 +152,32 @@ func TestValidateFormOptionFields(t *testing.T) {
 		"two radio defaults": {{Key: "a", Label: "l", Type: FormFieldTypeRadio, Options: twoDefaults}},
 		"too many values":    {{Key: "a", Label: "l", Type: FormFieldTypeCheckboxes, Options: opts(3), MaxValues: 4}},
 		"defaults over max":  {{Key: "a", Label: "l", Type: FormFieldTypeSelect, Options: twoDefaults}},
+	}
+	for name, f := range invalid {
+		if err := ValidateForm("n", "t", f); err == nil {
+			t.Errorf("%s: expected an error", name)
+		}
+	}
+}
+
+func TestValidateFormColor(t *testing.T) {
+	color := func(c int) *int { return &c }
+	valid := [][]FormField{
+		{{Key: "a", Label: "l", Type: FormFieldTypeColor}},
+		{{Key: "a", Label: "l", Type: FormFieldTypeColor, DefaultColor: color(0)}},
+		{{Key: "a", Label: "l", Type: FormFieldTypeColor, DefaultColor: color(0xFFFFFF)}},
+	}
+	for i, f := range valid {
+		if err := ValidateForm("n", "t", f); err != nil {
+			t.Errorf("valid %d: %v", i, err)
+		}
+	}
+
+	invalid := map[string][]FormField{
+		"negative":         {{Key: "a", Label: "l", Type: FormFieldTypeColor, DefaultColor: color(-1)}},
+		"over white":       {{Key: "a", Label: "l", Type: FormFieldTypeColor, DefaultColor: color(0x1000000)}},
+		"on a text field":  {{Key: "a", Label: "l", DefaultColor: color(1)}},
+		"on a select menu": {{Key: "a", Label: "l", Type: FormFieldTypeUser, DefaultColor: color(1)}},
 	}
 	for name, f := range invalid {
 		if err := ValidateForm("n", "t", f); err == nil {
