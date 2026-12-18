@@ -202,6 +202,44 @@ func TestSubmittedOptionFields(t *testing.T) {
 	}
 }
 
+func TestFormColorFields(t *testing.T) {
+	blurple := 0x5865F2
+	fields := []actions.FormField{
+		{Key: "picked", Label: "Color", Type: actions.FormFieldTypeColor, Required: true, DefaultColor: &blurple},
+		{Key: "unset", Label: "Other color", Type: actions.FormFieldTypeColor},
+	}
+
+	modal := buildFormModal(&model.Form{ID: "abc", Title: "Colors", Fields: fields})
+	picker := modal.Components[0].(discord.LabelComponent).Component.(discord.ColorPickerComponent)
+	if picker.CustomID != "picked" || !picker.Required || picker.Default == nil || *picker.Default != blurple {
+		t.Fatalf("unexpected color picker %+v", picker)
+	}
+	if optional := modal.Components[1].(discord.LabelComponent).Component.(discord.ColorPickerComponent); optional.Required || optional.Default != nil {
+		t.Fatalf("unexpected optional color picker %+v", optional)
+	}
+
+	red := 0xFF0000
+	label := func(c discord.LabelSubComponent) discord.LayoutComponent {
+		return discord.LabelComponent{Label: "x", Component: c}
+	}
+	answers := formAnswers(fields, discord.ModalSubmitInteractionData{
+		Components: []discord.LayoutComponent{
+			label(discord.ColorPickerComponent{CustomID: "picked", Value: &red}),
+			label(discord.ColorPickerComponent{CustomID: "unset"}),
+		},
+	})
+	values, ids := submittedFormValues(answers)
+	if values["picked"] != "#ff0000" || ids["picked"] != "16711680" {
+		t.Errorf("unexpected picked color %q, %q", values["picked"], ids["picked"])
+	}
+	if v, ok := ids["unset"]; values["unset"] != "" || !ok || v != "" {
+		t.Errorf("unexpected unset color %q, %q", values["unset"], v)
+	}
+	if a := answers[1]; a.ids == nil {
+		t.Error("an unset color should have an empty list of IDs")
+	}
+}
+
 func TestFormSubmission(t *testing.T) {
 	interaction := mustInteraction(t, `{"id":"1","application_id":"2","type":5,"token":"t","version":1,
 		"guild_id":"10","channel":{"id":"11","type":0},

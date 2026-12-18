@@ -301,19 +301,20 @@ func fieldFromWire(f wire.FormFieldWire) actions.FormField {
 	}
 
 	return actions.FormField{
-		Key:         f.Key,
-		Type:        f.Type,
-		Label:       f.Label,
-		Placeholder: f.Placeholder,
-		Value:       f.Value,
-		Paragraph:   f.Paragraph,
-		Required:    f.Required,
-		MinLength:   f.MinLength,
-		MaxLength:   f.MaxLength,
-		MaxValues:   f.MaxValues,
-		Options:     options,
-		Default:     f.Default,
-		Content:     f.Content,
+		Key:          f.Key,
+		Type:         f.Type,
+		Label:        f.Label,
+		Placeholder:  f.Placeholder,
+		Value:        f.Value,
+		Paragraph:    f.Paragraph,
+		Required:     f.Required,
+		MinLength:    f.MinLength,
+		MaxLength:    f.MaxLength,
+		MaxValues:    f.MaxValues,
+		Options:      options,
+		Default:      f.Default,
+		DefaultColor: f.DefaultColor,
+		Content:      f.Content,
 	}
 }
 
@@ -324,18 +325,19 @@ func fieldToWire(f actions.FormField) wire.FormFieldWire {
 	}
 
 	return wire.FormFieldWire{
-		Key:         f.Key,
-		Type:        f.Type,
-		Label:       f.Label,
-		Placeholder: f.Placeholder,
-		Value:       f.Value,
-		Paragraph:   f.Paragraph,
-		Required:    f.Required,
-		MinLength:   f.MinLength,
-		MaxLength:   f.MaxLength,
-		MaxValues:   f.MaxValues,
-		Options:     options,
-		Default:     f.Default,
-		Content:     f.Content,
+		Key:          f.Key,
+		Type:         f.Type,
+		Label:        f.Label,
+		Placeholder:  f.Placeholder,
+		Value:        f.Value,
+		Paragraph:    f.Paragraph,
+		Required:     f.Required,
+		MinLength:    f.MinLength,
+		MaxLength:    f.MaxLength,
+		MaxValues:    f.MaxValues,
+		Options:      options,
+		Default:      f.Default,
+		DefaultColor: f.DefaultColor,
+		Content:      f.Content,
 	}
 }

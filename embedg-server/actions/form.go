@@ -40,10 +40,15 @@ const (
 	FormFieldTypeCheckboxes = "checkboxes"
 	// FormFieldTypeCheckbox is a single box that is either checked or not.
 	FormFieldTypeCheckbox = "checkbox"
+	// FormFieldTypeColor picks a color.
+	FormFieldTypeColor = "color"
 	// FormFieldTypeTextDisplay is text the form shows, like instructions. It has no answer, so it
 	// has no variable name or label.
 	FormFieldTypeTextDisplay = "text_display"
 )
+
+// MaxFormColor is the largest color a color field can have, white. Discord has no transparency.
+const MaxFormColor = 0xFFFFFF
 
 // Discord's limits for the options of the different kinds of fields.
 const (
@@ -86,6 +91,8 @@ type FormField struct {
 	Options []FormFieldOption `json:"options,omitempty"`
 	// Default is whether a single checkbox is checked when the form opens.
 	Default bool `json:"default,omitempty"`
+	// DefaultColor is the color a color field has picked when the form opens, as an RGB integer.
+	DefaultColor *int `json:"default_color,omitempty"`
 	// Content is the markdown a text display shows.
 	Content string `json:"content,omitempty"`
 }
@@ -196,6 +203,9 @@ func ValidateForm(name string, title string, fields []FormField) error {
 		if len(f.Options) > 0 && !f.HasOptions() {
 			return fmt.Errorf("field %d has options, which its type can't have", pos)
 		}
+		if f.DefaultColor != nil && f.Type != FormFieldTypeColor {
+			return fmt.Errorf("field %d has a default color, which only a color field can have", pos)
+		}
 
 		var err error
 		switch {
@@ -208,6 +218,10 @@ func ValidateForm(name string, title string, fields []FormField) error {
 		case f.HasOptions():
 			err = validateFormOptions(pos, f)
 		case f.Type == FormFieldTypeCheckbox:
+		case f.Type == FormFieldTypeColor:
+			if f.DefaultColor != nil && (*f.DefaultColor < 0 || *f.DefaultColor > MaxFormColor) {
+				err = fmt.Errorf("the default color of field %d is not a valid color", pos)
+			}
 		default:
 			err = fmt.Errorf("the type of field %d is not valid", pos)
 		}

@@ -23,7 +23,7 @@ Every field has:
 
 - A **Label**, the question members see.
 - A **Variable Name** that puts the answer into a reply. It follows the label until you change it yourself.
-- A **Type**. Pick **Text** for a text box. Pick **Select Menu**, **Radio Buttons**, **Checkboxes**, or **Single Checkbox** for choices you write yourself. Pick **User Select**, **Role Select**, **User & Role Select**, or **Channel Select** to let members pick from your server. Pick **Text Display** for text the form shows, like instructions.
+- A **Type**. Pick **Text** for a text box. Pick **Select Menu**, **Radio Buttons**, **Checkboxes**, or **Single Checkbox** for choices you write yourself. Pick **User Select**, **Role Select**, **User & Role Select**, or **Channel Select** to let members pick from your server. Pick **Color Picker** to ask for a color. Pick **Text Display** for text the form shows, like instructions.
 - An optional **Placeholder**, the grey hint text. Text boxes and select menus have one.
 - **Required**, for questions members have to answer before they can submit. A single checkbox is never required.
 
@@ -45,6 +45,8 @@ Select menus, radio buttons, and checkboxes have **Options**. Each option has a 
 
 A single checkbox is a yes or no question. Tick **Checked by Default** to have it start checked.
 
+A color picker can have a **Default Color** that's already picked when the form opens. Leave it empty to start with no color.
+
 ## Opening a Form
 
 A form opens from a button, a select menu option, or a custom command with a **Show Form** action:
@@ -65,6 +67,7 @@ For the other types:
 | User, role, channel select     | Mentions of what was picked, separated by spaces, like `<@123> <@456>` | The IDs, separated by spaces                          |
 | Select menu, radio, checkboxes | The labels of the picked options, separated by commas                 | The values of the picked options, separated by commas |
 | Single checkbox                | `Yes` or `No`                                                         | `true` or `false`                                     |
+| Color picker                   | The hex code, like `#5865f2`                                          | The color as a number, like `5793266`                 |
 
 Picks from a user, role, or channel select show up as mentions in your reply.
 

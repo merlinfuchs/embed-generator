@@ -98,6 +98,24 @@ function FieldInput({ field }: { field: FormFieldWire }) {
     );
   }
 
+  if (field.type === "color") {
+    const color =
+      field.default_color === undefined
+        ? undefined
+        : `#${field.default_color.toString(16).padStart(6, "0")}`;
+    return (
+      <div className="flex items-center gap-3 rounded bg-[#1e1f22] border border-black/30 px-3 py-2.5">
+        <div
+          className="h-6 w-6 flex-none rounded border border-white/20"
+          style={{ backgroundColor: color }}
+        />
+        <div className={color ? "text-[#dbdee1]" : "text-[#949ba4]"}>
+          {color ? color.toUpperCase() : "Pick a color"}
+        </div>
+      </div>
+    );
+  }
+
   if (fieldType(field).pickerPlaceholder) {
     const { text, muted } = selectText(field);
     return (

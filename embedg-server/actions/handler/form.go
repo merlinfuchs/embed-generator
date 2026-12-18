@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/disgoorg/disgo/discord"
@@ -38,6 +40,8 @@ func buildFormFieldComponent(field actions.FormField) discord.LabelSubComponent 
 		return buildFormOptions(field)
 	case field.Type == actions.FormFieldTypeCheckbox:
 		return discord.CheckboxComponent{CustomID: field.Key, Default: field.Default}
+	case field.Type == actions.FormFieldTypeColor:
+		return discord.ColorPickerComponent{CustomID: field.Key, Required: field.Required, Default: field.DefaultColor}
 	}
 
 	style := discord.TextInputStyleShort
@@ -133,10 +137,10 @@ func buildFormOptions(field actions.FormField) discord.LabelSubComponent {
 type formAnswer struct {
 	field actions.FormField
 	// value is the text of a text input, the mentions of what was picked in a select field, the
-	// labels of the picked options, or Yes or No for a checkbox.
+	// labels of the picked options, Yes or No for a checkbox, or the hex code of a color.
 	value string
-	// ids is the IDs of what was picked in a select field, the values of the picked options, or
-	// true or false for a checkbox. It's nil for text inputs.
+	// ids is the IDs of what was picked in a select field, the values of the picked options, true
+	// or false for a checkbox, or a color as a decimal number. It's nil for text inputs.
 	ids []string
 }
 
@@ -160,6 +164,11 @@ func formAnswers(fields []actions.FormField, data discord.ModalSubmitInteraction
 				if checkbox, ok := c.(discord.CheckboxComponent); ok && checkbox.Value {
 					a.value, a.ids = "Yes", []string{"true"}
 				}
+			}
+		case field.Type == actions.FormFieldTypeColor:
+			a.ids = []string{}
+			if color, ok := data.OptColor(field.Key); ok {
+				a.value, a.ids = fmt.Sprintf("#%06x", color), []string{strconv.Itoa(color)}
 			}
 		default:
 			a.value = data.Text(field.Key)
