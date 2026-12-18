@@ -3,7 +3,6 @@ package command
 import (
 	"context"
 	"fmt"
-	"strconv"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/events"
@@ -140,9 +139,9 @@ func (g *CommandHandler) handleEmbedDescriptionButton(data discord.ButtonInterac
 func (g *CommandHandler) handleEmbedColorButton(data discord.ButtonInteractionData, e *handler.ComponentEvent) error {
 	embed := currentEmbed(e)
 
-	var color string
+	var color *int
 	if embed.Color != 0 {
-		color = fmt.Sprintf("#%06x", embed.Color)
+		color = &embed.Color
 	}
 
 	return e.Respond(discord.InteractionResponseTypeModal, discord.ModalCreate{
@@ -151,12 +150,9 @@ func (g *CommandHandler) handleEmbedColorButton(data discord.ButtonInteractionDa
 		Components: []discord.LayoutComponent{
 			discord.LabelComponent{
 				Label: "Color",
-				Component: discord.TextInputComponent{
-					CustomID:    "/embed/color",
-					MaxLength:   7,
-					Placeholder: "#rrggbb",
-					Value:       color,
-					Style:       discord.TextInputStyleShort,
+				Component: discord.ColorPickerComponent{
+					CustomID: "/embed/color",
+					Default:  color,
 				},
 			},
 		},
@@ -288,6 +284,16 @@ func (g *CommandHandler) handleEmbedUpdateModal(e *handler.ModalEvent) error {
 			continue
 		}
 
+		if colorPicker, ok := labelComp.Component.(discord.ColorPickerComponent); ok {
+			if colorPicker.CustomID == "/embed/color" {
+				embed.Color = 0
+				if colorPicker.Value != nil {
+					embed.Color = *colorPicker.Value
+				}
+			}
+			continue
+		}
+
 		textInput, ok := labelComp.Component.(discord.TextInputComponent)
 		if !ok {
 			continue
@@ -321,15 +327,6 @@ func (g *CommandHandler) handleEmbedUpdateModal(e *handler.ModalEvent) error {
 			embed.Author.IconURL = textInput.Value
 			if embed.Author.Name == "" && embed.Author.URL == "" && embed.Author.IconURL == "" {
 				embed.Author = nil
-			}
-		case "/embed/color":
-			if textInput.Value != "" {
-				color, err := strconv.ParseInt(textInput.Value[1:], 16, 0)
-				if err == nil {
-					embed.Color = int(color)
-				}
-			} else {
-				embed.Color = 0
 			}
 		case "/embed/image":
 			if textInput.Value != "" {
@@ -399,6 +396,16 @@ func (g *CommandHandler) handleEmbedSendModal(e *handler.ModalEvent) error {
 	for _, layoutComp := range e.Data.Components {
 		labelComp, ok := layoutComp.(discord.LabelComponent)
 		if !ok {
+			continue
+		}
+
+		if colorPicker, ok := labelComp.Component.(discord.ColorPickerComponent); ok {
+			if colorPicker.CustomID == "/embed/color" {
+				embed.Color = 0
+				if colorPicker.Value != nil {
+					embed.Color = *colorPicker.Value
+				}
+			}
 			continue
 		}
 
