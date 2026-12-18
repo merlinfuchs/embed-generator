@@ -54,7 +54,7 @@ const pages: { icon: Icon; name: string; text: string; href: string }[] = [
   {
     icon: Squares2X2Icon,
     name: "Components V2 Builder",
-    text: "Discord's newer layouts with containers, sections, separators and galleries, built visually with a live preview.",
+    text: "Discord's newer layouts with containers, sections, collapsibles and overflow menus, built visually with a live preview.",
     href: "/features/components-v2",
   },
   {
