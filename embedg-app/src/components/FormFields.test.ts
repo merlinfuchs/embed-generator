@@ -54,6 +54,7 @@ describe("fieldType", () => {
       expect(fieldType(field({ type })).kind).toBe("options");
     }
     expect(fieldType(field({ type: "checkbox" })).kind).toBe("checkbox");
+    expect(fieldType(field({ type: "color" })).kind).toBe("color");
   });
 
   it("has a default label for every type that makes a valid variable name", () => {
@@ -108,8 +109,9 @@ describe("formVariableFields", () => {
       field(),
       field({ key: "who", label: "Who", type: "user" }),
       field({ key: "", type: "text_display", content: "Read first" }),
+      field({ key: "shade", label: "Shade", type: "color" }),
     ]);
-    expect(res.form.map((f) => f.name)).toEqual(["reason", "who"]);
-    expect(res.form_ids.map((f) => f.name)).toEqual(["who"]);
+    expect(res.form.map((f) => f.name)).toEqual(["reason", "who", "shade"]);
+    expect(res.form_ids.map((f) => f.name)).toEqual(["who", "shade"]);
   });
 });

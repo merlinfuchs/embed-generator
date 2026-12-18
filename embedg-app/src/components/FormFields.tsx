@@ -13,6 +13,7 @@ import { useFormActionsStore } from "../state/actions";
 import { AutoAnimate } from "../util/autoAnimate";
 import CheckBox from "./CheckBox";
 import Collapsable from "./Collapsable";
+import ColorPicker from "./ColorPicker";
 import EditorInput from "./EditorInput";
 
 const MAX_FORM_FIELDS = 5;
@@ -21,7 +22,13 @@ const MAX_KEY_LENGTH = 32;
 // Discord counts the text displays of a form together.
 const MAX_TEXT_DISPLAY_LENGTH = 4000;
 
-type FieldKind = "text" | "entity" | "options" | "checkbox" | "display";
+type FieldKind =
+  | "text"
+  | "entity"
+  | "options"
+  | "checkbox"
+  | "color"
+  | "display";
 
 interface FieldType {
   value: string;
@@ -81,6 +88,14 @@ export const FIELD_TYPES: FieldType[] = [
     label: "Single Checkbox",
     kind: "checkbox",
     defaultLabel: "I agree",
+    placeholder: false,
+    maxValues: false,
+  },
+  {
+    value: "color",
+    label: "Color Picker",
+    kind: "color",
+    defaultLabel: "Color",
     placeholder: false,
     maxValues: false,
   },
@@ -326,6 +341,8 @@ function variableDescription(field: FormFieldWire, variables: boolean): string {
       return `Use ${value} in the form's actions to insert the labels of what was picked, or ${ids} for their values.`;
     case "checkbox":
       return `Use ${value} for Yes or No, or ${ids} for true or false.`;
+    case "color":
+      return `Use ${value} for the color's hex code, like #5865f2, or ${ids} for it as a number.`;
     default:
       return `Use ${value} in the form's actions to insert what was typed.`;
   }
@@ -754,6 +771,21 @@ function FormFieldCard({
               value={field.value ?? ""}
               onChange={(value) => update({ value })}
             />
+          )}
+          {type.kind === "color" && (
+            <div>
+              <div className="mb-1.5 uppercase text-mist-300 text-sm font-medium">
+                Default Color
+              </div>
+              <ColorPicker
+                value={field.default_color}
+                onChange={(color) => update({ default_color: color })}
+              />
+              <div className="mt-1 text-sm text-mist-400">
+                The color that's picked when the form opens. Leave it empty to
+                start with none.
+              </div>
+            </div>
           )}
           {(type.maxValues || text) && (
             <div className="flex flex-wrap gap-3">
