@@ -182,8 +182,11 @@ var childTypes = map[discord.ComponentType][]discord.ComponentType{
 	discord.ComponentTypeActionRow: {
 		discord.ComponentTypeButton, discord.ComponentTypeStringSelectMenu, discord.ComponentTypeUserSelectMenu,
 		discord.ComponentTypeRoleSelectMenu, discord.ComponentTypeMentionableSelectMenu, discord.ComponentTypeChannelSelectMenu,
+		discord.ComponentTypeOverflowMenu,
 	},
-	discord.ComponentTypeSection: {discord.ComponentTypeTextDisplay},
+	// What the groups of an overflow menu hold.
+	discord.ComponentTypeOverflowMenu: {discord.ComponentTypeMenuActionItem},
+	discord.ComponentTypeSection:      {discord.ComponentTypeTextDisplay},
 	discord.ComponentTypeContainer: {
 		discord.ComponentTypeActionRow, discord.ComponentTypeSection, discord.ComponentTypeTextDisplay,
 		discord.ComponentTypeMediaGallery, discord.ComponentTypeSeparator, discord.ComponentTypeFile,
@@ -218,8 +221,12 @@ func checkPlacement(msg map[string]any) []string {
 				continue
 			}
 			if accessory, ok := c["accessory"].(map[string]any); ok && t == discord.ComponentTypeSection {
-				if a := typeOf(accessory); a != discord.ComponentTypeButton && a != discord.ComponentTypeThumbnail {
+				if a := typeOf(accessory); a != discord.ComponentTypeButton && a != discord.ComponentTypeThumbnail && a != discord.ComponentTypeOverflowMenu {
 					issues = append(issues, fmt.Sprintf("%s.accessory: A component of type %d can't be the accessory of a section.", at, a))
+				} else {
+					for _, list := range childLists(accessory, at+".accessory") {
+						walk(list.components, list.path, childTypes[a], fmt.Sprintf("in a component of type %d", a))
+					}
 				}
 			}
 			for _, list := range childLists(c, at) {
@@ -298,18 +305,20 @@ type childList struct {
 }
 
 // childLists is every list of components directly under the component at the path: its own
-// components and those of each collapsible item.
+// components, those of each collapsible item and the items of each overflow menu group.
 func childLists(c map[string]any, at string) []childList {
 	var lists []childList
 	if children, ok := c["components"].([]any); ok {
 		lists = append(lists, childList{at + ".components", children})
 	}
 	// Media gallery items have no components, so they're skipped.
-	items, _ := c["items"].([]any)
-	for j, v := range items {
-		item, _ := v.(map[string]any)
-		if children, ok := item["components"].([]any); ok {
-			lists = append(lists, childList{fmt.Sprintf("%s.items.%d.components", at, j), children})
+	for _, key := range []string{"items", "groups"} {
+		entries, _ := c[key].([]any)
+		for j, v := range entries {
+			entry, _ := v.(map[string]any)
+			if children, ok := entry["components"].([]any); ok {
+				lists = append(lists, childList{fmt.Sprintf("%s.%s.%d.components", at, key, j), children})
+			}
 		}
 	}
 	return lists
@@ -329,6 +338,9 @@ func walkComponents(msg map[string]any, visit func(c map[string]any, path string
 			visit(c, at)
 			if accessory, ok := c["accessory"].(map[string]any); ok {
 				visit(accessory, at+".accessory")
+				for _, list := range childLists(accessory, at+".accessory") {
+					walk(list.components, list.path)
+				}
 			}
 			for _, list := range childLists(c, at) {
 				walk(list.components, list.path)
@@ -340,12 +352,16 @@ func walkComponents(msg map[string]any, visit func(c map[string]any, path string
 }
 
 // actionSetOwners returns what has an action set in the component: the component itself for
-// buttons that aren't links, user, role, mentionable and channel selects, and the options of
-// select menus.
+// buttons and menu items that aren't links, user, role, mentionable and channel selects, and the
+// options of select menus.
 func actionSetOwners(c map[string]any) []map[string]any {
 	switch typeOf(c) {
 	case discord.ComponentTypeButton:
 		if style, _ := c["style"].(float64); discord.ButtonStyle(style) != discord.ButtonStyleLink {
+			return []map[string]any{c}
+		}
+	case discord.ComponentTypeMenuActionItem:
+		if style, _ := c["style"].(float64); discord.MenuActionItemStyle(style) != discord.MenuActionItemStyleLink {
 			return []map[string]any{c}
 		}
 	case discord.ComponentTypeStringSelectMenu:

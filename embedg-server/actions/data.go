@@ -251,6 +251,16 @@ type ComponentWithActions struct {
 
 	// Container
 	AccentColor int `json:"accent_color,omitempty"`
+
+	// Overflow Menu. Its items are menu action items, which use the fields of a button: Style,
+	// Label, Emoji, URL, Disabled and ActionSetID, and the Description.
+	Groups []ComponentMenuGroup `json:"groups,omitempty"`
+}
+
+// ComponentMenuGroup is a group of items in an overflow menu, with an optional header.
+type ComponentMenuGroup struct {
+	Label      string                 `json:"label,omitempty"`
+	Components []ComponentWithActions `json:"components"`
 }
 
 // SelectMenuCustomIDPrefix starts the custom ID of every select menu with actions. The handler can
@@ -310,6 +320,8 @@ func (c ComponentWithActions) Interactive() bool {
 		return c.Style != discord.ButtonStyleLink
 	case discord.ComponentTypeStringSelectMenu:
 		return true
+	case discord.ComponentTypeMenuActionItem:
+		return discord.MenuActionItemStyle(c.Style) != discord.MenuActionItemStyleLink
 	}
 	return IsEntitySelect(c.Type)
 }
@@ -342,7 +354,8 @@ type ComponentItem struct {
 }
 
 // Children is every component directly under the component: the components of an action row,
-// section or container, the accessory of a section, and the components of each collapsible item.
+// section or container, the accessory of a section, the components of each collapsible item, and
+// the items of an overflow menu.
 func (c ComponentWithActions) Children() []ComponentWithActions {
 	res := slices.Clone(c.Components)
 	if c.Accessory != nil {
@@ -351,6 +364,9 @@ func (c ComponentWithActions) Children() []ComponentWithActions {
 	// Only the items of a collapsible have components, those of a media gallery don't.
 	for _, item := range c.Items {
 		res = append(res, item.Components...)
+	}
+	for _, group := range c.Groups {
+		res = append(res, group.Components...)
 	}
 	return res
 }

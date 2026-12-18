@@ -17,6 +17,7 @@ import {
   actionUserRefSchema,
   COMPONENTS_V2_FLAG,
   entitySelectTypeSchema,
+  menuItemStyleSchema,
   POLL_DEFAULT_DURATION,
   RESPONSE_MESSAGE_OMIT,
   thumbnailSizeSchema,
@@ -346,6 +347,41 @@ export const componentEntitySelectSchema = z.object({
   ),
 });
 
+export const componentMenuItemSchema = z.object({
+  id: uniqueIdSchema,
+  type: z.literal(26),
+  style: z.preprocess((d) => d || undefined, menuItemStyleSchema.default(1)),
+  label: z.preprocess((d) => d ?? undefined, z.string().default("")),
+  description: z.preprocess((d) => d || undefined, z.optional(z.string())),
+  emoji: z.optional(z.nullable(emojiSchema)),
+  url: z.preprocess((d) => d || undefined, z.optional(z.string())),
+  disabled: z.preprocess((d) => d ?? undefined, z.optional(z.boolean())),
+  action_set_id: z.preprocess(
+    (d) => d ?? undefined,
+    z.string().default(() => getUniqueId().toString()),
+  ),
+});
+
+export const componentMenuGroupSchema = z.object({
+  id: uniqueIdSchema,
+  label: z.preprocess((d) => d || undefined, z.optional(z.string())),
+  components: z.preprocess(
+    (d) => d ?? undefined,
+    z.array(componentMenuItemSchema).default([]),
+  ),
+});
+
+export const componentOverflowMenuSchema = z.object({
+  id: uniqueIdSchema,
+  type: z.literal(25),
+  groups: z.preprocess(
+    (d) => d ?? undefined,
+    z.array(componentMenuGroupSchema).default([]),
+  ),
+});
+
+export type ComponentOverflowMenu = z.infer<typeof componentOverflowMenuSchema>;
+
 export const componentActionRowSchema = z.object({
   id: uniqueIdSchema,
   type: z.literal(1),
@@ -355,7 +391,8 @@ export const componentActionRowSchema = z.object({
       .array(
         componentButtonSchema
           .or(componentSelectMenuSchema)
-          .or(componentEntitySelectSchema),
+          .or(componentEntitySelectSchema)
+          .or(componentOverflowMenuSchema),
       )
       .default([]),
   ),
@@ -393,12 +430,18 @@ export const componentSectionSchema = z.object({
   ),
   accessory: z.preprocess(
     (d) => d ?? undefined,
-    z.union([componentThumbnailSchema, componentButtonSchema]).default({
-      type: 11,
-      media: {
-        url: "",
-      },
-    }),
+    z
+      .union([
+        componentThumbnailSchema,
+        componentButtonSchema,
+        componentOverflowMenuSchema,
+      ])
+      .default({
+        type: 11,
+        media: {
+          url: "",
+        },
+      }),
   ),
 });
 
@@ -510,6 +553,7 @@ export const componentSchema = z.union([
   componentSeparatorSchema,
   componentContainerSchema,
   componentCollapsibleSchema,
+  componentOverflowMenuSchema,
 ]);
 
 export const messageContentSchema = z.preprocess(
@@ -806,17 +850,27 @@ export function collectActionSetIds(components: any[], ids: Set<string>) {
         collectActionSetIds(item.components, ids);
       }
     }
+
+    for (const group of component.groups ?? []) {
+      if (group.components) {
+        collectActionSetIds(group.components, ids);
+      }
+    }
   }
 }
 
 /**
- * Whether a message is components v2 without saying so: only action rows can sit at the top of
- * any other message.
+ * Whether a message is components v2 without saying so: only action rows without overflow menus
+ * can sit at the top of any other message.
  */
 function isUnflaggedComponentsV2(message: Message) {
   return (
     !(message.flags & COMPONENTS_V2_FLAG) &&
-    message.components.some((component) => component.type !== 1)
+    message.components.some(
+      (component) =>
+        component.type !== 1 ||
+        component.components.some((child) => child.type === 25),
+    )
   );
 }
 

@@ -9,6 +9,7 @@ import {
 } from "../state/document";
 import { ENTITY_SELECT_NAMES } from "../discord/entitySelect";
 import { useEditorCapabilities } from "../state/editorCapabilities";
+import { addOverflowMenu, useCanAddOverflowMenu } from "../state/overflowMenu";
 import { nodeScope } from "../state/validationError";
 import { AutoAnimate } from "../util/autoAnimate";
 import EditorComponentCollapsable from "./EditorComponentCollapsable";
@@ -26,8 +27,11 @@ export default function EditorComponentActionRow({
 }: Props) {
   const childIds = useChildIds(id, "components");
   const actions = useNodeActions(id);
-  const { insert, removeChildren } = useDocumentStoreApi().getState();
+  const store = useDocumentStoreApi();
+  const { insert, removeChildren } = store.getState();
   const { interactive } = useEditorCapabilities();
+  const canAddMenu = useCanAddOverflowMenu();
+  const canAdd = childIds.length < slotLimit("actionRow", "components");
   // A row holds either buttons or a single select menu, never both.
   const subtitle = useDocument((state) => {
     const first = state.nodes[childIds[0]];
@@ -55,7 +59,7 @@ export default function EditorComponentActionRow({
           <EditorSlotButtons
             addLabel="Add Button"
             clearLabel="Clear Buttons"
-            canAdd={childIds.length < slotLimit("actionRow", "components")}
+            canAdd={canAdd}
             onAdd={() =>
               insert(id, "components", "end", {
                 type: "button",
@@ -64,6 +68,22 @@ export default function EditorComponentActionRow({
               })
             }
             onClear={() => removeChildren(id, "components")}
+            moreAdds={
+              canAddMenu
+                ? [
+                    {
+                      label: "Add Overflow Menu",
+                      onAdd: () =>
+                        addOverflowMenu(
+                          store.getState(),
+                          id,
+                          "components",
+                          interactive,
+                        ),
+                    },
+                  ]
+                : []
+            }
           />
         )}
       </AutoAnimate>

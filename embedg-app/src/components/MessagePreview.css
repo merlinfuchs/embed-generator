@@ -121,6 +121,104 @@ I don't think this is used anywhere, but I'm keeping it here just in case.
   vertical-align: bottom;
 }
 
+/* An overflow menu: a "..." button with its groups of items in a popout below. */
+.discord-overflow-menu {
+  position: relative;
+}
+
+.discord-button.discord-overflow-menu-button {
+  padding: 2px 10px;
+  border: none;
+}
+
+.discord-overflow-menu-popout {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  min-width: 220px;
+  max-width: 320px;
+  padding: 6px 8px;
+  background-color: #2b2d31;
+  border: 1px solid rgba(78, 80, 88, 0.48);
+  border-radius: 8px;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.24);
+}
+
+.discord-overflow-menu-group + .discord-overflow-menu-group {
+  border-top: 1px solid rgba(78, 80, 88, 0.48);
+  margin-top: 6px;
+  padding-top: 6px;
+}
+
+.discord-overflow-menu-group-label {
+  color: #949ba4;
+  font-size: 14px;
+  padding: 8px 8px 4px;
+}
+
+.discord-overflow-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 4px;
+  color: #f2f3f5;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+  width: 100%;
+  background: none;
+  border: none;
+  font-family: inherit;
+  text-align: left;
+}
+
+/* Beats the link style of the message text. */
+.discord-overflow-menu-popout a.discord-overflow-menu-item,
+.discord-overflow-menu-popout a.discord-overflow-menu-item:hover {
+  color: #f2f3f5;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.discord-overflow-menu-item[data-active] {
+  background-color: rgba(78, 80, 88, 0.3);
+}
+
+.discord-overflow-menu-item-danger {
+  color: #f57976;
+}
+
+.discord-overflow-menu-item-disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.discord-overflow-menu-item-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.discord-overflow-menu-item-description {
+  color: #b5bac1;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.discord-overflow-menu-item .discord-button-emoji {
+  width: 1.25em;
+  height: 1.25em;
+  object-fit: contain;
+}
+
+.discord-overflow-menu-item .discord-button-launch {
+  color: #b5bac1;
+}
+
 .discord-select-menu {
   background-color: rgb(30, 31, 34);
   /* Discord's select menus are this wide whatever their placeholder. */

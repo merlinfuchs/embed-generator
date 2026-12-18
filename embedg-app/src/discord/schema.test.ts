@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import {
   COMPONENTS_V2_FLAG,
   componentFileSchema,
@@ -172,6 +172,89 @@ test("a collapsible can't be inside another one", () => {
   expect(
     messageSchema.safeParse({ ...message, components: [inner] }).success,
   ).toBe(true);
+});
+
+test("overflow menu items count towards the 40 components", () => {
+  // Each row is 1 component with a menu of 1 component and its 2 items, so 4 components.
+  const row = {
+    type: 1,
+    components: [
+      {
+        type: 25,
+        groups: [
+          {
+            components: [
+              { type: 26, style: 1, label: "a" },
+              { type: 26, style: 3, label: "b", url: "https://a.io" },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  const message = (rows: number) => ({
+    content: "",
+    flags: COMPONENTS_V2_FLAG,
+    embeds: [],
+    components: Array.from({ length: rows }, () => row),
+  });
+
+  expect(messageSchema.safeParse(message(10)).success).toBe(true);
+  expect(messageSchema.safeParse(message(11)).success).toBe(false);
+});
+
+describe("overflow menu", () => {
+  const item = (label: string) => ({ type: 26, style: 1, label });
+  const message = (...components: unknown[]) => ({
+    content: "",
+    flags: COMPONENTS_V2_FLAG,
+    embeds: [],
+    components: [{ type: 1, components }],
+  });
+  const menu = (...groups: unknown[][]) => ({
+    type: 25,
+    groups: groups.map((components) => ({ components })),
+  });
+
+  test("has at most 8 items across its groups", () => {
+    const four = [1, 2, 3, 4].map((n) => item(`${n}`));
+    expect(messageSchema.safeParse(message(menu(four, four))).success).toBe(
+      true,
+    );
+    expect(
+      messageSchema.safeParse(message(menu(four, [...four, item("5")])))
+        .success,
+    ).toBe(false);
+  });
+
+  test("can share a row with buttons but not a select menu", () => {
+    const button = { type: 2, style: 2, label: "b" };
+    const select = { type: 3, options: [{ label: "o" }] };
+    expect(
+      messageSchema.safeParse(message(button, menu([item("a")]))).success,
+    ).toBe(true);
+    expect(
+      messageSchema.safeParse(message(select, menu([item("a")]))).success,
+    ).toBe(false);
+  });
+
+  test("needs components v2", () => {
+    expect(
+      messageSchema.safeParse({
+        ...message(menu([item("a")])),
+        flags: 0,
+        content: "a",
+      }).success,
+    ).toBe(false);
+  });
+
+  test("needs a URL for a link item", () => {
+    expect(
+      messageSchema.safeParse(
+        message(menu([{ type: 26, style: 3, label: "a" }])),
+      ).success,
+    ).toBe(false);
+  });
 });
 
 test("a message without components v2 can have 5 action rows", () => {

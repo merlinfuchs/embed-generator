@@ -404,20 +404,109 @@ export type MessageComponentEntitySelect = z.infer<
   typeof componentEntitySelectSchema
 >;
 
-export const componentActionRowSchema = z.object({
+/** Default (1), danger (2) or link (3). */
+export const menuItemStyleSchema = z.union([
+  z.literal(1),
+  z.literal(2),
+  z.literal(3),
+]);
+
+export type MenuItemStyle = z.infer<typeof menuItemStyleSchema>;
+
+export const componentMenuItemSchema = z
+  .object({
+    id: uniqueIdSchema.default(() => getUniqueId()),
+    type: z.literal(26),
+    style: menuItemStyleSchema,
+    label: componentButtonLabelSchema.min(1),
+    description: z.optional(z.string().max(100)),
+    emoji: z.optional(z.nullable(emojiSchema)),
+    url: z.optional(
+      z
+        .string()
+        .max(512)
+        .refine(...urlRefinement),
+    ),
+    disabled: z.optional(z.boolean()),
+    action_set_id: z.string().default(() => getUniqueId().toString()),
+  })
+  .superRefine((data, ctx) => {
+    if (data.style === 3 && !data.url) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["url"],
+        message: "A Direct Link item needs a URL",
+      });
+    }
+  });
+
+export type MessageComponentMenuItem = z.infer<typeof componentMenuItemSchema>;
+
+/** How many items Discord allows in an overflow menu, across all its groups. */
+export const OVERFLOW_MENU_ITEMS_LIMIT = 8;
+
+export const componentMenuGroupSchema = z.object({
   id: uniqueIdSchema.default(() => getUniqueId()),
-  type: z.literal(1),
-  components: z
-    .array(
-      z.union([
-        componentButtonSchema,
-        componentSelectMenuSchema,
-        componentEntitySelectSchema,
-      ]),
-    )
-    .min(1)
-    .max(5),
+  label: z.optional(z.string().max(80)),
+  // Limited by the items of the whole menu.
+  components: z.array(componentMenuItemSchema).min(1),
 });
+
+export type MessageComponentMenuGroup = z.infer<
+  typeof componentMenuGroupSchema
+>;
+
+export const componentOverflowMenuSchema = z
+  .object({
+    id: uniqueIdSchema.default(() => getUniqueId()),
+    type: z.literal(25),
+    // Each group has an item, so the limit on items limits the groups too.
+    groups: z.array(componentMenuGroupSchema).min(1),
+  })
+  .superRefine((data, ctx) => {
+    const items = data.groups.reduce((n, g) => n + g.components.length, 0);
+    if (items > OVERFLOW_MENU_ITEMS_LIMIT) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["groups"],
+        message: `An overflow menu can have at most ${OVERFLOW_MENU_ITEMS_LIMIT} items`,
+      });
+    }
+  });
+
+export type MessageComponentOverflowMenu = z.infer<
+  typeof componentOverflowMenuSchema
+>;
+
+export const componentActionRowSchema = z
+  .object({
+    id: uniqueIdSchema.default(() => getUniqueId()),
+    type: z.literal(1),
+    components: z
+      .array(
+        z.union([
+          componentButtonSchema,
+          componentSelectMenuSchema,
+          componentEntitySelectSchema,
+          componentOverflowMenuSchema,
+        ]),
+      )
+      .min(1)
+      .max(5),
+  })
+  .superRefine((data, ctx) => {
+    const hasMenu = data.components.some((c) => c.type === 25);
+    const hasSelect = data.components.some(
+      (c) => c.type !== 2 && c.type !== 25,
+    );
+    if (hasMenu && hasSelect) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["components"],
+        message: "An overflow menu can't share a row with a select menu",
+      });
+    }
+  });
 
 export type MessageComponentActionRow = z.infer<
   typeof componentActionRowSchema
@@ -460,6 +549,7 @@ export type MessageComponentThumbnail = z.infer<
 export const componentAccessorySchema = z.union([
   componentThumbnailSchema,
   componentButtonSchema,
+  componentOverflowMenuSchema,
 ]);
 
 export type MessageComponentAccessory = z.infer<
@@ -593,6 +683,7 @@ export const componentSchema = z.union([
   componentSeparatorSchema,
   componentContainerSchema,
   componentCollapsibleSchema,
+  componentOverflowMenuSchema,
 ]);
 
 export type MessageComponent = z.infer<typeof componentSchema>;
@@ -651,14 +742,18 @@ export const ACTION_ROWS_LIMIT = 5;
 /** How many components Discord allows in a components v2 message, nested ones included. */
 export const COMPONENTS_V2_LIMIT = 40;
 
+/** A component anywhere in a message, the items of overflow menus included. */
+export type AnyMessageComponent = MessageComponent | MessageComponentMenuItem;
+
 /**
  * Every component directly under the component: the components of an action row, section or
- * container, the accessory of a section, and the components of each collapsible item.
+ * container, the accessory of a section, the components of each collapsible item, and the items
+ * of an overflow menu.
  */
 export function childComponents(
-  component: MessageComponent,
-): MessageComponent[] {
-  const children: MessageComponent[] =
+  component: AnyMessageComponent,
+): AnyMessageComponent[] {
+  const children: AnyMessageComponent[] =
     "components" in component ? [...component.components] : [];
   if ("accessory" in component && component.accessory) {
     children.push(component.accessory);
@@ -666,14 +761,17 @@ export function childComponents(
   if (component.type === 24) {
     for (const item of component.items) children.push(...item.components);
   }
+  if (component.type === 25) {
+    for (const group of component.groups) children.push(...group.components);
+  }
   return children;
 }
 
 /**
  * All components, nested ones and accessories included, as Discord counts them. The items of a
- * collapsible don't count, only what's in them.
+ * collapsible don't count, only what's in them. The items of an overflow menu do.
  */
-function componentCount(components: MessageComponent[]): number {
+function componentCount(components: AnyMessageComponent[]): number {
   return components.reduce(
     (count, component) =>
       count + 1 + componentCount(childComponents(component)),
@@ -822,6 +920,20 @@ function refineMessage(
         message: `A message can't have more than ${ACTION_ROWS_LIMIT} action rows without components v2`,
       });
     }
+
+    // Discord only documents overflow menus for components v2.
+    data.components.forEach((row, i) => {
+      if (row.type !== 1) return;
+      row.components.forEach((c, j) => {
+        if (c.type !== 25) return;
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["components", i, "components", j],
+          message:
+            "Overflow menus only work in Components V2 messages. Turn on Components V2 or remove the menu.",
+        });
+      });
+    });
 
     const length = data.embeds.reduce(
       (sum, embed) => sum + embedTextLength(embed, embed.fields),

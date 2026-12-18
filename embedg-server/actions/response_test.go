@@ -17,6 +17,12 @@ func TestCheckResponseMessage(t *testing.T) {
 		Components: []ComponentWithActions{{Type: discord.ComponentTypeButton, Style: discord.ButtonStylePrimary, ActionSetID: "a"}},
 	}
 	v2 := discord.MessageFlagIsComponentsV2
+	menuRowItem := ComponentWithActions{
+		Type: discord.ComponentTypeOverflowMenu,
+		Groups: []ComponentMenuGroup{{Components: []ComponentWithActions{
+			{Type: discord.ComponentTypeMenuActionItem, Style: discord.ButtonStyle(discord.MenuActionItemStyleLink), Label: "a", URL: "https://message.style"},
+		}}},
+	}
 
 	tests := []struct {
 		name string
@@ -67,6 +73,21 @@ func TestCheckResponseMessage(t *testing.T) {
 			}},
 		},
 		{
+			name: "overflow menu without components v2",
+			msg: MessageWithActions{Content: "hi", Components: []ComponentWithActions{{
+				Type:       discord.ComponentTypeActionRow,
+				Components: []ComponentWithActions{menuRowItem},
+			}}},
+		},
+		{
+			name: "overflow menu with components v2",
+			msg: MessageWithActions{Flags: v2, Components: []ComponentWithActions{{
+				Type:       discord.ComponentTypeActionRow,
+				Components: []ComponentWithActions{menuRowItem},
+			}}},
+			ok: true,
+		},
+		{
 			name: "text displays too long",
 			msg: MessageWithActions{Flags: v2, Components: []ComponentWithActions{
 				{Type: discord.ComponentTypeTextDisplay, Content: strings.Repeat("a", 3000)},
@@ -97,5 +118,29 @@ func TestComponentCountOfCollapsibles(t *testing.T) {
 	}}
 	if n := componentCount(components); n != 4 {
 		t.Fatalf("want 4 components, got %d", n)
+	}
+}
+
+func TestComponentCountOfOverflowMenus(t *testing.T) {
+	item := ComponentWithActions{Type: discord.ComponentTypeMenuActionItem, Label: "a", ActionSetID: "a"}
+	// The row, the menu and its three items count.
+	components := []ComponentWithActions{{
+		Type: discord.ComponentTypeActionRow,
+		Components: []ComponentWithActions{{
+			Type:   discord.ComponentTypeOverflowMenu,
+			Groups: []ComponentMenuGroup{{Components: []ComponentWithActions{item, item}}, {Components: []ComponentWithActions{item}}},
+		}},
+	}}
+	if n := componentCount(components); n != 5 {
+		t.Fatalf("want 5 components, got %d", n)
+	}
+	if !hasInteractive(components) {
+		t.Fatal("an item with actions needs the bot")
+	}
+
+	link := ComponentWithActions{Type: discord.ComponentTypeMenuActionItem, Label: "a", Style: 3, URL: "https://message.style"}
+	components[0].Components[0].Groups = []ComponentMenuGroup{{Components: []ComponentWithActions{link}}}
+	if hasInteractive(components) {
+		t.Fatal("a menu of links doesn't need the bot")
 	}
 }

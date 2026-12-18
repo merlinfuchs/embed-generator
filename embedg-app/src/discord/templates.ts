@@ -3,10 +3,10 @@ import { getUniqueId } from "../util";
 import { getRelativeUrl } from "../util/url";
 import { parseMessageWithAction } from "./importSchema";
 import {
+  type AnyMessageComponent,
   childComponents,
   COMPONENTS_V2_FLAG,
   type Message,
-  type MessageComponent,
 } from "./schema";
 
 export type TemplateFormat = "componentsV2" | "embeds";
@@ -444,15 +444,16 @@ export const messageTemplates: MessageTemplate[] = [
   },
 ];
 
-function isInteractive(c: MessageComponent): boolean {
+function isInteractive(c: AnyMessageComponent): boolean {
   return (
     c.type === 3 ||
     (c.type >= 5 && c.type <= 8) ||
-    (c.type === 2 && c.style !== 5)
+    (c.type === 2 && c.style !== 5) ||
+    (c.type === 26 && c.style !== 3)
   );
 }
 
-function hasInteractive(components: MessageComponent[]): boolean {
+function hasInteractive(components: AnyMessageComponent[]): boolean {
   return components.some(
     (c) => isInteractive(c) || hasInteractive(childComponents(c)),
   );

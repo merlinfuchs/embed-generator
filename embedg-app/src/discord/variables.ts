@@ -188,6 +188,10 @@ function visitMessageTexts(
       for (const child of item.components ?? []) component(child);
     }
     if (c.accessory) component(c.accessory);
+    for (const group of c.groups ?? []) {
+      map(group, ["label"]);
+      for (const child of group.components ?? []) component(child);
+    }
     for (const child of c.components ?? []) component(child);
   };
   for (const c of res.components) component(c);
