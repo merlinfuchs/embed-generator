@@ -1,4 +1,3 @@
-import clsx from "clsx";
 import {
   type ActionRowNode,
   type NodeId,
@@ -69,30 +68,23 @@ export default function EditorComponentActionRow({
               })
             }
             onClear={() => removeChildren(id, "components")}
-          >
-            {canAddMenu && (
-              <button
-                type="button"
-                disabled={!canAdd}
-                className={clsx(
-                  "px-3 py-2 rounded-lg transition-colors whitespace-nowrap",
-                  canAdd
-                    ? "bg-ink-500 hover:bg-ink-600 text-white"
-                    : "bg-ink-900 cursor-not-allowed text-mist-300",
-                )}
-                onClick={() =>
-                  addOverflowMenu(
-                    store.getState(),
-                    id,
-                    "components",
-                    interactive,
-                  )
-                }
-              >
-                Add Overflow Menu
-              </button>
-            )}
-          </EditorSlotButtons>
+            moreAdds={
+              canAddMenu
+                ? [
+                    {
+                      label: "Add Overflow Menu",
+                      onAdd: () =>
+                        addOverflowMenu(
+                          store.getState(),
+                          id,
+                          "components",
+                          interactive,
+                        ),
+                    },
+                  ]
+                : []
+            }
+          />
         )}
       </AutoAnimate>
     </EditorComponentCollapsable>

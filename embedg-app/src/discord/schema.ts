@@ -418,7 +418,7 @@ export const componentMenuItemSchema = z
     id: uniqueIdSchema.default(() => getUniqueId()),
     type: z.literal(26),
     style: menuItemStyleSchema,
-    label: z.string().min(1).max(80),
+    label: componentButtonLabelSchema.min(1),
     description: z.optional(z.string().max(100)),
     emoji: z.optional(z.nullable(emojiSchema)),
     url: z.optional(
@@ -448,10 +448,8 @@ export const OVERFLOW_MENU_ITEMS_LIMIT = 8;
 export const componentMenuGroupSchema = z.object({
   id: uniqueIdSchema.default(() => getUniqueId()),
   label: z.optional(z.string().max(80)),
-  components: z
-    .array(componentMenuItemSchema)
-    .min(1)
-    .max(OVERFLOW_MENU_ITEMS_LIMIT),
+  // Limited by the items of the whole menu.
+  components: z.array(componentMenuItemSchema).min(1),
 });
 
 export type MessageComponentMenuGroup = z.infer<
@@ -462,10 +460,8 @@ export const componentOverflowMenuSchema = z
   .object({
     id: uniqueIdSchema.default(() => getUniqueId()),
     type: z.literal(25),
-    groups: z
-      .array(componentMenuGroupSchema)
-      .min(1)
-      .max(OVERFLOW_MENU_ITEMS_LIMIT),
+    // Each group has an item, so the limit on items limits the groups too.
+    groups: z.array(componentMenuGroupSchema).min(1),
   })
   .superRefine((data, ctx) => {
     const items = data.groups.reduce((n, g) => n + g.components.length, 0);

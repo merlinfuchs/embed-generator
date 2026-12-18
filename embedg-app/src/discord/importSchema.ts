@@ -17,6 +17,7 @@ import {
   actionUserRefSchema,
   COMPONENTS_V2_FLAG,
   entitySelectTypeSchema,
+  menuItemStyleSchema,
   POLL_DEFAULT_DURATION,
   RESPONSE_MESSAGE_OMIT,
   thumbnailSizeSchema,
@@ -349,10 +350,7 @@ export const componentEntitySelectSchema = z.object({
 export const componentMenuItemSchema = z.object({
   id: uniqueIdSchema,
   type: z.literal(26),
-  style: z.preprocess(
-    (d) => d || undefined,
-    z.union([z.literal(1), z.literal(2), z.literal(3)]).default(1),
-  ),
+  style: z.preprocess((d) => d || undefined, menuItemStyleSchema.default(1)),
   label: z.preprocess((d) => d ?? undefined, z.string().default("")),
   description: z.preprocess((d) => d || undefined, z.optional(z.string())),
   emoji: z.optional(z.nullable(emojiSchema)),
