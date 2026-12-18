@@ -1,9 +1,12 @@
+import { ChevronDownIcon } from "@heroicons/react/20/solid";
 import clsx from "clsx";
 import { type ReactNode, useContext, useEffect, useState } from "react";
 import type {
   MessageComponent,
   MessageComponentActionRow,
   MessageComponentButton,
+  MessageComponentCollapsible,
+  MessageComponentCollapsibleItem,
   MessageComponentContainer,
   MessageComponentEntitySelect,
   MessageComponentFile,
@@ -411,6 +414,66 @@ function PreviewContainer({
   );
 }
 
+function PreviewCollapsibleItem({
+  item,
+}: {
+  item: MessageComponentCollapsibleItem;
+}) {
+  const [open, setOpen] = useState(item.expanded ?? false);
+
+  return (
+    <div className="discord-component-collapsible-item">
+      <button
+        type="button"
+        className="discord-component-collapsible-header"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <div className="discord-component-collapsible-text">
+          <div className="discord-component-collapsible-label">
+            {item.label}
+          </div>
+          {item.description && (
+            <div className="discord-component-collapsible-description">
+              {item.description}
+            </div>
+          )}
+        </div>
+        <ChevronDownIcon
+          className={clsx(
+            "discord-component-collapsible-chevron",
+            open && "discord-component-collapsible-chevron-open",
+          )}
+          aria-hidden="true"
+        />
+      </button>
+      {open && (
+        <div className="discord-component-collapsible-content">
+          <PreviewComponents components={item.components} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PreviewCollapsible({
+  collapsible,
+}: {
+  collapsible: MessageComponentCollapsible;
+}) {
+  return (
+    <div className="discord-component-collapsible">
+      {collapsible.items.map((item) => (
+        // A new key when Open by Default changes starts the item over in its new state.
+        <PreviewCollapsibleItem
+          key={`${item.id}:${!!item.expanded}`}
+          item={item}
+        />
+      ))}
+    </div>
+  );
+}
+
 function PreviewComponent({ component }: { component: MessageComponent }) {
   switch (component.type) {
     case 1:
@@ -429,6 +492,8 @@ function PreviewComponent({ component }: { component: MessageComponent }) {
       return <PreviewSeparator separator={component} />;
     case 17:
       return <PreviewContainer container={component} />;
+    case 24:
+      return <PreviewCollapsible collapsible={component} />;
     default:
       return null;
   }

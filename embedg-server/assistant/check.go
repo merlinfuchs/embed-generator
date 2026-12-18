@@ -118,13 +118,13 @@ func unwrapSections(components []any) []any {
 		if !ok {
 			continue
 		}
-		children, _ := c["components"].([]any)
-		if children != nil {
-			c["components"] = unwrapSections(children)
+		for _, list := range childLists(c, "") {
+			unwrapSections(list.components)
 		}
 		if typeOf(c) != discord.ComponentTypeSection || hasAccessory(c) {
 			continue
 		}
+		children, _ := c["components"].([]any)
 		// One text display, so the parent doesn't get more components than it may have.
 		texts := make([]string, 0, len(children))
 		for _, child := range children {
@@ -187,6 +187,12 @@ var childTypes = map[discord.ComponentType][]discord.ComponentType{
 	discord.ComponentTypeContainer: {
 		discord.ComponentTypeActionRow, discord.ComponentTypeSection, discord.ComponentTypeTextDisplay,
 		discord.ComponentTypeMediaGallery, discord.ComponentTypeSeparator, discord.ComponentTypeFile,
+		discord.ComponentTypeCollapsible,
+	},
+	// What the items of a collapsible hold.
+	discord.ComponentTypeCollapsible: {
+		discord.ComponentTypeActionRow, discord.ComponentTypeSection, discord.ComponentTypeTextDisplay,
+		discord.ComponentTypeMediaGallery, discord.ComponentTypeSeparator, discord.ComponentTypeFile,
 	},
 }
 
@@ -216,8 +222,8 @@ func checkPlacement(msg map[string]any) []string {
 					issues = append(issues, fmt.Sprintf("%s.accessory: A component of type %d can't be the accessory of a section.", at, a))
 				}
 			}
-			if children, ok := c["components"].([]any); ok {
-				walk(children, at+".components", childTypes[t], fmt.Sprintf("in a component of type %d", t))
+			for _, list := range childLists(c, at) {
+				walk(list.components, list.path, childTypes[t], fmt.Sprintf("in a component of type %d", t))
 			}
 		}
 	}
@@ -286,6 +292,29 @@ func checkIDs(sets map[string]actions.ActionSet, guild Guild) []string {
 	return issues
 }
 
+type childList struct {
+	path       string
+	components []any
+}
+
+// childLists is every list of components directly under the component at the path: its own
+// components and those of each collapsible item.
+func childLists(c map[string]any, at string) []childList {
+	var lists []childList
+	if children, ok := c["components"].([]any); ok {
+		lists = append(lists, childList{at + ".components", children})
+	}
+	// Media gallery items have no components, so they're skipped.
+	items, _ := c["items"].([]any)
+	for j, v := range items {
+		item, _ := v.(map[string]any)
+		if children, ok := item["components"].([]any); ok {
+			lists = append(lists, childList{fmt.Sprintf("%s.items.%d.components", at, j), children})
+		}
+	}
+	return lists
+}
+
 // walkComponents calls visit for every component of the message, with its path like
 // "components.0.components.1", including section accessories.
 func walkComponents(msg map[string]any, visit func(c map[string]any, path string)) {
@@ -301,8 +330,8 @@ func walkComponents(msg map[string]any, visit func(c map[string]any, path string
 			if accessory, ok := c["accessory"].(map[string]any); ok {
 				visit(accessory, at+".accessory")
 			}
-			if children, ok := c["components"].([]any); ok {
-				walk(children, at+".components")
+			for _, list := range childLists(c, at) {
+				walk(list.components, list.path)
 			}
 		}
 	}

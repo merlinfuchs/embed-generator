@@ -1,24 +1,20 @@
-import { NESTED_CARD, ACCENT_CARD } from "./editorCard";
+import { ACCENT_CARD } from "./editorCard";
 import { useMemo } from "react";
 import {
   type ContainerNode,
   type NodeId,
-  useChildIds,
   useNode,
   useNodeActions,
   slotLimit,
   useDocumentStoreApi,
 } from "../state/document";
-import { nodeField, nodeScope, slotScope } from "../state/validationError";
-import { AutoAnimate } from "../util/autoAnimate";
+import { nodeField, nodeScope } from "../state/validationError";
 import { colorIntToHex } from "../util/discord";
 import CheckBox from "./CheckBox";
-import Collapsable from "./Collapsable";
 import ColorPicker from "./ColorPicker";
-import EditorComponentAddDropdown from "./EditorComponentAddDropdown";
 import EditorComponentCollapsable from "./EditorComponentCollapsable";
-import EditorComponentEntry from "./EditorComponentEntry";
 import ValidationError from "./ValidationError";
+import EditorNestedComponents from "./EditorNestedComponents";
 
 interface Props {
   id: NodeId;
@@ -33,10 +29,9 @@ export default function EditorComponentContainer({
   fixed,
 }: Props) {
   const data = useNode<ContainerNode>(id);
-  const childIds = useChildIds(id, "components");
   const nodeActions = useNodeActions(id);
   const actions = fixed ? {} : nodeActions;
-  const { update, removeChildren } = useDocumentStoreApi().getState();
+  const { update } = useDocumentStoreApi().getState();
 
   const hexColor = useMemo(
     () =>
@@ -85,42 +80,11 @@ export default function EditorComponentContainer({
           </div>
         </div>
 
-        <Collapsable
-          id={`${id}.components`}
-          validationPathPrefix={slotScope(id, "components")}
-          title="Components"
-          extra={
-            <div className="text-sm italic font-light text-mist-400">
-              {childIds.length} / {slotLimit("container", "components")}
-            </div>
-          }
-        >
-          <AutoAnimate>
-            {childIds.map((childId) => (
-              <div className={NESTED_CARD} key={childId}>
-                <EditorComponentEntry id={childId} />
-              </div>
-            ))}
-            <div>
-              <div className="flex flex-wrap gap-3 mt-3 items-center">
-                <EditorComponentAddDropdown
-                  context="container"
-                  parentId={id}
-                  disabled={
-                    childIds.length >= slotLimit("container", "components")
-                  }
-                />
-                <button
-                  type="button"
-                  className="px-3 py-2 rounded-lg border-2 border-red/70 hover:bg-red hover:border-red transition-colors text-white whitespace-nowrap"
-                  onClick={() => removeChildren(id, "components")}
-                >
-                  Clear Components
-                </button>
-              </div>
-            </div>
-          </AutoAnimate>
-        </Collapsable>
+        <EditorNestedComponents
+          parentId={id}
+          context="container"
+          limit={slotLimit("container", "components")}
+        />
       </EditorComponentCollapsable>
     </div>
   );

@@ -21,6 +21,7 @@ Components V2 replaces regular embeds. A message uses one or the other, not both
 - **Separator**: a horizontal divider with adjustable spacing to break the message into parts.
 - **Media gallery**: up to ten images or videos shown as a grid.
 - **File**: an attached file shown inline.
+- **Collapsible**: up to ten items that members open and close. Each item has a label, an optional description and its own components. Turn on **Open by Default** to have an item start open. A collapsible can sit at the top of the message or in a container, but not inside another collapsible.
 - **Action rows**: buttons and select menus, the same [interactive components](../guides/interactive-components) you know from regular messages.
 
 A typical announcement is a container with a section for the headline and a thumbnail, a separator, a text display with the details, and an action row with a button.

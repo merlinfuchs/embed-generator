@@ -192,6 +192,19 @@ export type SeparatorNode = BaseNode & {
   spacing: 1 | 2;
 };
 
+export type CollapsibleNode = BaseNode & {
+  type: "collapsible";
+  itemIds: NodeId[];
+};
+
+export type CollapsibleItemNode = BaseNode & {
+  type: "collapsibleItem";
+  label: string;
+  description?: string;
+  expanded?: boolean;
+  childIds: NodeId[];
+};
+
 export type Node =
   | MessageNode
   | EmbedNode
@@ -208,7 +221,9 @@ export type Node =
   | MediaGalleryNode
   | MediaGalleryItemNode
   | FileNode
-  | SeparatorNode;
+  | SeparatorNode
+  | CollapsibleNode
+  | CollapsibleItemNode;
 
 export type NodeType = Node["type"];
 
@@ -297,6 +312,8 @@ const SLOT_LIMITS: Record<string, number> = {
   "container.components": 10,
   "selectMenu.options": 25,
   "mediaGallery.items": 10,
+  "collapsible.items": 10,
+  "collapsibleItem.components": 10,
 };
 
 export function slotLimit(parentType: NodeType, slot: ChildSlot): number {
@@ -323,15 +340,21 @@ function selectMessageComponentLimit(state: DocumentData) {
     : ACTION_ROWS_LIMIT;
 }
 
-/** All components under the given ones, accessories included, as the schema's `componentCount`. */
+/** The nodes that sit under a component without being components themselves. */
+const NOT_COMPONENTS = new Set<NodeType>([
+  "selectOption",
+  "mediaGalleryItem",
+  "collapsibleItem",
+]);
+
+/**
+ * All components under the given ones, accessories included, as the schema's `componentCount`.
+ * The items of a collapsible don't count, only what's in them.
+ */
 function countComponents(state: DocumentData, ids: NodeId[]): number {
-  let count = 0;
-  for (const id of ids) {
-    const node = state.nodes[id];
-    count += 1 + countComponents(state, childIds(node, "components"));
-    count += childIds(node, "accessory").length;
-  }
-  return count;
+  return ids
+    .flatMap((id) => descendants(state.nodes, id))
+    .filter((id) => !NOT_COMPONENTS.has(state.nodes[id].type)).length;
 }
 
 /** The message's components against their limit, counted the way the limit counts them. */
@@ -380,12 +403,14 @@ function emptyChildren(type: NodeType) {
       return { fieldIds: [] };
     case "actionRow":
     case "container":
+    case "collapsibleItem":
       return { childIds: [] };
     case "section":
       return { childIds: [], accessoryId: null };
     case "selectMenu":
       return { optionIds: [] };
     case "mediaGallery":
+    case "collapsible":
       return { itemIds: [] };
     default:
       return {};
