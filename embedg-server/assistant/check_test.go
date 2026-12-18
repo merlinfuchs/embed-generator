@@ -137,3 +137,42 @@ func TestCheckPlacement(t *testing.T) {
 		t.Errorf("issues = %#v", issues)
 	}
 }
+
+func TestCheckCollapsibles(t *testing.T) {
+	var msg map[string]any
+	json.Unmarshal([]byte(`{"flags": 32768, "components": [
+		{"type": 10, "content": "a"},
+		{"type": 24, "items": [{"label": "a", "components": [
+			{"type": 9, "components": [{"type": 10, "content": "b"}]},
+			{"type": 1, "components": [{"type": 2, "style": 1, "action_set_id": "a"}]},
+			{"type": 24, "items": []}
+		]}]},
+		{"type": 17, "components": [{"type": 24, "items": [{"label": "b", "components": [
+			{"type": 1, "components": [{"type": 2, "style": 1, "action_set_id": "a"}]}
+		]}]}]}
+	], "actions": {"a": {"actions": []}}}`), &msg)
+
+	cleanUp(msg)
+
+	// The section without an accessory in the item is unwrapped, and the second button gets its own
+	// action set.
+	item := msg["components"].([]any)[1].(map[string]any)["items"].([]any)[0].(map[string]any)
+	if got := typeOf(item["components"].([]any)[0].(map[string]any)); got != 10 {
+		t.Errorf("type = %d, want 10", got)
+	}
+	var ids []string
+	walkComponents(msg, func(c map[string]any, _ string) {
+		for _, owner := range actionSetOwners(c) {
+			ids = append(ids, owner["action_set_id"].(string))
+		}
+	})
+	if want := []string{"a", "a_2"}; !reflect.DeepEqual(ids, want) {
+		t.Errorf("ids = %v, want %v", ids, want)
+	}
+
+	// Collapsibles can be at the top and in containers, but not in another collapsible.
+	want := []string{"components.1.items.0.components.2: A component of type 24 can't be in a component of type 24."}
+	if issues := checkPlacement(msg); !reflect.DeepEqual(issues, want) {
+		t.Errorf("issues = %#v", issues)
+	}
+}
