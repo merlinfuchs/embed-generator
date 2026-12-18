@@ -95,7 +95,7 @@ func (m *ActionParser) ParseMessageComponent(data actions.ComponentWithActions, 
 			}
 		}
 		if hasMenu && hasSelect {
-			return nil, errors.New("an overflow menu can only be in a row with buttons")
+			return nil, errors.New("an overflow menu can't share a row with a select menu")
 		}
 
 		return ar, nil
