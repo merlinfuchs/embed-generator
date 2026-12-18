@@ -435,7 +435,7 @@ func (g *CommandHandler) handleEmbedSendModal(e *handler.ModalEvent) error {
 func embedEditComponents() []discord.LayoutComponent {
 	return []discord.LayoutComponent{
 		discord.ActionRowComponent{
-			Components: []discord.InteractiveComponent{
+			Components: []discord.ActionRowSubComponent{
 				discord.ButtonComponent{
 					Style:    discord.ButtonStylePrimary,
 					Label:    "Set Author",
@@ -459,7 +459,7 @@ func embedEditComponents() []discord.LayoutComponent {
 			},
 		},
 		discord.ActionRowComponent{
-			Components: []discord.InteractiveComponent{
+			Components: []discord.ActionRowSubComponent{
 				discord.ButtonComponent{
 					Style:    discord.ButtonStylePrimary,
 					Label:    "Set Image",
@@ -478,7 +478,7 @@ func embedEditComponents() []discord.LayoutComponent {
 			},
 		},
 		discord.ActionRowComponent{
-			Components: []discord.InteractiveComponent{
+			Components: []discord.ActionRowSubComponent{
 				discord.ButtonComponent{
 					Style:    discord.ButtonStyleDanger,
 					Label:    "Cancel",

@@ -202,7 +202,7 @@ func (m *CustomBotManager) startBot(ctx context.Context, customBot model.CustomB
 	ref := refFromCustomBot(&customBot)
 	presence := presenceConfigFromCustomBot(&customBot)
 
-	gw, err := openGateway(ctx, ref, customBot.Token, presence, func(gw gateway.Gateway, err error, _ bool) {
+	gw, err := openGateway(ctx, ref, customBot.Token, presence, func(gw gateway.Gateway, err error) {
 		m.onGatewayClose(ref, gw, err)
 	})
 	if err != nil {

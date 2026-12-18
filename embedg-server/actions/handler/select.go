@@ -66,7 +66,7 @@ func renameSelect(components []discord.LayoutComponent, customID string, newCust
 func renameSelectInRow(row discord.ActionRowComponent, customID string, newCustomID string) discord.ActionRowComponent {
 	row.Components = slices.Clone(row.Components)
 	for i, component := range row.Components {
-		if component.GetCustomID() != customID {
+		if ic, ok := component.(discord.InteractiveComponent); !ok || ic.GetCustomID() != customID {
 			continue
 		}
 		switch c := component.(type) {

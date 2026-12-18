@@ -10,7 +10,7 @@ func (g *CommandHandler) handleHelpCommand(e *handler.CommandEvent) error {
 		Content: "Build embeds, buttons and select menus on the website, then send them through a webhook or this bot.\n\nhttps://www.youtube.com/watch?v=DnFP0MRJPIg",
 		Components: []discord.LayoutComponent{
 			discord.ActionRowComponent{
-				Components: []discord.InteractiveComponent{
+				Components: []discord.ActionRowSubComponent{
 					discord.ButtonComponent{
 						Style: discord.ButtonStyleLink,
 						Label: "Website",

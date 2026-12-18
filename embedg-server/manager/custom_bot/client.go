@@ -104,8 +104,8 @@ func openGateway(ctx context.Context, ref botRef, token string, presence presenc
 	gw := gateway.New(
 		token,
 		func(gateway.Gateway, gateway.EventType, int, gateway.EventData) {},
+		closeHandler,
 		gateway.WithPresenceOpts(presence.opt()),
-		gateway.WithCloseHandler(closeHandler),
 		gateway.WithLogger(slog.With(slog.String("custom_bot_id", ref.id))),
 	)
 

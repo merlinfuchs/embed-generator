@@ -69,7 +69,7 @@ func (m *ActionParser) ParseMessageComponent(data actions.ComponentWithActions, 
 	case discord.ComponentTypeActionRow:
 		ar := discord.ActionRowComponent{
 			ID:         data.ID,
-			Components: make([]discord.InteractiveComponent, 0, len(data.Components)),
+			Components: make([]discord.ActionRowSubComponent, 0, len(data.Components)),
 		}
 
 		for _, component := range data.Components {
@@ -78,10 +78,10 @@ func (m *ActionParser) ParseMessageComponent(data actions.ComponentWithActions, 
 				return nil, err
 			}
 
-			if interactiveComp, ok := parsed.(discord.InteractiveComponent); ok {
-				ar.Components = append(ar.Components, interactiveComp)
+			if subComp, ok := parsed.(discord.ActionRowSubComponent); ok {
+				ar.Components = append(ar.Components, subComp)
 			} else {
-				return nil, fmt.Errorf("component type %T cannot be used as InteractiveComponent", parsed)
+				return nil, fmt.Errorf("component type %T cannot be used as ActionRowSubComponent", parsed)
 			}
 		}
 

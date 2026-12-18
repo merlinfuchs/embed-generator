@@ -64,7 +64,7 @@ require (
 	github.com/jackc/pgpassfile v1.0.0 // indirect
 	github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 // indirect
 	github.com/jackc/puddle/v2 v2.2.2 // indirect
-	github.com/klauspost/compress v1.19.0 // indirect
+	github.com/klauspost/compress v1.19.2 // indirect
 	github.com/klauspost/cpuid/v2 v2.2.11 // indirect
 	github.com/klauspost/crc32 v1.3.0 // indirect
 	github.com/knadh/koanf/maps v0.1.2 // indirect
@@ -105,4 +105,4 @@ replace github.com/merlinfuchs/embed-generator/embedg-app v0.0.0 => ../embedg-ap
 
 replace github.com/merlinfuchs/embed-generator/embedg-site v0.0.0 => ../embedg-site
 
-replace github.com/disgoorg/disgo => github.com/merlinfuchs/disgo v0.0.0-20261207131056-20d8c406e157
+replace github.com/disgoorg/disgo => github.com/merlinfuchs/disgo v0.0.0-20261218141639-321d87a73a84
