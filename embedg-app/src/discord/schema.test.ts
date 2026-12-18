@@ -238,6 +238,16 @@ describe("overflow menu", () => {
     ).toBe(false);
   });
 
+  test("needs components v2", () => {
+    expect(
+      messageSchema.safeParse({
+        ...message(menu([item("a")])),
+        flags: 0,
+        content: "a",
+      }).success,
+    ).toBe(false);
+  });
+
   test("needs a URL for a link item", () => {
     expect(
       messageSchema.safeParse(

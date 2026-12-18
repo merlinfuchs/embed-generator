@@ -63,6 +63,11 @@ func CheckResponseMessage(m *MessageWithActions) error {
 		if len(row.Components) > maxButtonsPerRow {
 			return fmt.Errorf("row %d has %d buttons, more than %d", i+1, len(row.Components), maxButtonsPerRow)
 		}
+		for _, c := range row.Components {
+			if c.Type == discord.ComponentTypeOverflowMenu {
+				return errors.New("only Components V2 messages can have overflow menus")
+			}
+		}
 	}
 
 	if m.Content == "" && len(m.Embeds) == 0 && len(m.Components) == 0 {

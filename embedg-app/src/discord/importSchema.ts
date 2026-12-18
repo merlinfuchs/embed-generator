@@ -860,13 +860,17 @@ export function collectActionSetIds(components: any[], ids: Set<string>) {
 }
 
 /**
- * Whether a message is components v2 without saying so: only action rows can sit at the top of
- * any other message.
+ * Whether a message is components v2 without saying so: only action rows without overflow menus
+ * can sit at the top of any other message.
  */
 function isUnflaggedComponentsV2(message: Message) {
   return (
     !(message.flags & COMPONENTS_V2_FLAG) &&
-    message.components.some((component) => component.type !== 1)
+    message.components.some(
+      (component) =>
+        component.type !== 1 ||
+        component.components.some((child) => child.type === 25),
+    )
   );
 }
 
