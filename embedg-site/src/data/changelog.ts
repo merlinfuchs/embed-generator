@@ -18,6 +18,16 @@ export interface ChangeDay {
 
 export const changelog: ChangeDay[] = [
   {
+    date: "2026-12-18",
+    changes: [
+      {
+        title: "Collapsibles and overflow menus",
+        text: 'Components V2 messages can have collapsibles, with items that members open and close. An overflow menu is a "..." button with up to eight items that run actions or open links. Forms can ask members to pick a color, and thumbnails come in large, medium, and small.',
+        href: "/docs/features/components-v2",
+      },
+    ],
+  },
+  {
     date: "2026-12-14",
     changes: [
       {

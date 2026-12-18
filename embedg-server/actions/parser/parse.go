@@ -73,6 +73,7 @@ func (m *ActionParser) ParseMessageComponent(data actions.ComponentWithActions, 
 			Components: make([]discord.ActionRowSubComponent, 0, len(data.Components)),
 		}
 
+		hasMenu, hasSelect := false, false
 		for _, component := range data.Components {
 			parsed, err := m.ParseMessageComponent(component, allowInteractive)
 			if err != nil {
@@ -84,6 +85,17 @@ func (m *ActionParser) ParseMessageComponent(data actions.ComponentWithActions, 
 			} else {
 				return nil, fmt.Errorf("component type %T cannot be used as ActionRowSubComponent", parsed)
 			}
+
+			switch parsed.(type) {
+			case discord.OverflowMenuComponent:
+				hasMenu = true
+			case discord.ButtonComponent:
+			default:
+				hasSelect = true
+			}
+		}
+		if hasMenu && hasSelect {
+			return nil, errors.New("an overflow menu can only be in a row with buttons")
 		}
 
 		return ar, nil
@@ -234,9 +246,99 @@ func (m *ActionParser) ParseMessageComponent(data actions.ComponentWithActions, 
 		return c, nil
 	case discord.ComponentTypeCollapsible:
 		return m.parseCollapsible(data, allowInteractive)
+	case discord.ComponentTypeOverflowMenu:
+		return parseOverflowMenu(data, allowInteractive)
 	default:
 		return nil, errors.New("invalid component type")
 	}
+}
+
+// Discord's limits for an overflow menu.
+const (
+	maxOverflowMenuItems      = 8
+	maxOverflowMenuLabelLen   = 80
+	maxMenuItemDescriptionLen = 100
+	maxMenuItemURLLen         = 512
+)
+
+// parseOverflowMenu builds an overflow menu. Its items run action sets like buttons do, or open a
+// link.
+func parseOverflowMenu(data actions.ComponentWithActions, allowInteractive bool) (discord.Component, error) {
+	if len(data.Groups) < 1 || len(data.Groups) > maxOverflowMenuItems {
+		return nil, fmt.Errorf("an overflow menu needs between 1 and %d groups", maxOverflowMenuItems)
+	}
+
+	menu := discord.OverflowMenuComponent{
+		ID:     data.ID,
+		Groups: make([]discord.OverflowMenuGroup, 0, len(data.Groups)),
+	}
+	items := 0
+	for i, group := range data.Groups {
+		if utf8.RuneCountInString(group.Label) > maxOverflowMenuLabelLen {
+			return nil, fmt.Errorf("the label of group %d of an overflow menu can't be longer than %d characters", i+1, maxOverflowMenuLabelLen)
+		}
+		if len(group.Components) == 0 {
+			return nil, fmt.Errorf("group %d of an overflow menu has no items", i+1)
+		}
+
+		g := discord.OverflowMenuGroup{
+			Label:      group.Label,
+			Components: make([]discord.MenuActionItemComponent, 0, len(group.Components)),
+		}
+		for _, item := range group.Components {
+			items++
+			parsed, err := parseMenuActionItem(item, allowInteractive)
+			if err != nil {
+				return nil, err
+			}
+			g.Components = append(g.Components, parsed)
+		}
+		menu.Groups = append(menu.Groups, g)
+	}
+	if items > maxOverflowMenuItems {
+		return nil, fmt.Errorf("an overflow menu can have at most %d items", maxOverflowMenuItems)
+	}
+	return menu, nil
+}
+
+func parseMenuActionItem(data actions.ComponentWithActions, allowInteractive bool) (discord.MenuActionItemComponent, error) {
+	if data.Type != discord.ComponentTypeMenuActionItem {
+		return discord.MenuActionItemComponent{}, fmt.Errorf("component type %d cannot be used in an overflow menu", data.Type)
+	}
+	if !allowInteractive && data.Interactive() {
+		return discord.MenuActionItemComponent{}, ErrInteractiveNotAllowed
+	}
+
+	style := discord.MenuActionItemStyle(data.Style)
+	if style == 0 {
+		style = discord.MenuActionItemStyleDefault
+	}
+	if style < discord.MenuActionItemStyleDefault || style > discord.MenuActionItemStyleLink {
+		return discord.MenuActionItemComponent{}, fmt.Errorf("invalid menu item style %d", data.Style)
+	}
+	if n := utf8.RuneCountInString(data.Label); n < 1 || n > maxOverflowMenuLabelLen {
+		return discord.MenuActionItemComponent{}, fmt.Errorf("the label of a menu item must be between 1 and %d characters long", maxOverflowMenuLabelLen)
+	}
+	if utf8.RuneCountInString(data.Description) > maxMenuItemDescriptionLen {
+		return discord.MenuActionItemComponent{}, fmt.Errorf("the description of a menu item can't be longer than %d characters", maxMenuItemDescriptionLen)
+	}
+
+	item := discord.MenuActionItemComponent{
+		Label:       data.Label,
+		Style:       style,
+		Description: data.Description,
+		Emoji:       data.Emoji,
+		Disabled:    data.Disabled,
+	}
+	if style == discord.MenuActionItemStyleLink {
+		if data.URL == "" || len(data.URL) > maxMenuItemURLLen {
+			return discord.MenuActionItemComponent{}, fmt.Errorf("a link menu item needs a URL of up to %d characters", maxMenuItemURLLen)
+		}
+		item.URL = data.URL
+	} else {
+		item.CustomID = "action:" + data.ActionSetID
+	}
+	return item, nil
 }
 
 // Discord's limits for a collapsible.
@@ -505,6 +607,29 @@ func (m *ActionParser) UnparseMessageComponent(data discord.Component) (actions.
 			Components:  components,
 			AccentColor: c.AccentColor,
 			Spoiler:     c.Spoiler,
+		}, nil
+	case discord.OverflowMenuComponent:
+		groups := make([]actions.ComponentMenuGroup, 0, len(c.Groups))
+		for _, group := range c.Groups {
+			items := make([]actions.ComponentWithActions, 0, len(group.Components))
+			for _, item := range group.Components {
+				items = append(items, actions.ComponentWithActions{
+					Type:        discord.ComponentTypeMenuActionItem,
+					Style:       discord.ButtonStyle(item.Style),
+					Label:       item.Label,
+					Description: item.Description,
+					URL:         item.URL,
+					Emoji:       item.Emoji,
+					Disabled:    item.Disabled,
+					ActionSetID: strings.TrimPrefix(item.CustomID, "action:"),
+				})
+			}
+			groups = append(groups, actions.ComponentMenuGroup{Label: group.Label, Components: items})
+		}
+
+		return actions.ComponentWithActions{
+			Type:   discord.ComponentTypeOverflowMenu,
+			Groups: groups,
 		}, nil
 	case discord.CollapsibleComponent:
 		items := make([]actions.ComponentItem, 0, len(c.Items))

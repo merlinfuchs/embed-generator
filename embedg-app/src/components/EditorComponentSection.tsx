@@ -10,6 +10,7 @@ import {
   useDocument,
 } from "../state/document";
 import { useEditorCapabilities } from "../state/editorCapabilities";
+import { addOverflowMenu, useCanAddOverflowMenu } from "../state/overflowMenu";
 import { nodeScope, slotScope } from "../state/validationError";
 import { AutoAnimate } from "../util/autoAnimate";
 import Collapsable from "./Collapsable";
@@ -33,9 +34,11 @@ export default function EditorComponentSection({
   const data = useNode<SectionNode>(id);
   const childIds = useChildIds(id, "components");
   const actions = useNodeActions(id);
-  const { insert, removeChildren } = useDocumentStoreApi().getState();
+  const store = useDocumentStoreApi();
+  const { insert, removeChildren } = store.getState();
 
   const { interactive } = useEditorCapabilities();
+  const canAddMenu = useCanAddOverflowMenu();
 
   const accessoryType = useDocument(
     (state) => state.nodes[data?.accessoryId ?? ""]?.type,
@@ -55,8 +58,14 @@ export default function EditorComponentSection({
         label: "",
         style: interactive ? 1 : 5,
       });
+    } else if (type === 25) {
+      addOverflowMenu(store.getState(), id, "accessory", interactive);
     }
   }
+
+  const accessoryValue = { thumbnail: "11", button: "2", overflowMenu: "25" }[
+    accessoryType as string
+  ];
 
   return (
     <EditorComponentCollapsable
@@ -77,9 +86,7 @@ export default function EditorComponentSection({
           <select
             aria-label="Accessory Type"
             className="bg-ink-900 rounded-lg p-2 w-full font-light cursor-pointer text-white"
-            value={
-              data.accessoryId ? (accessoryType === "button" ? "2" : "11") : ""
-            }
+            value={data.accessoryId ? (accessoryValue ?? "11") : ""}
             onChange={(v) => setAccessoryType(parseInt(v.target.value, 10))}
           >
             {/* Only reachable for a section saved without an accessory, which is invalid.
@@ -87,6 +94,9 @@ export default function EditorComponentSection({
             {!data.accessoryId && <option value="">None</option>}
             <option value="11">Thumbnail</option>
             <option value="2">Button</option>
+            {(canAddMenu || accessoryType === "overflowMenu") && (
+              <option value="25">Overflow Menu</option>
+            )}
           </select>
         </div>
         <div>

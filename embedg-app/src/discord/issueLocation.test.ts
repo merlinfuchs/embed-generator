@@ -132,6 +132,44 @@ test("names components inside collapsible items", () => {
   );
 });
 
+test("names items of overflow menus", () => {
+  const withMenu = {
+    components: [
+      {
+        type: 9,
+        components: [{ type: 10, content: "a" }],
+        accessory: {
+          type: 25,
+          groups: [
+            {
+              label: "Moderation",
+              components: [
+                { type: 26, style: 1, label: "Kick", action_set_id: "k" },
+              ],
+            },
+          ],
+        },
+      },
+    ],
+  };
+
+  expect(
+    describeIssueLocation(withMenu, [
+      "components",
+      0,
+      "accessory",
+      "groups",
+      0,
+      "components",
+      0,
+      "label",
+    ]),
+  ).toBe('Section 1 › Accessory › Group 1 "Moderation" › Menu Item "Kick"');
+  expect(describeIssueLocation(withMenu, ["actions", "k", "actions", 0])).toBe(
+    'Section 1 › Accessory › Group 1 "Moderation" › Menu Item "Kick" › Actions',
+  );
+});
+
 test("gives up on paths it has no name for", () => {
   expect(describeIssueLocation(message, [])).toBeNull();
   expect(describeIssueLocation(message, ["flags"])).toBeNull();

@@ -11,6 +11,7 @@ import {
   ACTION_ROWS_LIMIT,
   COMPONENTS_V2_FLAG,
   COMPONENTS_V2_LIMIT,
+  OVERFLOW_MENU_ITEMS_LIMIT,
   SUPPRESS_EMBEDS_FLAG,
   SUPPRESS_NOTIFICATIONS_FLAG,
 } from "../discord/schema";
@@ -24,6 +25,7 @@ import type {
   Message,
   MessageActionSet,
   EntitySelectType,
+  MenuItemStyle,
   MessageComponentButtonStyle,
   ThumbnailSize,
   UnfurledMediaItem,
@@ -205,6 +207,28 @@ export type CollapsibleItemNode = BaseNode & {
   childIds: NodeId[];
 };
 
+export type OverflowMenuNode = BaseNode & {
+  type: "overflowMenu";
+  groupIds: NodeId[];
+};
+
+export type MenuGroupNode = BaseNode & {
+  type: "menuGroup";
+  label?: string;
+  childIds: NodeId[];
+};
+
+export type MenuItemNode = BaseNode & {
+  type: "menuItem";
+  style: MenuItemStyle;
+  label: string;
+  description?: string;
+  emoji?: Emoji | null;
+  url?: string;
+  disabled?: boolean;
+  action_set_id: string;
+};
+
 export type Node =
   | MessageNode
   | EmbedNode
@@ -223,7 +247,10 @@ export type Node =
   | FileNode
   | SeparatorNode
   | CollapsibleNode
-  | CollapsibleItemNode;
+  | CollapsibleItemNode
+  | OverflowMenuNode
+  | MenuGroupNode
+  | MenuItemNode;
 
 export type NodeType = Node["type"];
 
@@ -240,6 +267,7 @@ type ChildRefs =
   | "childIds"
   | "optionIds"
   | "itemIds"
+  | "groupIds"
   | "accessoryId";
 
 /**
@@ -314,6 +342,8 @@ const SLOT_LIMITS: Record<string, number> = {
   "mediaGallery.items": 10,
   "collapsible.items": 10,
   "collapsibleItem.components": 10,
+  "overflowMenu.groups": OVERFLOW_MENU_ITEMS_LIMIT,
+  "menuGroup.components": OVERFLOW_MENU_ITEMS_LIMIT,
 };
 
 export function slotLimit(parentType: NodeType, slot: ChildSlot): number {
@@ -330,8 +360,23 @@ export const useSlotLimit = (id: NodeId) =>
     if (parent?.type === "message" && slot === "components") {
       return selectMessageComponentLimit(state);
     }
+    // The limit on items is for the whole menu, so a group gets what the others leave.
+    if (parent?.type === "menuGroup" && parent.parentId) {
+      const ids = parent.childIds.length;
+      return (
+        ids + OVERFLOW_MENU_ITEMS_LIMIT - menuItemCount(state, parent.parentId)
+      );
+    }
     return parent && slot ? slotLimit(parent.type, slot) : 1;
   });
+
+/** How many items the overflow menu has across its groups. */
+export function menuItemCount(state: DocumentData, menuId: NodeId): number {
+  return childIds(state.nodes[menuId], "groups").reduce(
+    (n, groupId) => n + childIds(state.nodes[groupId], "components").length,
+    0,
+  );
+}
 
 /** Components v2 limits all components of the message, the others its action rows. */
 function selectMessageComponentLimit(state: DocumentData) {
@@ -345,11 +390,12 @@ const NOT_COMPONENTS = new Set<NodeType>([
   "selectOption",
   "mediaGalleryItem",
   "collapsibleItem",
+  "menuGroup",
 ]);
 
 /**
  * All components under the given ones, accessories included, as the schema's `componentCount`.
- * The items of a collapsible don't count, only what's in them.
+ * The items of a collapsible don't count, only what's in them. The items of an overflow menu do.
  */
 function countComponents(state: DocumentData, ids: NodeId[]): number {
   return ids
@@ -404,7 +450,10 @@ function emptyChildren(type: NodeType) {
     case "actionRow":
     case "container":
     case "collapsibleItem":
+    case "menuGroup":
       return { childIds: [] };
+    case "overflowMenu":
+      return { groupIds: [] };
     case "section":
       return { childIds: [], accessoryId: null };
     case "selectMenu":
@@ -418,13 +467,18 @@ function emptyChildren(type: NodeType) {
 }
 
 /** The nodes that run an action set. */
-type ActionSetNode = ButtonNode | SelectOptionNode | EntitySelectNode;
+type ActionSetNode =
+  | ButtonNode
+  | SelectOptionNode
+  | EntitySelectNode
+  | MenuItemNode;
 
 function usesActionSet(node: Node): node is ActionSetNode {
   return (
     node.type === "button" ||
     node.type === "selectOption" ||
-    node.type === "entitySelect"
+    node.type === "entitySelect" ||
+    node.type === "menuItem"
   );
 }
 
@@ -812,7 +866,8 @@ export const useHasInteractiveComponents = () =>
       (node) =>
         node.type === "selectMenu" ||
         node.type === "entitySelect" ||
-        (node.type === "button" && node.style !== 5),
+        (node.type === "button" && node.style !== 5) ||
+        (node.type === "menuItem" && node.style !== 3),
     ),
   );
 

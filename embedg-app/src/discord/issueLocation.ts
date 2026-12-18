@@ -21,6 +21,8 @@ const COMPONENT_NAMES: Record<number, string> = {
   14: "Separator",
   17: "Container",
   24: "Collapsible",
+  25: "Overflow Menu",
+  26: "Menu Item",
 };
 
 const MESSAGE_FIELDS: Record<string, string> = {
@@ -51,7 +53,9 @@ function quoted(name: string, label: unknown) {
 
 function componentName(component: Value, index: number) {
   const name = COMPONENT_NAMES[component?.type as number] ?? "Component";
-  if (component?.type === 2) return quoted(name, component.label);
+  if (component?.type === 2 || component?.type === 26) {
+    return quoted(name, component.label);
+  }
 
   return `${name} ${index + 1}`;
 }
@@ -67,7 +71,14 @@ function describeComponents(list: unknown, path: Path, parts: string[]) {
   if (key === "components") {
     describeComponents(component?.components, rest, parts);
   } else if (key === "accessory") {
-    parts.push(quoted("Accessory", at(component, "accessory")?.label));
+    const accessory = at(component, "accessory");
+    parts.push(quoted("Accessory", accessory?.label));
+    const [accessoryKey, ...accessoryRest] = rest;
+    if (accessoryKey === "groups") {
+      describeEntry(accessory?.groups, "Group", accessoryRest, parts);
+    }
+  } else if (key === "groups") {
+    describeEntry(component?.groups, "Group", rest, parts);
   } else if (key === "options" && typeof rest[0] === "number") {
     parts.push(
       quoted(`Option ${rest[0] + 1}`, at(component?.options, rest[0])?.label),
@@ -79,7 +90,7 @@ function describeComponents(list: unknown, path: Path, parts: string[]) {
 
 /**
  * Names the entry along `path`, which starts at an index into `list`, and the components in it.
- * Entries are the items of a media gallery or collapsible.
+ * Entries are the items of a media gallery or collapsible and the groups of an overflow menu.
  */
 function describeEntry(
   list: unknown,
@@ -114,7 +125,7 @@ function findInEntries(
   return false;
 }
 
-/** Finds the button or select menu option that runs the action set. */
+/** Finds the button, select menu option or menu item that runs the action set. */
 function findActionSetOwner(
   list: unknown,
   setId: string,
@@ -136,10 +147,18 @@ function findActionSetOwner(
       }
     }
 
-    if (at(component, "accessory")?.action_set_id === setId) {
-      parts.push(quoted("Accessory", at(component, "accessory")?.label));
+    const accessory = at(component, "accessory");
+    if (accessory?.action_set_id === setId) {
+      parts.push(quoted("Accessory", accessory.label));
       return true;
     }
+    if (accessory) {
+      parts.push("Accessory");
+      if (findInEntries(accessory.groups, "Group", setId, parts)) return true;
+      parts.pop();
+    }
+
+    if (findInEntries(component?.groups, "Group", setId, parts)) return true;
 
     if (findActionSetOwner(component?.components, setId, parts)) return true;
 

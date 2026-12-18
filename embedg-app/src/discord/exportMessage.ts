@@ -14,10 +14,14 @@ function exportComponent(component: Json): Json {
   if (out.accessory) out.accessory = exportComponent(out.accessory as Json);
   if (Array.isArray(out.options)) out.options = out.options.map(withoutId);
   if (Array.isArray(out.items)) out.items = out.items.map(exportItem);
+  if (Array.isArray(out.groups)) out.groups = out.groups.map(exportItem);
   return out;
 }
 
-/** A media gallery or collapsible item. Only those of a collapsible hold components. */
+/**
+ * A media gallery item, collapsible item or overflow menu group. Only the last two hold
+ * components.
+ */
 function exportItem(item: Json): Json {
   const out = withoutId(item);
   if (Array.isArray(out.components)) {
@@ -28,7 +32,7 @@ function exportItem(item: Json): Json {
 
 /**
  * The message as JSON for other tools. The editor numbers embeds, fields, select options, gallery
- * items and collapsible items to tell them apart, but Discord has no `id` on those. Components keep theirs:
+ * items, collapsible items and menu groups to tell them apart, but Discord has no `id` on those. Components keep theirs:
  * Discord takes an `id` on every component.
  */
 export function exportMessage(message: Message): Json {

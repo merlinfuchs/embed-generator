@@ -16,13 +16,14 @@ Components V2 replaces regular embeds. A message uses one or the other, not both
 ## What you can build with it
 
 - **Container**: a box with an optional accent color on the left, similar to an embed, that holds other components.
-- **Section**: a block of text with an optional accessory on the right, either a thumbnail image or a button.
+- **Section**: a block of text with an accessory on the right. The accessory is a thumbnail image, a button or an overflow menu. A thumbnail can be large, medium or small. Large and medium can shrink on narrow screens to leave room for the text, or keep their size.
 - **Text display**: a paragraph of markdown text. Use several to structure longer messages.
 - **Separator**: a horizontal divider with adjustable spacing to break the message into parts.
 - **Media gallery**: up to ten images or videos shown as a grid.
 - **File**: an attached file shown inline.
 - **Collapsible**: up to ten items that members open and close. Each item has a label, an optional description and its own components. Turn on **Open by Default** to have an item start open. A collapsible can sit at the top of the message or in a container, but not inside another collapsible.
 - **Action rows**: buttons and select menus, the same [interactive components](../guides/interactive-components) you know from regular messages.
+- **Overflow menu**: a "..." button that opens a list of up to eight items. Each item runs [actions](../guides/interactive-components#actions) like a button does, or opens a link. Set an item's style to Red for actions like a ban. Put items in groups to split the list, and give a group a heading if you like. Click **Add Overflow Menu** in an action row with buttons, or pick it as a section's accessory. An overflow menu can't share a row with a select menu.
 
 A typical announcement is a container with a section for the headline and a thumbnail, a separator, a text display with the details, and an action row with a button.
 

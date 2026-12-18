@@ -190,3 +190,25 @@ func TestTextEditLimitsMentions(t *testing.T) {
 		t.Fatalf("want role mentions left out, got %+v", update.AllowedMentions)
 	}
 }
+
+func TestMenuActionItemRunsItsActionSet(t *testing.T) {
+	reply := actions.Action{Type: actions.ActionTypeTextResponse, Text: "hi"}
+	sets := &recordingActionSetStore{set: actions.ActionSet{Actions: []actions.Action{reply}}}
+	h := &ActionHandler{actionSetStore: sets, planStore: templatePlanStore{}}
+	i, f := newTestInteraction(mustInteraction(t, `{"id":"1","application_id":"2","type":3,"token":"t","version":1,
+		"guild_id":"6","channel":{"id":"4","type":0,"guild_id":"6","name":"c"},"member":{"user":{"id":"7","username":"u"},"roles":[],"permissions":"0"},
+		"data":{"component_type":26,"custom_id":"action:b"},"message":{"id":"3","channel_id":"4"}}`))
+
+	if err := h.HandleActionInteraction(f, i); err != nil {
+		t.Fatal(err)
+	}
+	if sets.setID != "b" {
+		t.Fatalf("looked up action set %q, want b", sets.setID)
+	}
+	if len(f.initial) != 1 {
+		t.Fatalf("want one response, got %+v", f.initial)
+	}
+	if msg, _ := f.initial[0].Data.(discord.MessageCreate); msg.Content != "hi" {
+		t.Fatalf("want the reply, got %+v", f.initial[0])
+	}
+}
