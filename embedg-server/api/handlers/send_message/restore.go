@@ -319,6 +319,7 @@ func linkDownloadedAttachments(data *actions.MessageWithActions, attachments []d
 			}
 			for j := range c.Items {
 				link(&c.Items[j].Media.URL)
+				linkComponents(c.Items[j].Components)
 			}
 			if c.Accessory != nil && c.Accessory.Media != nil {
 				link(&c.Accessory.Media.URL)

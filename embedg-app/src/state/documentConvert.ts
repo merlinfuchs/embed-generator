@@ -5,6 +5,9 @@ import type {
   MessageComponentAccessory,
   MessageComponentActionRow,
   MessageComponentButton,
+  MessageComponentCollapsible,
+  MessageComponentCollapsibleItem,
+  MessageComponentCollapsibleSubComponent,
   MessageComponentContainer,
   MessageComponentContainerSubComponent,
   MessageComponentFile,
@@ -39,12 +42,14 @@ export function childSlots(node: Node): ChildSlot[] {
       return ["fields"];
     case "actionRow":
     case "container":
+    case "collapsibleItem":
       return ["components"];
     case "section":
       return ["components", "accessory"];
     case "selectMenu":
       return ["options"];
     case "mediaGallery":
+    case "collapsible":
       return ["items"];
     default:
       return [];
@@ -63,6 +68,7 @@ export function childIds(node: Node | undefined, slot: ChildSlot): NodeId[] {
       return slot === "fields" ? node.fieldIds : [];
     case "actionRow":
     case "container":
+    case "collapsibleItem":
       return slot === "components" ? node.childIds : [];
     case "section":
       if (slot === "components") return node.childIds;
@@ -72,6 +78,7 @@ export function childIds(node: Node | undefined, slot: ChildSlot): NodeId[] {
     case "selectMenu":
       return slot === "options" ? node.optionIds : [];
     case "mediaGallery":
+    case "collapsible":
       return slot === "items" ? node.itemIds : [];
     default:
       return [];
@@ -89,6 +96,7 @@ export function setChildIds(node: Node, slot: ChildSlot, ids: NodeId[]) {
       return;
     case "actionRow":
     case "container":
+    case "collapsibleItem":
       if (slot === "components") node.childIds = ids;
       return;
     case "section":
@@ -99,6 +107,7 @@ export function setChildIds(node: Node, slot: ChildSlot, ids: NodeId[]) {
       if (slot === "options") node.optionIds = ids;
       return;
     case "mediaGallery":
+    case "collapsible":
       if (slot === "items") node.itemIds = ids;
       return;
     default:
@@ -187,6 +196,25 @@ export function fromMessage(message: Message): DocumentData {
       media: item.media,
       description: item.description,
       spoiler: item.spoiler,
+    };
+    return id;
+  }
+
+  function addCollapsibleItem(
+    item: MessageComponentCollapsibleItem,
+    parentId: NodeId,
+  ): NodeId {
+    const id = nodeId();
+    const childIds = item.components.map((child) => addComponent(child, id));
+    nodes[id] = {
+      type: "collapsibleItem",
+      id,
+      parentId,
+      discordId: item.id,
+      label: item.label,
+      description: item.description,
+      expanded: item.expanded,
+      childIds,
     };
     return id;
   }
@@ -341,6 +369,19 @@ export function fromMessage(message: Message): DocumentData {
         };
         break;
       }
+      case 24: {
+        const itemIds = component.items.map((item) =>
+          addCollapsibleItem(item, id),
+        );
+        nodes[id] = {
+          type: "collapsible",
+          id,
+          parentId,
+          discordId: component.id,
+          itemIds,
+        };
+        break;
+      }
     }
 
     return id;
@@ -490,6 +531,30 @@ export function toMessage(state: DocumentData): ConvertedMessage {
     };
   }
 
+  function collapsibleItem(
+    id: NodeId,
+    path: string,
+  ): MessageComponentCollapsibleItem {
+    const item = node(id);
+    if (item?.type !== "collapsibleItem")
+      throw new Error(`not a collapsible item: ${id}`);
+
+    record(id, path);
+    return {
+      id: item.discordId,
+      label: item.label,
+      description: item.description,
+      expanded: item.expanded,
+      components: item.childIds.map(
+        (childId, i) =>
+          component(
+            childId,
+            `${path}.components.${i}`,
+          ) as MessageComponentCollapsibleSubComponent,
+      ),
+    };
+  }
+
   function component(id: NodeId, path: string): MessageComponent {
     const componentNode = node(id);
     if (!componentNode) throw new Error(`unknown node: ${id}`);
@@ -630,6 +695,14 @@ export function toMessage(state: DocumentData): ConvertedMessage {
               ) as MessageComponentContainerSubComponent,
           ),
         } satisfies MessageComponentContainer;
+      case "collapsible":
+        return {
+          id: componentNode.discordId,
+          type: 24,
+          items: componentNode.itemIds.map((itemId, i) =>
+            collapsibleItem(itemId, `${path}.items.${i}`),
+          ),
+        } satisfies MessageComponentCollapsible;
       default:
         throw new Error(`not a component: ${id}`);
     }

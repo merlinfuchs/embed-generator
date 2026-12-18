@@ -48,7 +48,7 @@ export const COMPONENT_EMBED_CAPABILITIES: EditorCapabilities = {
  * own, and has no attachments for a file to show.
  */
 export const RESPONSE_MESSAGE_CAPABILITIES: EditorCapabilities = {
-  componentTypes: [1, 9, 10, 12, 14, 17],
+  componentTypes: [1, 9, 10, 12, 14, 17, 24],
   linkButtonsOnly: true,
   interactive: false,
 };

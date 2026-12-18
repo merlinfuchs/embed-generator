@@ -43,7 +43,7 @@ func pickedSelection(data discord.ComponentInteractionData) *selection {
 }
 
 // renameSelect is a copy of the components where the user, role, mentionable or channel select with
-// the custom ID has a new one. Those can be in action rows, also inside containers.
+// the custom ID has a new one. Those can be in action rows, also inside containers and collapsibles.
 func renameSelect(components []discord.LayoutComponent, customID string, newCustomID string) []discord.LayoutComponent {
 	res := slices.Clone(components)
 	for i, component := range res {
@@ -53,14 +53,33 @@ func renameSelect(components []discord.LayoutComponent, customID string, newCust
 		case discord.ContainerComponent:
 			c.Components = slices.Clone(c.Components)
 			for j, sub := range c.Components {
-				if row, ok := sub.(discord.ActionRowComponent); ok {
-					c.Components[j] = renameSelectInRow(row, customID, newCustomID)
+				switch sub := sub.(type) {
+				case discord.ActionRowComponent:
+					c.Components[j] = renameSelectInRow(sub, customID, newCustomID)
+				case discord.CollapsibleComponent:
+					c.Components[j] = renameSelectInCollapsible(sub, customID, newCustomID)
 				}
 			}
 			res[i] = c
+		case discord.CollapsibleComponent:
+			res[i] = renameSelectInCollapsible(c, customID, newCustomID)
 		}
 	}
 	return res
+}
+
+func renameSelectInCollapsible(c discord.CollapsibleComponent, customID string, newCustomID string) discord.CollapsibleComponent {
+	c.Items = slices.Clone(c.Items)
+	for i, item := range c.Items {
+		item.Components = slices.Clone(item.Components)
+		for j, sub := range item.Components {
+			if row, ok := sub.(discord.ActionRowComponent); ok {
+				item.Components[j] = renameSelectInRow(row, customID, newCustomID)
+			}
+		}
+		c.Items[i] = item
+	}
+	return c
 }
 
 func renameSelectInRow(row discord.ActionRowComponent, customID string, newCustomID string) discord.ActionRowComponent {

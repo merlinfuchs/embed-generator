@@ -201,7 +201,7 @@ func TestLinkDownloadedAttachments(t *testing.T) {
 					Type:      discord.ComponentTypeSection,
 					Accessory: &actions.ComponentWithActions{Media: &actions.UnfurledMediaItem{URL: cdn("5", "c.png")}},
 				},
-				{Items: []actions.ComponentMediaGalleryItem{{Media: actions.UnfurledMediaItem{URL: cdn("1", "a.png")}}}},
+				{Items: []actions.ComponentItem{{Media: actions.UnfurledMediaItem{URL: cdn("1", "a.png")}}}},
 				{File: &actions.UnfurledMediaItem{URL: "https://example.com/attachments/100/1/a.png"}},
 			},
 		}},

@@ -83,3 +83,62 @@ func TestParseThumbnailSize(t *testing.T) {
 		}
 	}
 }
+
+func TestParseCollapsible(t *testing.T) {
+	text := actions.ComponentWithActions{Type: discord.ComponentTypeTextDisplay, Content: "Hi"}
+	item := func(label string, components ...actions.ComponentWithActions) actions.ComponentItem {
+		return actions.ComponentItem{Label: label, Components: components}
+	}
+	collapsible := func(items ...actions.ComponentItem) actions.ComponentWithActions {
+		return actions.ComponentWithActions{Type: discord.ComponentTypeCollapsible, Items: items}
+	}
+
+	m := &ActionParser{}
+	in := collapsible(
+		actions.ComponentItem{Label: "Rules", Description: "Read first", Expanded: true, Components: []actions.ComponentWithActions{text}},
+		item("FAQ", text, text),
+	)
+	parsed, err := m.ParseMessageComponents([]actions.ComponentWithActions{in}, false)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	c := parsed[0].(discord.CollapsibleComponent)
+	if len(c.Items) != 2 || c.Items[0].Label != "Rules" || c.Items[0].Description != "Read first" || !c.Items[0].Expanded || len(c.Items[1].Components) != 2 {
+		t.Fatalf("unexpected collapsible %+v", c)
+	}
+
+	unparsed, err := m.UnparseMessageComponent(c)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if unparsed.Type != discord.ComponentTypeCollapsible || len(unparsed.Items) != 2 || unparsed.Items[0].Label != "Rules" ||
+		!unparsed.Items[0].Expanded || unparsed.Items[1].Components[1].Content != "Hi" {
+		t.Fatalf("unexpected unparsed collapsible %+v", unparsed)
+	}
+
+	// A collapsible can be inside a container.
+	container := actions.ComponentWithActions{Type: discord.ComponentTypeContainer, Components: []actions.ComponentWithActions{in}}
+	if _, err := m.ParseMessageComponents([]actions.ComponentWithActions{container}, false); err != nil {
+		t.Fatalf("collapsible in a container: %v", err)
+	}
+
+	eleven := make([]actions.ComponentItem, 11)
+	for i := range eleven {
+		eleven[i] = item("a", text)
+	}
+	invalid := map[string]actions.ComponentWithActions{
+		"no items":         collapsible(),
+		"11 items":         collapsible(eleven...),
+		"no label":         collapsible(item("", text)),
+		"long label":       collapsible(item(string(make([]rune, 101)), text)),
+		"long description": collapsible(actions.ComponentItem{Label: "a", Description: string(make([]rune, 101)), Components: []actions.ComponentWithActions{text}}),
+		"empty item":       collapsible(item("a")),
+		"nested":           collapsible(item("a", collapsible(item("b", text)))),
+		"in an action row": {Type: discord.ComponentTypeActionRow, Components: []actions.ComponentWithActions{in}},
+	}
+	for name, c := range invalid {
+		if _, err := m.ParseMessageComponents([]actions.ComponentWithActions{c}, false); err == nil {
+			t.Errorf("%s: want an error", name)
+		}
+	}
+}

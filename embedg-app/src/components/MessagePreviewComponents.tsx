@@ -4,6 +4,8 @@ import type {
   MessageComponent,
   MessageComponentActionRow,
   MessageComponentButton,
+  MessageComponentCollapsible,
+  MessageComponentCollapsibleItem,
   MessageComponentContainer,
   MessageComponentEntitySelect,
   MessageComponentFile,
@@ -411,6 +413,72 @@ function PreviewContainer({
   );
 }
 
+function PreviewCollapsibleItem({
+  item,
+}: {
+  item: MessageComponentCollapsibleItem;
+}) {
+  const [open, setOpen] = useState(item.expanded ?? false);
+  // Follows the Expanded setting while it's being edited.
+  useEffect(() => setOpen(item.expanded ?? false), [item.expanded]);
+
+  return (
+    <div className="discord-component-collapsible-item">
+      <button
+        type="button"
+        className="discord-component-collapsible-header"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <div className="discord-component-collapsible-text">
+          <div className="discord-component-collapsible-label">
+            {item.label}
+          </div>
+          {item.description && (
+            <div className="discord-component-collapsible-description">
+              {item.description}
+            </div>
+          )}
+        </div>
+        <svg
+          className={clsx(
+            "discord-component-collapsible-chevron",
+            open && "discord-component-collapsible-chevron-open",
+          )}
+          viewBox="0 0 20 20"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path
+            fillRule="evenodd"
+            d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z"
+            clipRule="evenodd"
+          />
+        </svg>
+      </button>
+      {open && (
+        <div className="discord-component-collapsible-content">
+          <PreviewComponents components={item.components} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PreviewCollapsible({
+  collapsible,
+}: {
+  collapsible: MessageComponentCollapsible;
+}) {
+  return (
+    <div className="discord-component-collapsible">
+      {collapsible.items.map((item) => (
+        <PreviewCollapsibleItem key={item.id} item={item} />
+      ))}
+    </div>
+  );
+}
+
 function PreviewComponent({ component }: { component: MessageComponent }) {
   switch (component.type) {
     case 1:
@@ -429,6 +497,8 @@ function PreviewComponent({ component }: { component: MessageComponent }) {
       return <PreviewSeparator separator={component} />;
     case 17:
       return <PreviewContainer container={component} />;
+    case 24:
+      return <PreviewCollapsible collapsible={component} />;
     default:
       return null;
   }

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/merlinfuchs/embed-generator/embedg-server/access"
@@ -231,9 +232,62 @@ func (m *ActionParser) ParseMessageComponent(data actions.ComponentWithActions, 
 		}
 
 		return c, nil
+	case discord.ComponentTypeCollapsible:
+		return m.parseCollapsible(data, allowInteractive)
 	default:
 		return nil, errors.New("invalid component type")
 	}
+}
+
+// Discord's limits for a collapsible.
+const (
+	maxCollapsibleItems       = 10
+	maxCollapsibleItemTextLen = 100
+)
+
+// parseCollapsible builds a collapsible. It can't be inside another one, which the component types
+// of its items enforce.
+func (m *ActionParser) parseCollapsible(data actions.ComponentWithActions, allowInteractive bool) (discord.Component, error) {
+	if len(data.Items) < 1 || len(data.Items) > maxCollapsibleItems {
+		return nil, fmt.Errorf("a collapsible needs between 1 and %d items", maxCollapsibleItems)
+	}
+
+	c := discord.CollapsibleComponent{
+		ID:    data.ID,
+		Items: make([]discord.CollapsibleItem, 0, len(data.Items)),
+	}
+	for i, item := range data.Items {
+		if n := utf8.RuneCountInString(item.Label); n < 1 || n > maxCollapsibleItemTextLen {
+			return nil, fmt.Errorf("the label of collapsible item %d must be between 1 and %d characters long", i+1, maxCollapsibleItemTextLen)
+		}
+		if utf8.RuneCountInString(item.Description) > maxCollapsibleItemTextLen {
+			return nil, fmt.Errorf("the description of collapsible item %d can't be longer than %d characters", i+1, maxCollapsibleItemTextLen)
+		}
+		if len(item.Components) == 0 {
+			return nil, fmt.Errorf("collapsible item %d has no components", i+1)
+		}
+
+		components := make([]discord.CollapsibleSubComponent, 0, len(item.Components))
+		for _, component := range item.Components {
+			parsed, err := m.ParseMessageComponent(component, allowInteractive)
+			if err != nil {
+				return nil, err
+			}
+			sub, ok := parsed.(discord.CollapsibleSubComponent)
+			if !ok {
+				return nil, fmt.Errorf("component type %T cannot be used inside a collapsible", parsed)
+			}
+			components = append(components, sub)
+		}
+
+		c.Items = append(c.Items, discord.CollapsibleItem{
+			Label:       item.Label,
+			Description: item.Description,
+			Components:  components,
+			Expanded:    item.Expanded,
+		})
+	}
+	return c, nil
 }
 
 // parseEntitySelect builds a user, role, mentionable or channel select.
@@ -411,9 +465,9 @@ func (m *ActionParser) UnparseMessageComponent(data discord.Component) (actions.
 			Size:        int(c.Size),
 		}, nil
 	case discord.MediaGalleryComponent:
-		items := make([]actions.ComponentMediaGalleryItem, 0, len(c.Items))
+		items := make([]actions.ComponentItem, 0, len(c.Items))
 		for _, item := range c.Items {
-			items = append(items, actions.ComponentMediaGalleryItem{
+			items = append(items, actions.ComponentItem{
 				Media:       actions.UnfurledMediaItem{URL: item.Media.URL},
 				Description: item.Description,
 				Spoiler:     item.Spoiler,
@@ -451,6 +505,29 @@ func (m *ActionParser) UnparseMessageComponent(data discord.Component) (actions.
 			Components:  components,
 			AccentColor: c.AccentColor,
 			Spoiler:     c.Spoiler,
+		}, nil
+	case discord.CollapsibleComponent:
+		items := make([]actions.ComponentItem, 0, len(c.Items))
+		for _, item := range c.Items {
+			components := make([]actions.ComponentWithActions, 0, len(item.Components))
+			for _, comp := range item.Components {
+				parsed, err := m.UnparseMessageComponent(comp)
+				if err != nil {
+					return actions.ComponentWithActions{}, err
+				}
+				components = append(components, parsed)
+			}
+			items = append(items, actions.ComponentItem{
+				Label:       item.Label,
+				Description: item.Description,
+				Expanded:    item.Expanded,
+				Components:  components,
+			})
+		}
+
+		return actions.ComponentWithActions{
+			Type:  discord.ComponentTypeCollapsible,
+			Items: items,
 		}, nil
 	default:
 		return actions.ComponentWithActions{}, fmt.Errorf("invalid component type: %T", c)

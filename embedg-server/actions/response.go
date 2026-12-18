@@ -138,10 +138,7 @@ func checkLength(what, s string, max int) error {
 
 func hasInteractive(components []ComponentWithActions) bool {
 	for _, c := range components {
-		if c.Interactive() || hasInteractive(c.Components) {
-			return true
-		}
-		if c.Accessory != nil && c.Accessory.Interactive() {
+		if c.Interactive() || hasInteractive(c.Children()) {
 			return true
 		}
 	}
@@ -149,12 +146,10 @@ func hasInteractive(components []ComponentWithActions) bool {
 }
 
 func componentCount(components []ComponentWithActions) int {
+	// The items of a collapsible don't count, only what's in them.
 	n := len(components)
 	for _, c := range components {
-		n += componentCount(c.Components)
-		if c.Accessory != nil {
-			n++
-		}
+		n += componentCount(c.Children())
 	}
 	return n
 }
@@ -165,7 +160,7 @@ func textDisplaysLength(components []ComponentWithActions) int {
 		if c.Type == discord.ComponentTypeTextDisplay {
 			n += utf8.RuneCountInString(c.Content)
 		}
-		n += textDisplaysLength(c.Components)
+		n += textDisplaysLength(c.Children())
 	}
 	return n
 }

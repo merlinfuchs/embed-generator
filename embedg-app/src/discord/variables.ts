@@ -184,7 +184,8 @@ function visitMessageTexts(
     for (const media of [c.media, c.file]) if (media) map(media, ["url"]);
     for (const item of c.items ?? []) {
       if (item.media) map(item.media, ["url"]);
-      map(item, ["description"]);
+      map(item, ["description", "label"]);
+      for (const child of item.components ?? []) component(child);
     }
     if (c.accessory) component(c.accessory);
     for (const child of c.components ?? []) component(child);

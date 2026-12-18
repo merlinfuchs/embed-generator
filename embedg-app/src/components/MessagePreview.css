@@ -1272,6 +1272,72 @@ I don't think this is used anywhere, but I'm keeping it here just in case.
   margin: 0;
 }
 
+/* Items stacked in one rounded box, each opening on its own. */
+.discord-component-collapsible {
+  border: 1px solid rgba(78, 80, 88, 0.48);
+  border-radius: 8px;
+  max-width: 520px;
+  overflow: hidden;
+}
+
+.discord-component-collapsible-item + .discord-component-collapsible-item {
+  border-top: 1px solid rgba(78, 80, 88, 0.48);
+}
+
+.discord-component-collapsible-header {
+  align-items: center;
+  background-color: rgba(78, 80, 88, 0.16);
+  color: #f2f3f5;
+  cursor: pointer;
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  text-align: left;
+  width: 100%;
+}
+
+.discord-component-collapsible-header:hover {
+  background-color: rgba(78, 80, 88, 0.3);
+}
+
+.discord-component-collapsible-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.discord-component-collapsible-label {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.discord-component-collapsible-description {
+  color: #b5bac1;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.discord-component-collapsible-chevron {
+  color: #b5bac1;
+  flex: 0 0 auto;
+  height: 20px;
+  transition: transform 0.15s;
+  width: 20px;
+}
+
+.discord-component-collapsible-chevron-open {
+  transform: rotate(180deg);
+}
+
+.discord-component-collapsible-content {
+  padding: 4px 12px 8px;
+}
+
+.discord-component-collapsible-content > .discord-components {
+  margin: 0;
+}
+
 .discord-component-section {
   container: discord-section / inline-size;
   display: flex;

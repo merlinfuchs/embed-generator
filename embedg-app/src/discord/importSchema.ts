@@ -443,6 +443,39 @@ export const componentSeparatorSchema = z.object({
 
 export type ComponentSeparator = z.infer<typeof componentSeparatorSchema>;
 
+export const componentCollapsibleItemSchema = z.object({
+  id: uniqueIdSchema,
+  label: z.preprocess((d) => d ?? undefined, z.string().default("")),
+  description: z.preprocess((d) => d || undefined, z.optional(z.string())),
+  expanded: z.preprocess((d) => d ?? undefined, z.optional(z.boolean())),
+  components: z.preprocess(
+    (d) => d ?? undefined,
+    z
+      .array(
+        z.union([
+          componentActionRowSchema,
+          componentTextDisplaySchema,
+          componentSectionSchema,
+          componentMediaGallerySchema,
+          componentSeparatorSchema,
+          componentFileSchema,
+        ]),
+      )
+      .default([]),
+  ),
+});
+
+export const componentCollapsibleSchema = z.object({
+  id: uniqueIdSchema,
+  type: z.literal(24),
+  items: z.preprocess(
+    (d) => d ?? undefined,
+    z.array(componentCollapsibleItemSchema).default([]),
+  ),
+});
+
+export type ComponentCollapsible = z.infer<typeof componentCollapsibleSchema>;
+
 export const componentContainerSchema = z.object({
   id: uniqueIdSchema,
   type: z.literal(17),
@@ -455,6 +488,7 @@ export const componentContainerSchema = z.object({
         componentMediaGallerySchema,
         componentSeparatorSchema,
         componentFileSchema,
+        componentCollapsibleSchema,
       ]),
     )
     .default([]),
@@ -475,6 +509,7 @@ export const componentSchema = z.union([
   componentFileSchema,
   componentSeparatorSchema,
   componentContainerSchema,
+  componentCollapsibleSchema,
 ]);
 
 export const messageContentSchema = z.preprocess(
@@ -763,6 +798,13 @@ export function collectActionSetIds(components: any[], ids: Set<string>) {
 
     if (component.components) {
       collectActionSetIds(component.components, ids);
+    }
+
+    // The items of a collapsible hold components, those of a media gallery don't.
+    for (const item of component.items ?? []) {
+      if (item.components) {
+        collectActionSetIds(item.components, ids);
+      }
     }
   }
 }
