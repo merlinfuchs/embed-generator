@@ -54,3 +54,32 @@ func TestParseMessageComponentsWithoutInteractive(t *testing.T) {
 		t.Fatalf("with the bot: %v", err)
 	}
 }
+
+func TestParseThumbnailSize(t *testing.T) {
+	thumbnail := func(size int) actions.ComponentWithActions {
+		return actions.ComponentWithActions{Type: discord.ComponentTypeThumbnail, Media: &actions.UnfurledMediaItem{URL: "https://example.com/a.png"}, Size: size}
+	}
+
+	m := &ActionParser{}
+	parsed, err := m.ParseMessageComponent(thumbnail(int(discord.ThumbnailSizeSmall)), false)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got := parsed.(discord.ThumbnailComponent).Size; got != discord.ThumbnailSizeSmall {
+		t.Fatalf("size = %d, want %d", got, discord.ThumbnailSizeSmall)
+	}
+
+	unparsed, err := m.UnparseMessageComponent(parsed)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if unparsed.Size != int(discord.ThumbnailSizeSmall) {
+		t.Fatalf("unparsed size = %d, want %d", unparsed.Size, discord.ThumbnailSizeSmall)
+	}
+
+	for _, size := range []int{-1, 5} {
+		if _, err := m.ParseMessageComponent(thumbnail(size), false); err == nil {
+			t.Fatalf("size %d: want an error", size)
+		}
+	}
+}

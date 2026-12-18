@@ -5,6 +5,7 @@ import {
   useNodeActions,
   useDocumentStoreApi,
 } from "../state/document";
+import type { ThumbnailSize } from "../discord/schema";
 import { nodeField, nodeScope } from "../state/validationError";
 import CheckBox from "./CheckBox";
 import EditorComponentCollapsable from "./EditorComponentCollapsable";
@@ -79,6 +80,27 @@ export default function EditorComponentThumbnail({
           className="flex-auto"
           validationPath={nodeField<ThumbnailNode>(id, "description")}
         />
+        <div>
+          <div className="uppercase text-mist-300 text-sm font-medium mb-1.5">
+            Size
+          </div>
+          <select
+            aria-label="Size"
+            className="bg-ink-900 rounded-lg p-2 w-full font-light cursor-pointer text-white"
+            value={(data.size ?? 0).toString()}
+            onChange={(v) =>
+              update<ThumbnailNode>(id, {
+                size: parseInt(v.target.value, 10) as ThumbnailSize,
+              })
+            }
+          >
+            <option value="0">Large, smaller on narrow screens</option>
+            <option value="1">Large</option>
+            <option value="2">Medium, smaller on narrow screens</option>
+            <option value="3">Medium</option>
+            <option value="4">Small</option>
+          </select>
+        </div>
       </div>
     </EditorComponentCollapsable>
   );

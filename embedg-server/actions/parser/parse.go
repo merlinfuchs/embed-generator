@@ -171,11 +171,15 @@ func (m *ActionParser) ParseMessageComponent(data actions.ComponentWithActions, 
 		if data.Media == nil {
 			return nil, errors.New("media is required for thumbnail component")
 		}
+		if data.Size < int(discord.ThumbnailSizeLargeResponsive) || data.Size > int(discord.ThumbnailSizeSmall) {
+			return nil, fmt.Errorf("invalid thumbnail size %d", data.Size)
+		}
 
 		return discord.ThumbnailComponent{
 			Media:       discord.UnfurledMediaItem{URL: data.Media.URL},
 			Description: data.Description,
 			Spoiler:     data.Spoiler,
+			Size:        discord.ThumbnailSize(data.Size),
 		}, nil
 	case discord.ComponentTypeMediaGallery:
 		items := make([]discord.MediaGalleryItem, len(data.Items))
@@ -403,6 +407,8 @@ func (m *ActionParser) UnparseMessageComponent(data discord.Component) (actions.
 			Type:        discord.ComponentTypeThumbnail,
 			Media:       &actions.UnfurledMediaItem{URL: c.Media.URL},
 			Description: c.Description,
+			Spoiler:     c.Spoiler,
+			Size:        int(c.Size),
 		}, nil
 	case discord.MediaGalleryComponent:
 		items := make([]actions.ComponentMediaGalleryItem, 0, len(c.Items))

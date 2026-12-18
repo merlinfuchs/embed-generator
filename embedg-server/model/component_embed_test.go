@@ -68,6 +68,15 @@ func TestParseComponentEmbed(t *testing.T) {
 			wantErr: true,
 		},
 		{
+			name:    "thumbnail with a size",
+			payload: `{"component":{"type":17,"components":[{"type":9,"components":[{"type":10,"content":"Hi"}],"accessory":{"type":11,"media":{"url":"https://message.style/a.png"},"size":4}}]}}`,
+		},
+		{
+			name:    "thumbnail with an unknown size",
+			payload: `{"component":{"type":17,"components":[{"type":9,"components":[{"type":10,"content":"Hi"}],"accessory":{"type":11,"media":{"url":"https://message.style/a.png"},"size":5}}]}}`,
+			wantErr: true,
+		},
+		{
 			name:    "media url with a bad scheme",
 			payload: `{"component":{"type":17,"components":[{"type":12,"items":[{"media":{"url":"javascript:alert(1)"}}]}]}}`,
 			wantErr: true,

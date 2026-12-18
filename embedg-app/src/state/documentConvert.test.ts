@@ -77,6 +77,7 @@ const componentsV2Message = parse({
             type: 11,
             media: { url: "https://message.style/thumb.png" },
             description: "thumb",
+            size: 3,
           },
         },
         { type: 10, content: "Standalone text" },

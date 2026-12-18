@@ -1273,6 +1273,7 @@ I don't think this is used anywhere, but I'm keeping it here just in case.
 }
 
 .discord-component-section {
+  container: discord-section / inline-size;
   display: flex;
   gap: 8px;
   justify-content: space-between;
@@ -1287,11 +1288,35 @@ I don't think this is used anywhere, but I'm keeping it here just in case.
   flex: 0 0 auto;
 }
 
+/* Discord's sizes. The responsive ones (0 and 2) drop a size when the section is narrow. */
 .discord-component-thumbnail {
   border-radius: 8px;
-  max-height: 80px;
-  max-width: 80px;
+  height: 85px;
   object-fit: cover;
+  width: 85px;
+}
+
+.discord-component-thumbnail[data-size="2"],
+.discord-component-thumbnail[data-size="3"] {
+  height: 60px;
+  width: 60px;
+}
+
+.discord-component-thumbnail[data-size="4"] {
+  height: 40px;
+  width: 40px;
+}
+
+@container discord-section (max-width: 360px) {
+  .discord-component-thumbnail[data-size="0"] {
+    height: 60px;
+    width: 60px;
+  }
+
+  .discord-component-thumbnail[data-size="2"] {
+    height: 40px;
+    width: 40px;
+  }
 }
 
 .discord-component-gallery {

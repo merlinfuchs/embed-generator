@@ -378,6 +378,18 @@ export const componentThumbnailSchema = z.object({
   media: unfurledMediaItemSchema,
   description: z.preprocess((d) => d ?? undefined, z.optional(z.string())),
   spoiler: z.preprocess((d) => d ?? undefined, z.optional(z.boolean())),
+  size: z.preprocess(
+    (d) => d ?? undefined,
+    z.optional(
+      z.union([
+        z.literal(0),
+        z.literal(1),
+        z.literal(2),
+        z.literal(3),
+        z.literal(4),
+      ]),
+    ),
+  ),
 });
 
 export type ComponentThumbnail = z.infer<typeof componentThumbnailSchema>;
