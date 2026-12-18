@@ -26,7 +26,8 @@ Features (feature | what it means for the user | free or paid):
 - Visual editor with a live preview | see the message the way Discord shows it before sending | free
 - Send through a webhook without logging in | post with any name and avatar, no bot needed | free
 - Send to a channel through the bot (Channel mode) | pick a server and channel instead of pasting a webhook URL | free
-- Components V2 layouts: containers, sections, separators, media galleries | messages that look more like a page than an embed | free
+- Components V2 layouts: containers, sections, separators, media galleries, thumbnails in three sizes, collapsibles that members open and close | messages that look more like a page than an embed | free
+- Overflow menus in Components V2: a "..." button with up to 8 items that run actions or open links | moderation or extra options without a row of buttons | free
 - Buttons and select menus with actions: add, remove, or toggle roles, reply, send a DM, edit the message, check a permission | role menus and self-service replies without another bot | free, more actions per component on paid plans
 - Role actions for other members: give, take, or toggle a role for the member in a custom command's User argument, a form's User Select field, or the members picked in a User Select, up to 10 at a time | a /give-role command for moderators | free
 - Check Conditions action: replaces Check Permissions, which keeps working for actions that have it. Up to 10 conditions per action, all have to pass. Has Permissions, Has All Roles, and Has None of the Roles check whoever used it or a picked member. Isn't Whoever Uses It needs a picked member. Ranks Below Whoever Uses It and Text Matches need Premium | "only members without the Verified role", "can't /warn yourself or someone above you" | free, two conditions paid
@@ -35,7 +36,7 @@ Features (feature | what it means for the user | free or paid):
 - Build the reply message inside the action instead of picking a saved message | one less saved message per reply | paid
 - Saved messages | reuse a message instead of rebuilding it | free, more on paid plans
 - Earlier versions of a saved message, kept when it's overwritten | go back to an older version | paid
-- Forms | pop-ups that ask members for text, to pick users, roles, channels, or from options (select menus, radio buttons, checkboxes), or show text such as instructions, opened from a button, select menu, or custom command, with the answers used in the reply | free, more forms on paid plans
+- Forms | pop-ups that ask members for text, to pick users, roles, channels, a color, or from options (select menus, radio buttons, checkboxes), or show text such as instructions, opened from a button, select menu, or custom command, with the answers used in the reply | free, more forms on paid plans
 - Send form answers to another tool (Zapier, n8n, Make, your own server) with the Send Answers to URL action | applications and reports end up in a spreadsheet or workflow without another bot | paid. One URL per form, signed with a per-form signing secret
 - Variables like the member's name or the server's member count, written in single braces like {user.mention}, with conditions and functions inside the braces | the message fills in details when it goes out | free
 - Scheduled messages: once, on a regular interval, or on a list of dates, with a calendar view | post on time without being online | one-time free, 1 recurring free, more on paid plans

@@ -175,5 +175,15 @@ func (r textRenderer) component(component *ComponentWithActions) error {
 		}
 	}
 
+	for i := range component.Groups {
+		group := &component.Groups[i]
+		if err := r.text(&group.Label); err != nil {
+			return err
+		}
+		if err := r.components(group.Components); err != nil {
+			return err
+		}
+	}
+
 	return r.components(component.Components)
 }

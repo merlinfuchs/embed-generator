@@ -128,6 +128,42 @@ const componentsV2Message = parse({
         { label: "FAQ", components: [{ type: 10, content: "Ask away" }] },
       ],
     },
+    {
+      type: 1,
+      components: [
+        { type: 2, style: 2, label: "Warn" },
+        {
+          type: 25,
+          groups: [
+            {
+              label: "More",
+              components: [
+                { type: 26, style: 1, label: "Kick", description: "Remove" },
+                { type: 26, style: 2, label: "Ban", disabled: true },
+              ],
+            },
+            {
+              components: [
+                {
+                  type: 26,
+                  style: 3,
+                  label: "History",
+                  url: "https://message.style",
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      type: 9,
+      components: [{ type: 10, content: "With a menu accessory" }],
+      accessory: {
+        type: 25,
+        groups: [{ components: [{ type: 26, style: 1, label: "Edit" }] }],
+      },
+    },
   ],
 });
 

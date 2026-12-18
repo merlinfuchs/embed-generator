@@ -7,6 +7,7 @@ import EditorComponentCollapsible from "./EditorComponentCollapsible";
 import EditorComponentContainer from "./EditorComponentContainer";
 import EditorComponentFile from "./EditorComponentFile";
 import EditorComponentMediaGallery from "./EditorComponentMediaGallery";
+import EditorComponentOverflowMenu from "./EditorComponentOverflowMenu";
 import EditorComponentSection from "./EditorComponentSection";
 import EditorComponentEntitySelect from "./EditorComponentEntitySelect";
 import EditorComponentSelectMenu from "./EditorComponentSelectMenu";
@@ -37,6 +38,7 @@ const EDITORS = {
   selectMenu: [EditorComponentSelectMenu, null],
   entitySelect: [EditorComponentEntitySelect, null],
   thumbnail: [EditorComponentThumbnail, null],
+  overflowMenu: [EditorComponentOverflowMenu, null],
 } as const;
 
 export default function EditorComponentEntry({ id, root, title }: Props) {
