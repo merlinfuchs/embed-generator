@@ -171,10 +171,7 @@ func UserSelectActionSets(components []ComponentWithActions) map[string]bool {
 			if (c.Type == discord.ComponentTypeUserSelectMenu || c.Type == discord.ComponentTypeMentionableSelectMenu) && c.ActionSetID != "" {
 				res[c.ActionSetID] = true
 			}
-			walk(c.Components)
-			if c.Accessory != nil {
-				walk([]ComponentWithActions{*c.Accessory})
-			}
+			walk(c.Children())
 		}
 	}
 	walk(components)

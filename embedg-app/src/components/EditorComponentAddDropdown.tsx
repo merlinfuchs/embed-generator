@@ -10,9 +10,11 @@ import { useState } from "react";
 import { useEditorCapabilities } from "../state/editorCapabilities";
 import Picker, { PickerOption, pickerTriggerProps } from "./Picker";
 import { ENTITY_SELECT_NAMES } from "../discord/entitySelect";
+import { addCollapsibleItem } from "../state/collapsible";
 
 interface Props {
-  context: "root" | "container";
+  /** Where the component goes. A collapsible can't be inside another one. */
+  context: "root" | "container" | "collapsibleItem";
   parentId: NodeId;
   disabled?: boolean;
   size?: "small" | "large";
@@ -26,7 +28,8 @@ export default function EditorComponentAddDropdown({
 }: Props) {
   const [open, setOpen] = useState(false);
 
-  const { insert } = useDocumentStoreApi().getState();
+  const store = useDocumentStoreApi();
+  const { insert } = store.getState();
 
   function addComponent(node: NewNode) {
     insert(parentId, "components", "end", node);
@@ -51,6 +54,14 @@ export default function EditorComponentAddDropdown({
       type: "thumbnail",
       media: { url: "" },
     });
+    setOpen(false);
+  }
+
+  function addCollapsible() {
+    const collapsibleId = insert(parentId, "components", "end", {
+      type: "collapsible",
+    });
+    addCollapsibleItem(store.getState(), collapsibleId);
     setOpen(false);
   }
 
@@ -109,9 +120,17 @@ export default function EditorComponentAddDropdown({
       rootOnly: true,
       node: { type: "container" } as NewNode,
     },
+    {
+      label: "Collapsible",
+      type: 24,
+      v2Only: true,
+      notInCollapsible: true,
+      handler: addCollapsible,
+    },
   ].filter((c) => {
     if (c.v2Only && !componentsV2Enabled) return false;
     if (c.rootOnly && context !== "root") return false;
+    if (c.notInCollapsible && context === "collapsibleItem") return false;
     if (allowedTypes && !allowedTypes.includes(c.type)) return false;
     if (c.interactiveOnly && !interactive) return false;
 

@@ -53,6 +53,20 @@ func TestCheckResponseMessage(t *testing.T) {
 		{name: "components v2 with content", msg: MessageWithActions{Flags: v2, Content: "hi", Components: []ComponentWithActions{{Type: discord.ComponentTypeTextDisplay, Content: "hi"}}}},
 		{name: "components v2 without components", msg: MessageWithActions{Flags: v2}},
 		{
+			name: "button with actions in a collapsible",
+			msg: MessageWithActions{Flags: v2, Components: []ComponentWithActions{{
+				Type:  discord.ComponentTypeCollapsible,
+				Items: []ComponentItem{{Label: "a", Components: []ComponentWithActions{actionRow}}},
+			}}},
+		},
+		{
+			name: "text displays in a collapsible too long",
+			msg: MessageWithActions{Flags: v2, Components: []ComponentWithActions{
+				{Type: discord.ComponentTypeTextDisplay, Content: strings.Repeat("a", 3000)},
+				{Type: discord.ComponentTypeCollapsible, Items: []ComponentItem{{Label: "a", Components: []ComponentWithActions{{Type: discord.ComponentTypeTextDisplay, Content: strings.Repeat("a", 1001)}}}}},
+			}},
+		},
+		{
 			name: "text displays too long",
 			msg: MessageWithActions{Flags: v2, Components: []ComponentWithActions{
 				{Type: discord.ComponentTypeTextDisplay, Content: strings.Repeat("a", 3000)},
@@ -68,5 +82,20 @@ func TestCheckResponseMessage(t *testing.T) {
 				t.Fatalf("want ok=%v, got %v", tt.ok, err)
 			}
 		})
+	}
+}
+
+func TestComponentCountOfCollapsibles(t *testing.T) {
+	text := ComponentWithActions{Type: discord.ComponentTypeTextDisplay, Content: "hi"}
+	// The collapsible and its three text displays count, its two items don't.
+	components := []ComponentWithActions{{
+		Type: discord.ComponentTypeCollapsible,
+		Items: []ComponentItem{
+			{Label: "a", Components: []ComponentWithActions{text, text}},
+			{Label: "b", Components: []ComponentWithActions{text}},
+		},
+	}}
+	if n := componentCount(components); n != 4 {
+		t.Fatalf("want 4 components, got %d", n)
 	}
 }

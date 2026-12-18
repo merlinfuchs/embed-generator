@@ -136,6 +136,44 @@ test("accessories count towards the 40 components", () => {
   expect(messageSchema.safeParse(message(11)).success).toBe(false);
 });
 
+test("collapsible items don't count towards the 40 components, what's in them does", () => {
+  // Each collapsible is 1 component with 3 items of 1 text display each, so 4 components.
+  const collapsible = {
+    type: 24,
+    items: [1, 2, 3].map((n) => ({
+      label: `Item ${n}`,
+      components: [{ type: 10, content: "a" }],
+    })),
+  };
+  const message = (collapsibles: number) => ({
+    content: "",
+    flags: COMPONENTS_V2_FLAG,
+    embeds: [],
+    components: Array.from({ length: collapsibles }, () => collapsible),
+  });
+
+  expect(messageSchema.safeParse(message(10)).success).toBe(true);
+  expect(messageSchema.safeParse(message(11)).success).toBe(false);
+});
+
+test("a collapsible can't be inside another one", () => {
+  const inner = {
+    type: 24,
+    items: [{ label: "b", components: [{ type: 10, content: "a" }] }],
+  };
+  const message = {
+    content: "",
+    flags: COMPONENTS_V2_FLAG,
+    embeds: [],
+    components: [{ type: 24, items: [{ label: "a", components: [inner] }] }],
+  };
+
+  expect(messageSchema.safeParse(message).success).toBe(false);
+  expect(
+    messageSchema.safeParse({ ...message, components: [inner] }).success,
+  ).toBe(true);
+});
+
 test("a message without components v2 can have 5 action rows", () => {
   const row = {
     type: 1,

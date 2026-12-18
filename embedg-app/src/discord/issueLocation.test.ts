@@ -91,6 +91,47 @@ test("names components, embeds and message fields", () => {
   expect(describeIssueLocation(message, ["components"])).toBe("Components");
 });
 
+test("names components inside collapsible items", () => {
+  const withCollapsible = {
+    components: [
+      {
+        type: 24,
+        items: [
+          { label: "Rules", components: [{ type: 10, content: "" }] },
+          {
+            label: "Roles",
+            components: [
+              {
+                type: 1,
+                components: [
+                  { type: 2, style: 1, label: "Get", action_set_id: "a" },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+
+  expect(
+    describeIssueLocation(withCollapsible, [
+      "components",
+      0,
+      "items",
+      0,
+      "components",
+      0,
+      "content",
+    ]),
+  ).toBe('Collapsible 1 › Item 1 "Rules" › Text Display 1');
+  expect(
+    describeIssueLocation(withCollapsible, ["actions", "a", "actions", 0]),
+  ).toBe(
+    'Collapsible 1 › Item 2 "Roles" › Action Row 1 › Button "Get" › Actions',
+  );
+});
+
 test("gives up on paths it has no name for", () => {
   expect(describeIssueLocation(message, [])).toBeNull();
   expect(describeIssueLocation(message, ["flags"])).toBeNull();

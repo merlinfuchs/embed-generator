@@ -99,6 +99,33 @@ const componentsV2Message = parse({
           components: [{ type: 10, content: "With a button accessory" }],
           accessory: { type: 2, style: 1, label: "Accessory" },
         },
+        {
+          type: 24,
+          items: [
+            {
+              label: "In container",
+              components: [{ type: 10, content: "Hidden text" }],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      type: 24,
+      items: [
+        {
+          label: "Rules",
+          description: "Read before posting",
+          expanded: true,
+          components: [
+            { type: 10, content: "Be nice" },
+            {
+              type: 1,
+              components: [{ type: 2, style: 1, label: "In collapsible" }],
+            },
+          ],
+        },
+        { label: "FAQ", components: [{ type: 10, content: "Ask away" }] },
       ],
     },
   ],

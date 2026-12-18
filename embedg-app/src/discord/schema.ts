@@ -518,6 +518,42 @@ export type MessageComponentSeparator = z.infer<
   typeof componentSeparatorSchema
 >;
 
+/** What a collapsible item holds: what a container holds, except another collapsible. */
+export const componentCollapsibleSubComponentSchema = z.union([
+  componentActionRowSchema,
+  componentTextDisplaySchema,
+  componentSectionSchema,
+  componentMediaGallerySchema,
+  componentSeparatorSchema,
+  componentFileSchema,
+]);
+
+export type MessageComponentCollapsibleSubComponent = z.infer<
+  typeof componentCollapsibleSubComponentSchema
+>;
+
+export const componentCollapsibleItemSchema = z.object({
+  id: uniqueIdSchema.default(() => getUniqueId()),
+  label: z.string().min(1).max(100),
+  description: z.optional(z.string().max(100)),
+  expanded: z.optional(z.boolean()),
+  components: z.array(componentCollapsibleSubComponentSchema).min(1).max(10),
+});
+
+export type MessageComponentCollapsibleItem = z.infer<
+  typeof componentCollapsibleItemSchema
+>;
+
+export const componentCollapsibleSchema = z.object({
+  id: uniqueIdSchema.default(() => getUniqueId()),
+  type: z.literal(24),
+  items: z.array(componentCollapsibleItemSchema).min(1).max(10),
+});
+
+export type MessageComponentCollapsible = z.infer<
+  typeof componentCollapsibleSchema
+>;
+
 export const componentContainerSubComponentSchema = z.union([
   componentActionRowSchema,
   componentTextDisplaySchema,
@@ -525,6 +561,7 @@ export const componentContainerSubComponentSchema = z.union([
   componentMediaGallerySchema,
   componentSeparatorSchema,
   componentFileSchema,
+  componentCollapsibleSchema,
 ]);
 
 export type MessageComponentContainerSubComponent = z.infer<
@@ -555,6 +592,7 @@ export const componentSchema = z.union([
   componentFileSchema,
   componentSeparatorSchema,
   componentContainerSchema,
+  componentCollapsibleSchema,
 ]);
 
 export type MessageComponent = z.infer<typeof componentSchema>;
@@ -613,12 +651,20 @@ export const ACTION_ROWS_LIMIT = 5;
 /** How many components Discord allows in a components v2 message, nested ones included. */
 export const COMPONENTS_V2_LIMIT = 40;
 
-/** All components, nested ones and accessories included, as Discord counts them. */
+/**
+ * All components, nested ones and accessories included, as Discord counts them. The items of a
+ * collapsible don't count, only what's in them.
+ */
 function componentCount(components: MessageComponent[]): number {
   return components.reduce((count, component) => {
     count += 1;
     if ("components" in component) {
       count += componentCount(component.components);
+    }
+    if (component.type === 24) {
+      for (const item of component.items) {
+        count += componentCount(item.components);
+      }
     }
     if ("accessory" in component && component.accessory) {
       count += 1;
@@ -638,6 +684,11 @@ function textDisplays(
     }
     if ("components" in component) {
       return textDisplays(component.components, [...path, i, "components"]);
+    }
+    if (component.type === 24) {
+      return component.items.flatMap((item, j) =>
+        textDisplays(item.components, [...path, i, "items", j, "components"]),
+      );
     }
     return [];
   });

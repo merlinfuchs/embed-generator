@@ -147,3 +147,30 @@ func TestEntitySelectResetChangesCustomID(t *testing.T) {
 		})
 	}
 }
+
+func TestRenameSelectInCollapsibles(t *testing.T) {
+	row := func(customID string) discord.ActionRowComponent {
+		return discord.ActionRowComponent{Components: []discord.ActionRowSubComponent{discord.UserSelectMenuComponent{CustomID: customID}}}
+	}
+	collapsible := func(customID string) discord.CollapsibleComponent {
+		return discord.CollapsibleComponent{Items: []discord.CollapsibleItem{{Label: "a", Components: []discord.CollapsibleSubComponent{row(customID)}}}}
+	}
+	components := []discord.LayoutComponent{
+		collapsible("a"),
+		discord.ContainerComponent{Components: []discord.ContainerSubComponent{collapsible("a")}},
+	}
+
+	renamed := renameSelect(components, "a", "b")
+	inCollapsible := func(c discord.CollapsibleComponent) string {
+		return c.Items[0].Components[0].(discord.ActionRowComponent).Components[0].(discord.UserSelectMenuComponent).CustomID
+	}
+	if got := inCollapsible(renamed[0].(discord.CollapsibleComponent)); got != "b" {
+		t.Errorf("top level collapsible: got %q", got)
+	}
+	if got := inCollapsible(renamed[1].(discord.ContainerComponent).Components[0].(discord.CollapsibleComponent)); got != "b" {
+		t.Errorf("collapsible in a container: got %q", got)
+	}
+	if got := inCollapsible(components[0].(discord.CollapsibleComponent)); got != "a" {
+		t.Errorf("the original changed to %q", got)
+	}
+}

@@ -160,7 +160,11 @@ func (r textRenderer) component(component *ComponentWithActions) error {
 	}
 
 	for i := range component.Items {
-		if err := r.texts(&component.Items[i].Media.URL, &component.Items[i].Description); err != nil {
+		item := &component.Items[i]
+		if err := r.texts(&item.Media.URL, &item.Description, &item.Label); err != nil {
+			return err
+		}
+		if err := r.components(item.Components); err != nil {
 			return err
 		}
 	}

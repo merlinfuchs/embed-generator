@@ -239,8 +239,8 @@ type ComponentWithActions struct {
 	Media       *UnfurledMediaItem `json:"media,omitempty"`
 	Size        int                `json:"size,omitempty"`
 
-	// Media Gallery
-	Items []ComponentMediaGalleryItem `json:"items,omitempty"`
+	// Media Gallery & Collapsible
+	Items []ComponentItem `json:"items,omitempty"`
 
 	// File
 	File *UnfurledMediaItem `json:"file,omitempty"`
@@ -326,10 +326,37 @@ type ComponentSelectOptionWithActions struct {
 	ActionSetID string                  `json:"action_set_id"`
 }
 
-type ComponentMediaGalleryItem struct {
-	Media       UnfurledMediaItem `json:"media"`
-	Description string            `json:"description,omitempty"`
-	Spoiler     bool              `json:"spoiler,omitempty"`
+// ComponentItem is an item of a media gallery or a collapsible. Both use "items" in Discord's JSON,
+// and only share the description.
+type ComponentItem struct {
+	Description string `json:"description,omitempty"`
+
+	// Media Gallery
+	Media   UnfurledMediaItem `json:"media,omitzero"`
+	Spoiler bool              `json:"spoiler,omitempty"`
+
+	// Collapsible
+	Label      string                 `json:"label,omitempty"`
+	Expanded   bool                   `json:"expanded,omitempty"`
+	Components []ComponentWithActions `json:"components,omitempty"`
+}
+
+// Children is every component directly under the component: the components of an action row,
+// section or container, the accessory of a section, and the components of each collapsible item.
+func (c ComponentWithActions) Children() []ComponentWithActions {
+	if c.Accessory == nil && c.Type != discord.ComponentTypeCollapsible {
+		return c.Components
+	}
+	res := slices.Clone(c.Components)
+	if c.Accessory != nil {
+		res = append(res, *c.Accessory)
+	}
+	if c.Type == discord.ComponentTypeCollapsible {
+		for _, item := range c.Items {
+			res = append(res, item.Components...)
+		}
+	}
+	return res
 }
 
 type ActionType int

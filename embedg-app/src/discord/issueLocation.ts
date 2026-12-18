@@ -20,6 +20,7 @@ const COMPONENT_NAMES: Record<number, string> = {
   13: "File",
   14: "Separator",
   17: "Container",
+  24: "Collapsible",
 };
 
 const MESSAGE_FIELDS: Record<string, string> = {
@@ -72,7 +73,12 @@ function describeComponents(list: unknown, path: Path, parts: string[]) {
       quoted(`Option ${rest[0] + 1}`, at(component?.options, rest[0])?.label),
     );
   } else if (key === "items" && typeof rest[0] === "number") {
-    parts.push(`Item ${rest[0] + 1}`);
+    const [itemIndex, itemKey, ...itemRest] = rest;
+    const item = at(component?.items, itemIndex);
+    parts.push(quoted(`Item ${itemIndex + 1}`, item?.label));
+    if (itemKey === "components") {
+      describeComponents(item?.components, itemRest, parts);
+    }
   }
 }
 
@@ -104,6 +110,14 @@ function findActionSetOwner(
     }
 
     if (findActionSetOwner(component?.components, setId, parts)) return true;
+
+    if (Array.isArray(component?.items)) {
+      for (const [i, item] of component.items.entries()) {
+        parts.push(quoted(`Item ${i + 1}`, item?.label));
+        if (findActionSetOwner(item?.components, setId, parts)) return true;
+        parts.pop();
+      }
+    }
 
     parts.pop();
   }

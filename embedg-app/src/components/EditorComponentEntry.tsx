@@ -3,6 +3,7 @@ import clsx from "clsx";
 import { type NodeId, useNode } from "../state/document";
 import EditorComponentActionRow from "./EditorComponentActionRow";
 import EditorComponentButton from "./EditorComponentButton";
+import EditorComponentCollapsible from "./EditorComponentCollapsible";
 import EditorComponentContainer from "./EditorComponentContainer";
 import EditorComponentFile from "./EditorComponentFile";
 import EditorComponentMediaGallery from "./EditorComponentMediaGallery";
@@ -28,6 +29,7 @@ const EDITORS = {
   textDisplay: [EditorComponentTextDisplay, CARD],
   separator: [EditorComponentSeparator, CARD],
   file: [EditorComponentFile, CARD],
+  collapsible: [EditorComponentCollapsible, PADDED],
   // A container brings its own card, accent bar included.
   container: [EditorComponentContainer, null],
   // Only ever nested, so they have no top level styling of their own.

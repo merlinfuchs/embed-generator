@@ -450,7 +450,9 @@ function hasInteractive(components: MessageComponent[]): boolean {
       (c.type >= 5 && c.type <= 8) ||
       (c.type === 2 && c.style !== 5) ||
       ("accessory" in c && hasInteractive([c.accessory])) ||
-      ("components" in c && hasInteractive(c.components)),
+      ("components" in c && hasInteractive(c.components)) ||
+      (c.type === 24 &&
+        c.items.some((item) => hasInteractive(item.components))),
   );
 }
 
