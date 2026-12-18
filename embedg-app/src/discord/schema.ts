@@ -929,7 +929,8 @@ function refineMessage(
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["components", i, "components", j],
-          message: "Overflow menus only work in Components V2 messages. Turn on Components V2 or remove the menu.",
+          message:
+            "Overflow menus only work in Components V2 messages. Turn on Components V2 or remove the menu.",
         });
       });
     });
