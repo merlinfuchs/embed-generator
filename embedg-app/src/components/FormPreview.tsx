@@ -3,6 +3,7 @@ import type { FormFieldWire } from "../api/wire";
 import { fieldType } from "./FormFields";
 import { Markup } from "./MessagePreviewComponents";
 import "./MessagePreview.css";
+import { colorIntToHex } from "../util/discord";
 import { revealSpoiler } from "../util/spoiler";
 
 /** What a select menu shows while nothing is picked, or what is picked by default. */
@@ -102,7 +103,7 @@ function FieldInput({ field }: { field: FormFieldWire }) {
     const color =
       field.default_color === undefined
         ? undefined
-        : `#${field.default_color.toString(16).padStart(6, "0")}`;
+        : colorIntToHex(field.default_color);
     return (
       <div className="flex items-center gap-3 rounded bg-[#1e1f22] border border-black/30 px-3 py-2.5">
         <div
