@@ -1,3 +1,4 @@
+import { ChevronDownIcon } from "@heroicons/react/20/solid";
 import clsx from "clsx";
 import { type ReactNode, useContext, useEffect, useState } from "react";
 import type {
@@ -419,8 +420,6 @@ function PreviewCollapsibleItem({
   item: MessageComponentCollapsibleItem;
 }) {
   const [open, setOpen] = useState(item.expanded ?? false);
-  // Follows the Expanded setting while it's being edited.
-  useEffect(() => setOpen(item.expanded ?? false), [item.expanded]);
 
   return (
     <div className="discord-component-collapsible-item">
@@ -440,21 +439,13 @@ function PreviewCollapsibleItem({
             </div>
           )}
         </div>
-        <svg
+        <ChevronDownIcon
           className={clsx(
             "discord-component-collapsible-chevron",
             open && "discord-component-collapsible-chevron-open",
           )}
-          viewBox="0 0 20 20"
-          fill="currentColor"
           aria-hidden="true"
-        >
-          <path
-            fillRule="evenodd"
-            d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z"
-            clipRule="evenodd"
-          />
-        </svg>
+        />
       </button>
       {open && (
         <div className="discord-component-collapsible-content">
@@ -473,7 +464,11 @@ function PreviewCollapsible({
   return (
     <div className="discord-component-collapsible">
       {collapsible.items.map((item) => (
-        <PreviewCollapsibleItem key={item.id} item={item} />
+        // A new key when Open by Default changes starts the item over in its new state.
+        <PreviewCollapsibleItem
+          key={`${item.id}:${!!item.expanded}`}
+          item={item}
+        />
       ))}
     </div>
   );

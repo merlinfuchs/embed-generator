@@ -652,25 +652,33 @@ export const ACTION_ROWS_LIMIT = 5;
 export const COMPONENTS_V2_LIMIT = 40;
 
 /**
+ * Every component directly under the component: the components of an action row, section or
+ * container, the accessory of a section, and the components of each collapsible item.
+ */
+export function childComponents(
+  component: MessageComponent,
+): MessageComponent[] {
+  const children: MessageComponent[] =
+    "components" in component ? [...component.components] : [];
+  if ("accessory" in component && component.accessory) {
+    children.push(component.accessory);
+  }
+  if (component.type === 24) {
+    for (const item of component.items) children.push(...item.components);
+  }
+  return children;
+}
+
+/**
  * All components, nested ones and accessories included, as Discord counts them. The items of a
  * collapsible don't count, only what's in them.
  */
 function componentCount(components: MessageComponent[]): number {
-  return components.reduce((count, component) => {
-    count += 1;
-    if ("components" in component) {
-      count += componentCount(component.components);
-    }
-    if (component.type === 24) {
-      for (const item of component.items) {
-        count += componentCount(item.components);
-      }
-    }
-    if ("accessory" in component && component.accessory) {
-      count += 1;
-    }
-    return count;
-  }, 0);
+  return components.reduce(
+    (count, component) =>
+      count + 1 + componentCount(childComponents(component)),
+    0,
+  );
 }
 
 /** Every text display in the components, with the path to it. */

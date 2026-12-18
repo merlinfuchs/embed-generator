@@ -1268,7 +1268,8 @@ I don't think this is used anywhere, but I'm keeping it here just in case.
   padding: 8px 12px;
 }
 
-.discord-component-container > .discord-components {
+/* Nested ones sit inside a container or collapsible, which has its own spacing. */
+.discord-components .discord-components {
   margin: 0;
 }
 
@@ -1330,10 +1331,6 @@ I don't think this is used anywhere, but I'm keeping it here just in case.
 
 .discord-component-collapsible-content {
   padding-bottom: 12px;
-}
-
-.discord-component-collapsible-content > .discord-components {
-  margin: 0;
 }
 
 .discord-component-section {

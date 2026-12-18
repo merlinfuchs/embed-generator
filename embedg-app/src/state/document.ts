@@ -340,24 +340,21 @@ function selectMessageComponentLimit(state: DocumentData) {
     : ACTION_ROWS_LIMIT;
 }
 
+/** The nodes that sit under a component without being components themselves. */
+const NOT_COMPONENTS = new Set<NodeType>([
+  "selectOption",
+  "mediaGalleryItem",
+  "collapsibleItem",
+]);
+
 /**
  * All components under the given ones, accessories included, as the schema's `componentCount`.
  * The items of a collapsible don't count, only what's in them.
  */
 function countComponents(state: DocumentData, ids: NodeId[]): number {
-  let count = 0;
-  for (const id of ids) {
-    const node = state.nodes[id];
-    count += 1 + countComponents(state, childIds(node, "components"));
-    count += childIds(node, "accessory").length;
-    for (const itemId of childIds(node, "items")) {
-      const item = state.nodes[itemId];
-      if (item?.type === "collapsibleItem") {
-        count += countComponents(state, item.childIds);
-      }
-    }
-  }
-  return count;
+  return ids
+    .flatMap((id) => descendants(state.nodes, id))
+    .filter((id) => !NOT_COMPONENTS.has(state.nodes[id].type)).length;
 }
 
 /** The message's components against their limit, counted the way the limit counts them. */

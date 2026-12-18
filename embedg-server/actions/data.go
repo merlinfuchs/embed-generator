@@ -344,17 +344,13 @@ type ComponentItem struct {
 // Children is every component directly under the component: the components of an action row,
 // section or container, the accessory of a section, and the components of each collapsible item.
 func (c ComponentWithActions) Children() []ComponentWithActions {
-	if c.Accessory == nil && c.Type != discord.ComponentTypeCollapsible {
-		return c.Components
-	}
 	res := slices.Clone(c.Components)
 	if c.Accessory != nil {
 		res = append(res, *c.Accessory)
 	}
-	if c.Type == discord.ComponentTypeCollapsible {
-		for _, item := range c.Items {
-			res = append(res, item.Components...)
-		}
+	// Only the items of a collapsible have components, those of a media gallery don't.
+	for _, item := range c.Items {
+		res = append(res, item.Components...)
 	}
 	return res
 }
