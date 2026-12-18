@@ -342,8 +342,6 @@ const SLOT_LIMITS: Record<string, number> = {
   "mediaGallery.items": 10,
   "collapsible.items": 10,
   "collapsibleItem.components": 10,
-  "overflowMenu.groups": OVERFLOW_MENU_ITEMS_LIMIT,
-  "menuGroup.components": OVERFLOW_MENU_ITEMS_LIMIT,
 };
 
 export function slotLimit(parentType: NodeType, slot: ChildSlot): number {
@@ -360,23 +358,33 @@ export const useSlotLimit = (id: NodeId) =>
     if (parent?.type === "message" && slot === "components") {
       return selectMessageComponentLimit(state);
     }
-    // The limit on items is for the whole menu, so a group gets what the others leave.
-    if (parent?.type === "menuGroup" && parent.parentId) {
-      const ids = parent.childIds.length;
-      return (
-        ids + OVERFLOW_MENU_ITEMS_LIMIT - menuItemCount(state, parent.parentId)
-      );
+    // The limit on items is for the whole menu, so a copy only fits into what's left of it.
+    const menuId =
+      parent?.type === "overflowMenu"
+        ? parent.id
+        : parent?.type === "menuGroup"
+          ? parent.parentId
+          : null;
+    if (parent && slot && menuId) {
+      const copied = node.type === "menuGroup" ? node.childIds.length : 1;
+      const siblings = childIds(parent, slot).length;
+      return menuItemsLeft(state, menuId) >= copied ? siblings + 1 : siblings;
     }
     return parent && slot ? slotLimit(parent.type, slot) : 1;
   });
 
-/** How many items the overflow menu has across its groups. */
-export function menuItemCount(state: DocumentData, menuId: NodeId): number {
-  return childIds(state.nodes[menuId], "groups").reduce(
+/** How many more items fit into the overflow menu, across all its groups. */
+function menuItemsLeft(state: DocumentData, menuId: NodeId): number {
+  const items = childIds(state.nodes[menuId], "groups").reduce(
     (n, groupId) => n + childIds(state.nodes[groupId], "components").length,
     0,
   );
+  return OVERFLOW_MENU_ITEMS_LIMIT - items;
 }
+
+/** How many more items fit into the overflow menu, for its add buttons. */
+export const useMenuItemsLeft = (menuId: NodeId) =>
+  useDocument((state) => menuItemsLeft(state, menuId));
 
 /** Components v2 limits all components of the message, the others its action rows. */
 function selectMessageComponentLimit(state: DocumentData) {

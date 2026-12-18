@@ -247,7 +247,9 @@ func (m *ActionParser) ParseMessageComponent(data actions.ComponentWithActions, 
 	case discord.ComponentTypeCollapsible:
 		return m.parseCollapsible(data, allowInteractive)
 	case discord.ComponentTypeOverflowMenu:
-		return parseOverflowMenu(data, allowInteractive)
+		return m.parseOverflowMenu(data, allowInteractive)
+	case discord.ComponentTypeMenuActionItem:
+		return parseMenuActionItem(data)
 	default:
 		return nil, errors.New("invalid component type")
 	}
@@ -263,9 +265,10 @@ const (
 
 // parseOverflowMenu builds an overflow menu. Its items run action sets like buttons do, or open a
 // link.
-func parseOverflowMenu(data actions.ComponentWithActions, allowInteractive bool) (discord.Component, error) {
-	if len(data.Groups) < 1 || len(data.Groups) > maxOverflowMenuItems {
-		return nil, fmt.Errorf("an overflow menu needs between 1 and %d groups", maxOverflowMenuItems)
+func (m *ActionParser) parseOverflowMenu(data actions.ComponentWithActions, allowInteractive bool) (discord.Component, error) {
+	// Each group needs an item, so the limit on items limits the groups too.
+	if len(data.Groups) < 1 {
+		return nil, errors.New("an overflow menu needs at least 1 group")
 	}
 
 	menu := discord.OverflowMenuComponent{
@@ -287,11 +290,15 @@ func parseOverflowMenu(data actions.ComponentWithActions, allowInteractive bool)
 		}
 		for _, item := range group.Components {
 			items++
-			parsed, err := parseMenuActionItem(item, allowInteractive)
+			parsed, err := m.ParseMessageComponent(item, allowInteractive)
 			if err != nil {
 				return nil, err
 			}
-			g.Components = append(g.Components, parsed)
+			menuItem, ok := parsed.(discord.MenuActionItemComponent)
+			if !ok {
+				return nil, fmt.Errorf("component type %T cannot be used in an overflow menu", parsed)
+			}
+			g.Components = append(g.Components, menuItem)
 		}
 		menu.Groups = append(menu.Groups, g)
 	}
@@ -301,26 +308,20 @@ func parseOverflowMenu(data actions.ComponentWithActions, allowInteractive bool)
 	return menu, nil
 }
 
-func parseMenuActionItem(data actions.ComponentWithActions, allowInteractive bool) (discord.MenuActionItemComponent, error) {
-	if data.Type != discord.ComponentTypeMenuActionItem {
-		return discord.MenuActionItemComponent{}, fmt.Errorf("component type %d cannot be used in an overflow menu", data.Type)
-	}
-	if !allowInteractive && data.Interactive() {
-		return discord.MenuActionItemComponent{}, ErrInteractiveNotAllowed
-	}
-
+// parseMenuActionItem builds an item of an overflow menu, the only place one can be.
+func parseMenuActionItem(data actions.ComponentWithActions) (discord.Component, error) {
 	style := discord.MenuActionItemStyle(data.Style)
 	if style == 0 {
 		style = discord.MenuActionItemStyleDefault
 	}
 	if style < discord.MenuActionItemStyleDefault || style > discord.MenuActionItemStyleLink {
-		return discord.MenuActionItemComponent{}, fmt.Errorf("invalid menu item style %d", data.Style)
+		return nil, fmt.Errorf("invalid menu item style %d", data.Style)
 	}
 	if n := utf8.RuneCountInString(data.Label); n < 1 || n > maxOverflowMenuLabelLen {
-		return discord.MenuActionItemComponent{}, fmt.Errorf("the label of a menu item must be between 1 and %d characters long", maxOverflowMenuLabelLen)
+		return nil, fmt.Errorf("the label of a menu item must be between 1 and %d characters long", maxOverflowMenuLabelLen)
 	}
 	if utf8.RuneCountInString(data.Description) > maxMenuItemDescriptionLen {
-		return discord.MenuActionItemComponent{}, fmt.Errorf("the description of a menu item can't be longer than %d characters", maxMenuItemDescriptionLen)
+		return nil, fmt.Errorf("the description of a menu item can't be longer than %d characters", maxMenuItemDescriptionLen)
 	}
 
 	item := discord.MenuActionItemComponent{
@@ -332,7 +333,7 @@ func parseMenuActionItem(data actions.ComponentWithActions, allowInteractive boo
 	}
 	if style == discord.MenuActionItemStyleLink {
 		if data.URL == "" || len(data.URL) > maxMenuItemURLLen {
-			return discord.MenuActionItemComponent{}, fmt.Errorf("a link menu item needs a URL of up to %d characters", maxMenuItemURLLen)
+			return nil, fmt.Errorf("a link menu item needs a URL of up to %d characters", maxMenuItemURLLen)
 		}
 		item.URL = data.URL
 	} else {

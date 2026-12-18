@@ -5,10 +5,8 @@ import {
   type OverflowMenuNode,
   useChildIds,
   useNodeActions,
-  slotLimit,
   useDocumentStoreApi,
-  useDocument,
-  menuItemCount,
+  useMenuItemsLeft,
 } from "../state/document";
 import { useEditorCapabilities } from "../state/editorCapabilities";
 import { addMenuGroup } from "../state/overflowMenu";
@@ -31,13 +29,11 @@ export default function EditorComponentOverflowMenu({
   size = "medium",
 }: Props) {
   const groupIds = useChildIds(id, "groups");
-  const items = useDocument((state) => menuItemCount(state, id));
+  const itemsLeft = useMenuItemsLeft(id);
+  const items = OVERFLOW_MENU_ITEMS_LIMIT - itemsLeft;
   const actions = useNodeActions(id);
   const store = useDocumentStoreApi();
   const { interactive } = useEditorCapabilities();
-  const canAdd =
-    groupIds.length < slotLimit("overflowMenu", "groups") &&
-    items < OVERFLOW_MENU_ITEMS_LIMIT;
 
   return (
     <div className={clsx(CARD, "border-2 border-ink-500")}>
@@ -58,7 +54,7 @@ export default function EditorComponentOverflowMenu({
           <EditorSlotButtons
             addLabel="Add Group"
             clearLabel="Clear Groups"
-            canAdd={canAdd}
+            canAdd={itemsLeft > 0}
             onAdd={() => addMenuGroup(store.getState(), id, interactive)}
             onClear={() => store.getState().removeChildren(id, "groups")}
           />

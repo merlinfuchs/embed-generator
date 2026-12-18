@@ -5,16 +5,14 @@ import {
   useNode,
   useNodeActions,
   useDocumentStoreApi,
-  useDocument,
-  menuItemCount,
+  useMenuItemsLeft,
 } from "../state/document";
 import { useEditorCapabilities } from "../state/editorCapabilities";
 import { addMenuItem } from "../state/overflowMenu";
 import { nodeField, nodeScope } from "../state/validationError";
 import { AutoAnimate } from "../util/autoAnimate";
-import { OVERFLOW_MENU_ITEMS_LIMIT } from "../discord/schema";
 import EditorComponentCollapsable from "./EditorComponentCollapsable";
-import EditorComponentMenuItem from "./EditorComponentMenuItem";
+import EditorComponentButton, { MENU_ITEM_KIND } from "./EditorComponentButton";
 import EditorInput from "./EditorInput";
 import EditorSlotButtons from "./EditorSlotButtons";
 
@@ -32,9 +30,7 @@ export default function EditorComponentMenuGroup({
   const actions = useNodeActions(id);
   const store = useDocumentStoreApi();
   const { interactive } = useEditorCapabilities();
-  const items = useDocument((state) =>
-    data?.parentId ? menuItemCount(state, data.parentId) : 0,
-  );
+  const itemsLeft = useMenuItemsLeft(data?.parentId ?? "");
 
   if (!data) return null;
 
@@ -62,12 +58,17 @@ export default function EditorComponentMenuGroup({
       </div>
       <AutoAnimate>
         {childIds.map((childId) => (
-          <EditorComponentMenuItem key={childId} id={childId} />
+          <EditorComponentButton
+            key={childId}
+            id={childId}
+            title="Item"
+            kind={MENU_ITEM_KIND}
+          />
         ))}
         <EditorSlotButtons
           addLabel="Add Item"
           clearLabel="Clear Items"
-          canAdd={items < OVERFLOW_MENU_ITEMS_LIMIT}
+          canAdd={itemsLeft > 0}
           onAdd={() => addMenuItem(store.getState(), id, interactive)}
           onClear={() => store.getState().removeChildren(id, "components")}
         />

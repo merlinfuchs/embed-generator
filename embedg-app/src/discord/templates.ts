@@ -7,7 +7,6 @@ import {
   childComponents,
   COMPONENTS_V2_FLAG,
   type Message,
-  type MessageComponent,
 } from "./schema";
 
 export type TemplateFormat = "componentsV2" | "embeds";

@@ -168,14 +168,22 @@ I don't think this is used anywhere, but I'm keeping it here just in case.
   font-weight: 500;
   cursor: pointer;
   text-decoration: none;
+  width: 100%;
+  background: none;
+  border: none;
+  font-family: inherit;
+  text-align: left;
 }
 
-.discord-overflow-menu-popout a.discord-overflow-menu-item {
+/* Beats the link style of the message text. */
+.discord-overflow-menu-popout a.discord-overflow-menu-item,
+.discord-overflow-menu-popout a.discord-overflow-menu-item:hover {
   color: #f2f3f5;
+  font-weight: 500;
   text-decoration: none;
 }
 
-.discord-overflow-menu-item:hover {
+.discord-overflow-menu-item[data-active] {
   background-color: rgba(78, 80, 88, 0.3);
 }
 

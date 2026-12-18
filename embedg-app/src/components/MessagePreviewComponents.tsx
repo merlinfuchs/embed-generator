@@ -1,6 +1,6 @@
 import { ChevronDownIcon } from "@heroicons/react/20/solid";
 import clsx from "clsx";
-import { type ReactNode, useContext, useEffect, useRef, useState } from "react";
+import { type ReactNode, useContext, useEffect, useState } from "react";
 import type {
   MessageComponent,
   MessageComponentActionRow,
@@ -37,6 +37,7 @@ import {
   resolvePreviewUrl,
   usePreviewUrl,
 } from "../state/attachments";
+import Picker, { PickerItem, PickerOption, pickerTriggerProps } from "./Picker";
 import Twemoji from "./Twemoji";
 
 const buttonColors = {
@@ -117,7 +118,13 @@ export function PreviewButton({ button }: { button: MessageComponentButton }) {
   return <div className={className}>{content}</div>;
 }
 
-function PreviewMenuItem({ item }: { item: MessageComponentMenuItem }) {
+function PreviewMenuItem({
+  item,
+  onPick,
+}: {
+  item: MessageComponentMenuItem;
+  onPick: () => void;
+}) {
   const className = clsx(
     "discord-overflow-menu-item",
     item.style === 2 && "discord-overflow-menu-item-danger",
@@ -139,38 +146,47 @@ function PreviewMenuItem({ item }: { item: MessageComponentMenuItem }) {
 
   if (item.style === 3) {
     return (
-      <a
-        className={className}
-        target="_blank"
-        href={safeHref(item.url)}
-        rel="noreferrer"
-      >
-        {content}
-        <LaunchIcon />
-      </a>
+      <PickerItem disabled={item.disabled}>
+        {(props) => (
+          <a
+            {...props}
+            className={className}
+            target="_blank"
+            href={safeHref(item.url)}
+            rel="noreferrer"
+            onClick={onPick}
+          >
+            {content}
+            <LaunchIcon />
+          </a>
+        )}
+      </PickerItem>
     );
   }
-  return <div className={className}>{content}</div>;
+  return (
+    <PickerOption
+      disabled={item.disabled}
+      className={className}
+      onClick={onPick}
+    >
+      {content}
+    </PickerOption>
+  );
 }
 
-/** A "..." button that opens the menu below it, closed again by a click anywhere else. */
+/** A "..." button that opens the menu below it, closed again by picking an item. */
 function PreviewOverflowMenu({ menu }: { menu: MessageComponentOverflowMenu }) {
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [open]);
 
   return (
-    <div className="discord-overflow-menu" ref={ref}>
+    <Picker
+      open={open}
+      onOpenChange={setOpen}
+      className="discord-overflow-menu"
+    >
       <button
         type="button"
+        {...pickerTriggerProps}
         aria-label="More options"
         aria-expanded={open}
         className="discord-button discord-button-hoverable discord-button-secondary discord-overflow-menu-button"
@@ -193,13 +209,17 @@ function PreviewOverflowMenu({ menu }: { menu: MessageComponentOverflowMenu }) {
                 </div>
               )}
               {group.components.map((item) => (
-                <PreviewMenuItem key={item.id} item={item} />
+                <PreviewMenuItem
+                  key={item.id}
+                  item={item}
+                  onPick={() => setOpen(false)}
+                />
               ))}
             </div>
           ))}
         </div>
       )}
-    </div>
+    </Picker>
   );
 }
 
