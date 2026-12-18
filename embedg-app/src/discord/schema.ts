@@ -435,7 +435,7 @@ export const componentMenuItemSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["url"],
-        message: "A link item needs a URL",
+        message: "A Direct Link item needs a URL",
       });
     }
   });
@@ -503,7 +503,7 @@ export const componentActionRowSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["components"],
-        message: "An overflow menu can only be in a row with buttons",
+        message: "An overflow menu can't share a row with a select menu",
       });
     }
   });
@@ -929,7 +929,7 @@ function refineMessage(
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["components", i, "components", j],
-          message: "Overflow menus only work in Components V2 messages",
+          message: "Overflow menus only work in Components V2 messages. Turn on Components V2 or remove the menu.",
         });
       });
     });

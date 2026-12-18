@@ -72,7 +72,7 @@ export default function EditorComponentsV2Toggle() {
       {componentsV2DisableModal && (
         <ConfirmModal
           title="Are you sure that you want to disable Components V2?"
-          subTitle="This will change the way the editor works and will remove everything except button and select menu rows outside of containers."
+          subTitle="This changes the way the editor works. Only the button and select menu rows outside of containers stay, without their overflow menus."
           onClose={() => setComponentsV2DisableModal(false)}
           onConfirm={toggleComponentsV2}
         >
