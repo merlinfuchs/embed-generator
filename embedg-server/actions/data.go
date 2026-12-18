@@ -237,6 +237,7 @@ type ComponentWithActions struct {
 	// Thumbnail
 	Description string             `json:"description,omitempty"`
 	Media       *UnfurledMediaItem `json:"media,omitempty"`
+	Size        int                `json:"size,omitempty"`
 
 	// Media Gallery
 	Items []ComponentMediaGalleryItem `json:"items,omitempty"`

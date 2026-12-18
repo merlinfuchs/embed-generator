@@ -25,6 +25,7 @@ import type {
   MessageActionSet,
   EntitySelectType,
   MessageComponentButtonStyle,
+  ThumbnailSize,
   UnfurledMediaItem,
 } from "../discord/schema";
 import {
@@ -164,6 +165,7 @@ export type ThumbnailNode = BaseNode & {
   media: UnfurledMediaItem;
   description?: string;
   spoiler?: boolean;
+  size?: ThumbnailSize;
 };
 
 export type MediaGalleryNode = BaseNode & {

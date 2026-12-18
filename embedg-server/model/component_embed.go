@@ -44,6 +44,7 @@ type ComponentEmbedComponent struct {
 	Media       *ComponentEmbedMedia `json:"media,omitempty"`
 	Description string               `json:"description,omitempty"`
 	Spoiler     bool                 `json:"spoiler,omitempty"`
+	Size        int                  `json:"size,omitempty"`
 
 	// Media gallery.
 	Items []ComponentEmbedGalleryItem `json:"items,omitempty"`
@@ -169,7 +170,7 @@ var componentEmbedFields = map[int][]string{
 	2:  {"style", "label", "url", "emoji", "disabled"},
 	9:  {"components", "accessory"},
 	10: {"content"},
-	11: {"media", "description", "spoiler"},
+	11: {"media", "description", "spoiler", "size"},
 	12: {"items"},
 	14: {"divider", "spacing"},
 	17: {"components", "accent_color", "spoiler"},
@@ -232,6 +233,9 @@ func validateComponentEmbedComponent(c ComponentEmbedComponent, allowedTypes []i
 		if err := validateComponentEmbedURL(c.Media.URL); err != nil {
 			return fmt.Errorf("thumbnail media: %w", err)
 		}
+		if c.Size < 0 || c.Size > 4 {
+			return fmt.Errorf("thumbnail size %d is invalid", c.Size)
+		}
 	case 12: // media gallery
 		if len(c.Items) == 0 || len(c.Items) > 10 {
 			return fmt.Errorf("media gallery must have between 1 and 10 items")
@@ -268,6 +272,7 @@ func componentEmbedUnusedFields(c ComponentEmbedComponent) error {
 		{"media", c.Media != nil},
 		{"description", c.Description != ""},
 		{"spoiler", c.Spoiler},
+		{"size", c.Size != 0},
 		{"items", len(c.Items) != 0},
 		{"divider", c.Divider != nil},
 		{"spacing", c.Spacing != 0},
