@@ -72,14 +72,46 @@ function describeComponents(list: unknown, path: Path, parts: string[]) {
     parts.push(
       quoted(`Option ${rest[0] + 1}`, at(component?.options, rest[0])?.label),
     );
-  } else if (key === "items" && typeof rest[0] === "number") {
-    const [itemIndex, itemKey, ...itemRest] = rest;
-    const item = at(component?.items, itemIndex);
-    parts.push(quoted(`Item ${itemIndex + 1}`, item?.label));
-    if (itemKey === "components") {
-      describeComponents(item?.components, itemRest, parts);
-    }
+  } else if (key === "items") {
+    describeEntry(component?.items, "Item", rest, parts);
   }
+}
+
+/**
+ * Names the entry along `path`, which starts at an index into `list`, and the components in it.
+ * Entries are the items of a media gallery or collapsible.
+ */
+function describeEntry(
+  list: unknown,
+  noun: string,
+  path: Path,
+  parts: string[],
+) {
+  const [index, key, ...rest] = path;
+  if (typeof index !== "number") return;
+
+  const entry = at(list, index);
+  parts.push(quoted(`${noun} ${index + 1}`, entry?.label));
+  if (key === "components") {
+    describeComponents(entry?.components, rest, parts);
+  }
+}
+
+/** Finds the entry of `list` with a component that runs the action set. */
+function findInEntries(
+  list: unknown,
+  noun: string,
+  setId: string,
+  parts: string[],
+): boolean {
+  if (!Array.isArray(list)) return false;
+
+  for (const [i, entry] of list.entries()) {
+    parts.push(quoted(`${noun} ${i + 1}`, entry?.label));
+    if (findActionSetOwner(entry?.components, setId, parts)) return true;
+    parts.pop();
+  }
+  return false;
 }
 
 /** Finds the button or select menu option that runs the action set. */
@@ -111,13 +143,7 @@ function findActionSetOwner(
 
     if (findActionSetOwner(component?.components, setId, parts)) return true;
 
-    if (Array.isArray(component?.items)) {
-      for (const [i, item] of component.items.entries()) {
-        parts.push(quoted(`Item ${i + 1}`, item?.label));
-        if (findActionSetOwner(item?.components, setId, parts)) return true;
-        parts.pop();
-      }
-    }
+    if (findInEntries(component?.items, "Item", setId, parts)) return true;
 
     parts.pop();
   }

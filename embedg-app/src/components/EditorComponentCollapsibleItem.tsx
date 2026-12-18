@@ -1,21 +1,16 @@
-import { NESTED_CARD } from "./editorCard";
 import {
   type CollapsibleItemNode,
   type NodeId,
-  useChildIds,
   useNode,
   useNodeActions,
   slotLimit,
   useDocumentStoreApi,
 } from "../state/document";
-import { nodeField, nodeScope, slotScope } from "../state/validationError";
-import { AutoAnimate } from "../util/autoAnimate";
+import { nodeField, nodeScope } from "../state/validationError";
 import CheckBox from "./CheckBox";
-import Collapsable from "./Collapsable";
-import EditorComponentAddDropdown from "./EditorComponentAddDropdown";
 import EditorComponentCollapsable from "./EditorComponentCollapsable";
-import EditorComponentEntry from "./EditorComponentEntry";
 import EditorInput from "./EditorInput";
+import EditorNestedComponents from "./EditorNestedComponents";
 
 interface Props {
   id: NodeId;
@@ -27,10 +22,8 @@ export default function EditorComponentCollapsibleItem({
   title = "Item",
 }: Props) {
   const data = useNode<CollapsibleItemNode>(id);
-  const childIds = useChildIds(id, "components");
   const actions = useNodeActions(id);
-  const { update, removeChildren } = useDocumentStoreApi().getState();
-  const limit = slotLimit("collapsibleItem", "components");
+  const { update } = useDocumentStoreApi().getState();
 
   if (!data) return null;
 
@@ -76,38 +69,11 @@ export default function EditorComponentCollapsibleItem({
           validationPath={nodeField<CollapsibleItemNode>(id, "description")}
         />
       </div>
-      <Collapsable
-        id={`${id}.components`}
-        validationPathPrefix={slotScope(id, "components")}
-        title="Components"
-        extra={
-          <div className="text-sm italic font-light text-mist-400">
-            {childIds.length} / {limit}
-          </div>
-        }
-      >
-        <AutoAnimate>
-          {childIds.map((childId) => (
-            <div className={NESTED_CARD} key={childId}>
-              <EditorComponentEntry id={childId} />
-            </div>
-          ))}
-          <div className="flex flex-wrap gap-3 mt-3 items-center">
-            <EditorComponentAddDropdown
-              context="collapsibleItem"
-              parentId={id}
-              disabled={childIds.length >= limit}
-            />
-            <button
-              type="button"
-              className="px-3 py-2 rounded-lg border-2 border-red/70 hover:bg-red hover:border-red transition-colors text-white whitespace-nowrap"
-              onClick={() => removeChildren(id, "components")}
-            >
-              Clear Components
-            </button>
-          </div>
-        </AutoAnimate>
-      </Collapsable>
+      <EditorNestedComponents
+        parentId={id}
+        context="collapsibleItem"
+        limit={slotLimit("collapsibleItem", "components")}
+      />
     </EditorComponentCollapsable>
   );
 }

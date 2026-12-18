@@ -10,7 +10,7 @@ import { useState } from "react";
 import { useEditorCapabilities } from "../state/editorCapabilities";
 import Picker, { PickerOption, pickerTriggerProps } from "./Picker";
 import { ENTITY_SELECT_NAMES } from "../discord/entitySelect";
-import { addCollapsibleItem } from "../state/collapsible";
+import { addCollapsible } from "../state/collapsible";
 
 interface Props {
   /** Where the component goes. A collapsible can't be inside another one. */
@@ -57,11 +57,8 @@ export default function EditorComponentAddDropdown({
     setOpen(false);
   }
 
-  function addCollapsible() {
-    const collapsibleId = insert(parentId, "components", "end", {
-      type: "collapsible",
-    });
-    addCollapsibleItem(store.getState(), collapsibleId);
+  function addCollapsibleHere() {
+    addCollapsible(store.getState(), parentId);
     setOpen(false);
   }
 
@@ -125,7 +122,7 @@ export default function EditorComponentAddDropdown({
       type: 24,
       v2Only: true,
       notInCollapsible: true,
-      handler: addCollapsible,
+      handler: addCollapsibleHere,
     },
   ].filter((c) => {
     if (c.v2Only && !componentsV2Enabled) return false;
