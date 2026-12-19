@@ -548,41 +548,46 @@ function NavigationGuildSelect({ collapsed }: { collapsed: boolean }) {
       {open && (
         <div
           className={clsx(
-            "absolute top-full mt-2 bg-ink-800 rounded-xl shadow-card w-64 max-h-128 overflow-y-auto border border-white/10 p-1 z-10",
+            "absolute top-full mt-2 bg-ink-800 rounded-xl shadow-card w-64 max-h-128 flex flex-col border border-white/10 z-10",
             collapsed ? "left-0" : "inset-x-0 w-auto",
           )}
         >
-          {guilds?.success &&
-            guilds.data.map((g) => (
-              <PickerOption
-                key={g.id}
-                selected={g.id === guildId}
-                className={clsx(
-                  "py-2 flex gap-2.5 items-center rounded-lg px-2.5 cursor-pointer w-full text-left data-[active]:bg-white/10",
-                  g.id === guildId && "bg-white/5",
-                )}
-                onClick={() => selectGuild(g.id)}
-              >
-                <img
-                  src={guildIconUrl(g)}
-                  alt=""
-                  className="h-7 w-7 rounded-full flex-none"
-                />
-                <div className="text-sm text-mist-300 truncate">{g.name}</div>
-              </PickerOption>
-            ))}
-          <PickerItem>
-            {(props) => (
-              <a
-                {...props}
-                className="py-2 flex gap-2.5 items-center data-[active]:bg-white/10 rounded-lg cursor-pointer px-2.5"
-                href="/invite"
-              >
-                <PlusCircleIcon className="w-7 h-7 text-mist-400" />
-                <div className="text-sm text-mist-300">Invite the bot</div>
-              </a>
-            )}
-          </PickerItem>
+          {/* The invite stays below the list, so it can be reached without scrolling past every server. */}
+          <div className="overflow-y-auto p-1 min-h-0">
+            {guilds?.success &&
+              guilds.data.map((g) => (
+                <PickerOption
+                  key={g.id}
+                  selected={g.id === guildId}
+                  className={clsx(
+                    "py-2 flex gap-2.5 items-center rounded-lg px-2.5 cursor-pointer w-full text-left data-[active]:bg-white/10",
+                    g.id === guildId && "bg-white/5",
+                  )}
+                  onClick={() => selectGuild(g.id)}
+                >
+                  <img
+                    src={guildIconUrl(g)}
+                    alt=""
+                    className="h-7 w-7 rounded-full flex-none"
+                  />
+                  <div className="text-sm text-mist-300 truncate">{g.name}</div>
+                </PickerOption>
+              ))}
+          </div>
+          <div className="flex-none border-t border-white/10 p-1">
+            <PickerItem>
+              {(props) => (
+                <a
+                  {...props}
+                  className="py-2 flex gap-2.5 items-center data-[active]:bg-white/10 rounded-lg cursor-pointer px-2.5"
+                  href="/invite"
+                >
+                  <PlusCircleIcon className="w-7 h-7 text-mist-400" />
+                  <div className="text-sm text-mist-300">Invite the bot</div>
+                </a>
+              )}
+            </PickerItem>
+          </div>
         </div>
       )}
     </Picker>

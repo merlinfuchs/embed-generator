@@ -226,28 +226,31 @@ function GuildList() {
       <div className="mb-2 px-1 text-xs font-medium uppercase tracking-wide text-mist-500">
         Server
       </div>
-      <div className="max-h-56 overflow-y-auto rounded-xl border border-white/5 bg-ink-900">
-        {list.map((g) => (
-          <button
-            type="button"
-            key={g.id}
-            className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors active:bg-white/5 [&:not(:first-child)]:border-t border-white/5"
-            onClick={() => setGuildId(g.id)}
-          >
-            <img
-              src={guildIconUrl(g)}
-              alt=""
-              className="h-8 w-8 flex-none rounded-full"
-            />
-            <span className="flex-auto truncate text-mist-300">{g.name}</span>
-            {g.id === guildId && (
-              <CheckIcon className="h-5 w-5 flex-none text-azure-400" />
-            )}
-          </button>
-        ))}
+      <div className="overflow-hidden rounded-xl border border-white/5 bg-ink-900">
+        <div className="max-h-56 overflow-y-auto">
+          {list.map((g) => (
+            <button
+              type="button"
+              key={g.id}
+              className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors active:bg-white/5 [&:not(:first-child)]:border-t border-white/5"
+              onClick={() => setGuildId(g.id)}
+            >
+              <img
+                src={guildIconUrl(g)}
+                alt=""
+                className="h-8 w-8 flex-none rounded-full"
+              />
+              <span className="flex-auto truncate text-mist-300">{g.name}</span>
+              {g.id === guildId && (
+                <CheckIcon className="h-5 w-5 flex-none text-azure-400" />
+              )}
+            </button>
+          ))}
+        </div>
+        {/* Below the list, so it can be reached without scrolling past every server. */}
         <a
           href="/invite"
-          className="flex items-center gap-3 px-4 py-2.5 text-mist-300 transition-colors active:bg-white/5 [&:not(:first-child)]:border-t border-white/5"
+          className="flex items-center gap-3 px-4 py-2.5 text-mist-300 transition-colors active:bg-white/5 border-t border-white/5"
         >
           <PlusCircleIcon className="h-8 w-8 flex-none text-mist-400" />
           Invite the bot
