@@ -102,7 +102,8 @@ export default function GuildSelect({ guildId, onChange }: Props) {
             {(props) => (
               <a
                 {...props}
-                className="py-2 flex space-x-2 items-center data-[active]:bg-ink-700 rounded-lg cursor-pointer px-3 w-full"
+                // Pinned to the bottom, so it can be reached without scrolling past every server.
+                className="sticky bottom-0 bg-ink-900 border-t border-white/10 py-2 flex space-x-2 items-center data-[active]:bg-ink-700 cursor-pointer px-3 w-full"
                 href="/invite"
               >
                 <PlusCircleIcon className="w-7 h-7 text-mist-300" />
