@@ -42,6 +42,8 @@ func buildFormFieldComponent(field actions.FormField) discord.LabelSubComponent 
 		return discord.CheckboxComponent{CustomID: field.Key, Default: field.Default}
 	case field.Type == actions.FormFieldTypeColor:
 		return discord.ColorPickerComponent{CustomID: field.Key, Required: field.Required, Default: field.DefaultColor}
+	case field.IsFile():
+		return buildFormFileUpload(field)
 	}
 
 	style := discord.TextInputStyleShort
@@ -91,6 +93,19 @@ func buildFormSelect(field actions.FormField) discord.LabelSubComponent {
 	}
 }
 
+// buildFormFileUpload is the file upload of a field that takes files.
+func buildFormFileUpload(field actions.FormField) discord.LabelSubComponent {
+	minValues := field.MinPicks()
+	upload := discord.FileUploadComponent{
+		CustomID: field.Key, Required: field.Required,
+		MinValues: &minValues, MaxValues: field.MaxPicks(),
+	}
+	for _, t := range field.FileTypes {
+		upload.FileTypes = append(upload.FileTypes, discord.FileType(t))
+	}
+	return upload
+}
+
 // buildFormOptions is the select menu, radio buttons or checkboxes of a field with options.
 func buildFormOptions(field actions.FormField) discord.LabelSubComponent {
 	switch field.Type {
@@ -137,11 +152,15 @@ func buildFormOptions(field actions.FormField) discord.LabelSubComponent {
 type formAnswer struct {
 	field actions.FormField
 	// value is the text of a text input, the mentions of what was picked in a select field, the
-	// labels of the picked options, Yes or No for a checkbox, or the hex code of a color.
+	// labels of the picked options, Yes or No for a checkbox, the hex code of a color, or the links
+	// of uploaded files.
 	value string
 	// ids is the IDs of what was picked in a select field, the values of the picked options, true
-	// or false for a checkbox, or a color as a decimal number. It's nil for text inputs.
+	// or false for a checkbox, a color as a decimal number, or the IDs of uploaded files. It's nil
+	// for text inputs.
 	ids []string
+	// files is what was uploaded to a file upload field.
+	files []discord.Attachment
 }
 
 // formAnswers is what a submitted form contains for each of its fields. Text displays have no
@@ -170,6 +189,9 @@ func formAnswers(fields []actions.FormField, data discord.ModalSubmitInteraction
 			if color, ok := data.OptColor(field.Key); ok {
 				a.value, a.ids = fmt.Sprintf("#%06x", color), []string{strconv.Itoa(color)}
 			}
+		case field.IsFile():
+			a.files = data.Attachments(field.Key)
+			a.value, a.ids = uploadedFiles(a.files)
 		default:
 			a.value = data.Text(field.Key)
 		}
@@ -243,6 +265,18 @@ func pickedEntities(data discord.ModalSubmitInteractionData, field actions.FormF
 	return strings.Join(mentionList, " "), ids
 }
 
+// uploadedFiles is the links, separated by spaces, and the IDs of the files uploaded to a field.
+// Discord shows a link to an image, video or audio file as the file itself.
+func uploadedFiles(files []discord.Attachment) (urls string, ids []string) {
+	urlList := make([]string, 0, len(files))
+	ids = make([]string, 0, len(files))
+	for _, f := range files {
+		urlList = append(urlList, f.URL)
+		ids = append(ids, f.ID.String())
+	}
+	return strings.Join(urlList, " "), ids
+}
+
 // formSubmission is what's sent to a URL for a submitted form.
 func formSubmission(form *model.Form, interaction discord.Interaction, answers []formAnswer) forward.Submission {
 	user := interaction.User()
@@ -279,6 +313,21 @@ func formSubmission(form *model.Form, interaction discord.Interaction, answers [
 			Type:  fieldType,
 			Value: a.value,
 			IDs:   ids,
+		}
+		if a.field.IsFile() {
+			files := make([]forward.SubmissionFile, len(a.files))
+			for j, f := range a.files {
+				files[j] = forward.SubmissionFile{
+					ID:       f.ID.String(),
+					Filename: f.Filename,
+					URL:      f.URL,
+					Size:     f.Size,
+				}
+				if f.ContentType != nil {
+					files[j].ContentType = *f.ContentType
+				}
+			}
+			sub.Fields[i].Files = files
 		}
 	}
 	return sub

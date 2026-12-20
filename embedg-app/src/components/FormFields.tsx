@@ -4,6 +4,7 @@ import {
   DocumentDuplicateIcon,
   TrashIcon,
 } from "@heroicons/react/20/solid";
+import { useEffect, useState } from "react";
 import type {
   FormFieldOptionWire,
   FormFieldWire,
@@ -18,6 +19,9 @@ import EditorInput from "./EditorInput";
 
 const MAX_FORM_FIELDS = 5;
 const MAX_SELECT_VALUES = 25;
+// Discord takes up to 10 files in a file upload, and up to 10 file types to limit it to.
+const MAX_FILES = 10;
+const MAX_FILE_TYPES = 10;
 const MAX_KEY_LENGTH = 32;
 // Discord counts the text displays of a form together.
 const MAX_TEXT_DISPLAY_LENGTH = 4000;
@@ -28,6 +32,7 @@ type FieldKind =
   | "options"
   | "checkbox"
   | "color"
+  | "file"
   | "display";
 
 interface FieldType {
@@ -42,6 +47,8 @@ interface FieldType {
   placeholder: boolean;
   /** Whether more than one value can be picked. */
   maxValues: boolean;
+  /** How many values can be picked at most, when it isn't the 25 of a select menu. */
+  maxValuesLimit?: number;
   /** How many options the field can have. */
   maxOptions?: number;
 }
@@ -134,6 +141,15 @@ export const FIELD_TYPES: FieldType[] = [
     pickerPlaceholder: "Select a channel",
     placeholder: true,
     maxValues: true,
+  },
+  {
+    value: "file",
+    label: "File Upload",
+    kind: "file",
+    defaultLabel: "File",
+    placeholder: false,
+    maxValues: true,
+    maxValuesLimit: MAX_FILES,
   },
   {
     // Text the form shows, which members don't answer, so it has no label or variable name.
@@ -343,9 +359,97 @@ function variableDescription(field: FormFieldWire, variables: boolean): string {
       return `Use ${value} for Yes or No, or ${ids} for true or false.`;
     case "color":
       return `Use ${value} for the color's hex code, like #5865f2, or ${ids} for it as a number.`;
+    case "file":
+      return `Use ${value} in the form's actions to insert links to the uploaded files, separated by spaces, or ${ids} for their IDs. Discord's links to files expire after a while.`;
     default:
       return `Use ${value} in the form's actions to insert what was typed.`;
   }
+}
+
+/** The groups of files Discord can limit an upload to. Anything else is an extension like .pdf. */
+const FILE_TYPE_GROUPS = [
+  { value: "image", label: "Images" },
+  { value: "video", label: "Videos" },
+  { value: "audio", label: "Audio" },
+];
+
+function isFileTypeGroup(type: string): boolean {
+  return FILE_TYPE_GROUPS.some((g) => g.value === type);
+}
+
+/** The extensions in a list like "pdf, .txt", each with a dot and without repeats. */
+export function parseFileExtensions(text: string): string[] {
+  const extensions: string[] = [];
+  for (const part of text.toLowerCase().split(/[\s,]+/)) {
+    const ext = part.replace(/^\.*/, "");
+    if (ext && !extensions.includes(`.${ext}`)) extensions.push(`.${ext}`);
+  }
+  return extensions;
+}
+
+function FieldFileTypes({
+  field,
+  update,
+}: {
+  field: FormFieldWire;
+  update: (values: Partial<FormFieldWire>) => void;
+}) {
+  const types = field.file_types ?? [];
+  const groups = types.filter(isFileTypeGroup);
+  const extensions = types.filter((t) => !isFileTypeGroup(t));
+  const extensionsKey = extensions.join(",");
+
+  // The text is kept as typed, so a comma or a dot at the end doesn't vanish while typing.
+  // It only follows the field when the extensions change elsewhere, like switching the type.
+  const [text, setText] = useState(extensions.join(", "));
+  useEffect(() => {
+    if (parseFileExtensions(text).join(",") !== extensionsKey) {
+      setText(extensions.join(", "));
+    }
+  }, [extensionsKey]);
+
+  function set(nextGroups: string[], nextExtensions: string[]) {
+    const next = [...nextGroups, ...nextExtensions].slice(0, MAX_FILE_TYPES);
+    update({ file_types: next.length ? next : undefined });
+  }
+
+  return (
+    <div>
+      <div className="mb-1.5 uppercase text-mist-300 text-sm font-medium">
+        File Types
+      </div>
+      <div className="flex flex-wrap gap-4 mb-3">
+        {FILE_TYPE_GROUPS.map((g) => (
+          <div key={g.value} className="flex items-center gap-2">
+            <CheckBox
+              label={g.label}
+              checked={groups.includes(g.value)}
+              onChange={(checked) =>
+                set(
+                  FILE_TYPE_GROUPS.map((o) => o.value).filter((v) =>
+                    v === g.value ? checked : groups.includes(v),
+                  ),
+                  extensions,
+                )
+              }
+            />
+            <div className="text-mist-100 text-sm">{g.label}</div>
+          </div>
+        ))}
+      </div>
+      <EditorInput
+        label="Other Extensions"
+        type="text"
+        props={{ placeholder: ".pdf, .txt" }}
+        description="Leave everything empty to take any file. Discord only checks the end of the file name, not what's in the file."
+        value={text}
+        onChange={(v) => {
+          setText(v);
+          set(groups, parseFileExtensions(v));
+        }}
+      />
+    </div>
+  );
 }
 
 function FieldOptions({
@@ -592,7 +696,10 @@ function FormFieldCard({
     const digits = value.replace(/\D/g, "").slice(0, 2);
     update({
       max_values: digits
-        ? Math.min(parseInt(digits, 10), MAX_SELECT_VALUES)
+        ? Math.min(
+            parseInt(digits, 10),
+            type.maxValuesLimit ?? MAX_SELECT_VALUES,
+          )
         : undefined,
     });
   }
@@ -826,6 +933,9 @@ function FormFieldCard({
           )}
           {type.kind === "options" && (
             <FieldOptions field={field} update={update} />
+          )}
+          {type.kind === "file" && (
+            <FieldFileTypes field={field} update={update} />
           )}
         </div>
       </Collapsable>

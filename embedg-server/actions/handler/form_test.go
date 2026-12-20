@@ -300,3 +300,58 @@ func TestFormAnswersSkipTextDisplays(t *testing.T) {
 		t.Fatalf("unexpected answers %+v", answers)
 	}
 }
+
+func TestFormFileFields(t *testing.T) {
+	fields := []actions.FormField{
+		{Key: "proof", Label: "Proof", Type: actions.FormFieldTypeFile, Required: true, MaxValues: 3, FileTypes: []string{"image", ".pdf"}},
+		{Key: "extra", Label: "Extra", Type: actions.FormFieldTypeFile},
+	}
+
+	modal := buildFormModal(&model.Form{ID: "abc", Title: "Files", Fields: fields})
+	upload := modal.Components[0].(discord.LabelComponent).Component.(discord.FileUploadComponent)
+	if upload.CustomID != "proof" || !upload.Required || upload.MinValues == nil || *upload.MinValues != 1 ||
+		upload.MaxValues != 3 || len(upload.FileTypes) != 2 || upload.FileTypes[0] != discord.FileTypeGroupImage || upload.FileTypes[1] != ".pdf" {
+		t.Fatalf("unexpected file upload %+v", upload)
+	}
+	optional := modal.Components[1].(discord.LabelComponent).Component.(discord.FileUploadComponent)
+	if optional.Required || optional.MinValues == nil || *optional.MinValues != 0 || optional.MaxValues != 1 || optional.FileTypes != nil {
+		t.Fatalf("unexpected optional file upload %+v", optional)
+	}
+
+	contentType := "image/png"
+	label := func(c discord.LabelSubComponent) discord.LayoutComponent {
+		return discord.LabelComponent{Label: "x", Component: c}
+	}
+	answers := formAnswers(fields, discord.ModalSubmitInteractionData{
+		Components: []discord.LayoutComponent{
+			label(discord.FileUploadComponent{CustomID: "proof", Values: []snowflake.ID{1, 2}}),
+			label(discord.FileUploadComponent{CustomID: "extra"}),
+		},
+		Resolved: discord.ResolvedData{Attachments: map[snowflake.ID]discord.Attachment{
+			1: {ID: 1, Filename: "a.png", URL: "https://cdn.example/a.png", ContentType: &contentType, Size: 10},
+			2: {ID: 2, Filename: "b.pdf", URL: "https://cdn.example/b.pdf", Size: 20},
+		}},
+	})
+	values, ids := submittedFormValues(answers)
+	if values["proof"] != "https://cdn.example/a.png https://cdn.example/b.pdf" || ids["proof"] != "1 2" {
+		t.Errorf("unexpected uploaded files %q, %q", values["proof"], ids["proof"])
+	}
+	if v, ok := ids["extra"]; values["extra"] != "" || !ok || v != "" {
+		t.Errorf("unexpected empty upload %q, %q", values["extra"], v)
+	}
+
+	interaction := mustInteraction(t, `{"id":"1","application_id":"2","type":5,"token":"t","version":1,
+		"guild_id":"10","channel":{"id":"11","type":0},
+		"member":{"user":{"id":"12","username":"ana"},"roles":[],"permissions":"0"},
+		"data":{"custom_id":"form:abc","components":[]}}`)
+	sub := formSubmission(&model.Form{ID: "abc", GuildID: 10, Name: "Files"}, interaction, answers)
+	files := sub.Fields[0].Files
+	if sub.Fields[0].Type != actions.FormFieldTypeFile || len(files) != 2 ||
+		files[0].Filename != "a.png" || files[0].ContentType != "image/png" || files[0].Size != 10 ||
+		files[1].ID != "2" || files[1].URL != "https://cdn.example/b.pdf" || files[1].ContentType != "" {
+		t.Fatalf("unexpected submitted files %+v", sub.Fields[0])
+	}
+	if len(sub.Fields[1].Files) != 0 {
+		t.Fatalf("unexpected files of an empty upload %+v", sub.Fields[1])
+	}
+}
