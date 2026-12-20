@@ -1,6 +1,7 @@
 package actions
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -219,6 +220,40 @@ func TestValidateFormTextDisplay(t *testing.T) {
 	for name, fields := range cases {
 		if err := ValidateForm("Report", "Report a user", fields); err == nil {
 			t.Fatalf("%s: expected an error", name)
+		}
+	}
+}
+
+func TestValidateFormFile(t *testing.T) {
+	valid := [][]FormField{
+		{{Key: "a", Label: "l", Type: FormFieldTypeFile}},
+		{{Key: "a", Label: "l", Type: FormFieldTypeFile, Required: true, MaxValues: 10}},
+		{{Key: "a", Label: "l", Type: FormFieldTypeFile, FileTypes: []string{"image", "video", "audio", ".pdf", ".tar.gz"}}},
+	}
+	for i, f := range valid {
+		if err := ValidateForm("n", "t", f); err != nil {
+			t.Errorf("valid %d: %v", i, err)
+		}
+	}
+
+	tooManyTypes := make([]string, MaxFormFileTypes+1)
+	for i := range tooManyTypes {
+		tooManyTypes[i] = fmt.Sprintf(".e%d", i)
+	}
+	invalid := map[string][]FormField{
+		"too many files":       {{Key: "a", Label: "l", Type: FormFieldTypeFile, MaxValues: 11}},
+		"negative max":         {{Key: "a", Label: "l", Type: FormFieldTypeFile, MaxValues: -1}},
+		"unknown group":        {{Key: "a", Label: "l", Type: FormFieldTypeFile, FileTypes: []string{"document"}}},
+		"extension no dot":     {{Key: "a", Label: "l", Type: FormFieldTypeFile, FileTypes: []string{"pdf"}}},
+		"extension only dot":   {{Key: "a", Label: "l", Type: FormFieldTypeFile, FileTypes: []string{"."}}},
+		"extension with space": {{Key: "a", Label: "l", Type: FormFieldTypeFile, FileTypes: []string{".p df"}}},
+		"duplicate type":       {{Key: "a", Label: "l", Type: FormFieldTypeFile, FileTypes: []string{".png", ".PNG"}}},
+		"too many types":       {{Key: "a", Label: "l", Type: FormFieldTypeFile, FileTypes: tooManyTypes}},
+		"types on text field":  {{Key: "a", Label: "l", FileTypes: []string{"image"}}},
+	}
+	for name, f := range invalid {
+		if err := ValidateForm("n", "t", f); err == nil {
+			t.Errorf("%s: expected an error", name)
 		}
 	}
 }

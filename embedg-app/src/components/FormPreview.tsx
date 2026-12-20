@@ -1,4 +1,8 @@
-import { ChevronDownIcon, XMarkIcon } from "@heroicons/react/20/solid";
+import {
+  ArrowUpTrayIcon,
+  ChevronDownIcon,
+  XMarkIcon,
+} from "@heroicons/react/20/solid";
 import type { FormFieldWire } from "../api/wire";
 import { fieldType } from "./FormFields";
 import { Markup } from "./MessagePreviewComponents";
@@ -113,6 +117,24 @@ function FieldInput({ field }: { field: FormFieldWire }) {
         <div className={color ? "text-[#dbdee1]" : "text-[#949ba4]"}>
           {color ? color.toUpperCase() : "Pick a color"}
         </div>
+      </div>
+    );
+  }
+
+  if (field.type === "file") {
+    const max = field.max_values || 1;
+    const types = field.file_types ?? [];
+    return (
+      <div className="flex flex-col items-center gap-1 rounded-lg border-2 border-dashed border-[#4e5058] bg-[#2b2d31] px-3 py-5 text-center">
+        <ArrowUpTrayIcon className="h-6 w-6 text-[#b5bac1]" />
+        <div className="text-sm text-[#dbdee1]">
+          {max > 1 ? `Upload up to ${max} files` : "Upload a file"}
+        </div>
+        {types.length > 0 && (
+          <div className="text-xs text-[#949ba4] break-words">
+            {types.join(", ")}
+          </div>
+        )}
       </div>
     );
   }

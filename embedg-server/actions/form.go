@@ -25,6 +25,10 @@ const (
 	MaxFormSelectValues = 25
 	// MaxFormTextDisplayLength is how long the text displays of a modal can be together.
 	MaxFormTextDisplayLength = 4000
+	// MaxFormFiles is how many files a file upload field can take at most.
+	MaxFormFiles = 10
+	// MaxFormFileTypes is how many file types a file upload field can be limited to.
+	MaxFormFileTypes = 10
 )
 
 // The types a form field can have. A text field is what a field without a type is.
@@ -45,7 +49,28 @@ const (
 	// FormFieldTypeTextDisplay is text the form shows, like instructions. It has no answer, so it
 	// has no variable name or label.
 	FormFieldTypeTextDisplay = "text_display"
+	// FormFieldTypeFile lets members upload files.
+	FormFieldTypeFile = "file"
 )
+
+// The groups of file types a file upload field can be limited to. Any other file type is an
+// extension that starts with a dot, like .pdf.
+const (
+	FormFileTypeImage = "image"
+	FormFileTypeVideo = "video"
+	FormFileTypeAudio = "audio"
+)
+
+var formFileExtensionRegex = regexp.MustCompile(`^\.[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$`)
+
+// IsValidFormFileType is whether Discord can limit a file upload to the file type.
+func IsValidFormFileType(t string) bool {
+	switch t {
+	case FormFileTypeImage, FormFileTypeVideo, FormFileTypeAudio:
+		return true
+	}
+	return len(t) <= 32 && formFileExtensionRegex.MatchString(t)
+}
 
 // MaxFormColor is the largest color a color field can have, white. Discord has no transparency.
 const MaxFormColor = 0xFFFFFF
@@ -84,8 +109,9 @@ type FormField struct {
 	MinLength int  `json:"min_length,omitempty"`
 	// MaxLength is 0 for no limit of its own, which leaves Discord's 4000 characters.
 	MaxLength int `json:"max_length,omitempty"`
-	// MaxValues is how many a select menu or checkboxes field can pick, 0 for just one for a
-	// select menu and for all options for checkboxes.
+	// MaxValues is how many a select menu or checkboxes field can pick, or how many files a file
+	// upload takes, 0 for just one for a select menu or file upload and for all options for
+	// checkboxes.
 	MaxValues int `json:"max_values,omitempty"`
 	// Options are the choices of a select, radio or checkboxes field.
 	Options []FormFieldOption `json:"options,omitempty"`
@@ -95,6 +121,9 @@ type FormField struct {
 	DefaultColor *int `json:"default_color,omitempty"`
 	// Content is the markdown a text display shows.
 	Content string `json:"content,omitempty"`
+	// FileTypes limits what a file upload takes, to FormFileType groups or extensions like .pdf.
+	// Empty takes any file.
+	FileTypes []string `json:"file_types,omitempty"`
 }
 
 // IsTextDisplay is whether the field is text the form shows, which members don't answer.
@@ -116,7 +145,13 @@ func (f FormField) IsText() bool {
 	return f.Type == "" || f.Type == FormFieldTypeText
 }
 
-// MinPicks is how many values a select, radio or checkboxes field needs: one if it's required.
+// IsFile is whether the field lets members upload files.
+func (f FormField) IsFile() bool {
+	return f.Type == FormFieldTypeFile
+}
+
+// MinPicks is how many values a select, radio, checkboxes or file upload field needs: one if
+// it's required.
 func (f FormField) MinPicks() int {
 	if f.Required {
 		return 1
@@ -124,8 +159,8 @@ func (f FormField) MinPicks() int {
 	return 0
 }
 
-// MaxPicks is how many values a select or checkboxes field can take. MaxValues 0 means one for a
-// select menu and all options for checkboxes.
+// MaxPicks is how many values a select, checkboxes or file upload field can take. MaxValues 0
+// means one for a select menu or file upload and all options for checkboxes.
 func (f FormField) MaxPicks() int {
 	if f.MaxValues > 0 {
 		return f.MaxValues
@@ -206,6 +241,9 @@ func ValidateForm(name string, title string, fields []FormField) error {
 		if f.DefaultColor != nil && f.Type != FormFieldTypeColor {
 			return fmt.Errorf("field %d has a default color, which only a color field can have", pos)
 		}
+		if len(f.FileTypes) > 0 && !f.IsFile() {
+			return fmt.Errorf("field %d has file types, which only a file upload can have", pos)
+		}
 
 		var err error
 		switch {
@@ -222,6 +260,8 @@ func ValidateForm(name string, title string, fields []FormField) error {
 			if f.DefaultColor != nil && (*f.DefaultColor < 0 || *f.DefaultColor > MaxFormColor) {
 				err = fmt.Errorf("the default color of field %d is not a valid color", pos)
 			}
+		case f.IsFile():
+			err = validateFormFile(pos, f)
 		default:
 			err = fmt.Errorf("the type of field %d is not valid", pos)
 		}
@@ -255,6 +295,28 @@ func validateFormText(pos int, f FormField) error {
 	}
 	if n := utf8.RuneCountInString(f.Value); n > limit {
 		return fmt.Errorf("the preset value of field %d can't be longer than %d characters", pos, limit)
+	}
+	return nil
+}
+
+func validateFormFile(pos int, f FormField) error {
+	if f.MaxValues < 0 || f.MaxValues > MaxFormFiles {
+		return fmt.Errorf("field %d can take at most %d files", pos, MaxFormFiles)
+	}
+	if len(f.FileTypes) > MaxFormFileTypes {
+		return fmt.Errorf("field %d can be limited to at most %d file types", pos, MaxFormFileTypes)
+	}
+
+	seen := make(map[string]struct{}, len(f.FileTypes))
+	for _, t := range f.FileTypes {
+		if !IsValidFormFileType(t) {
+			return fmt.Errorf("the file type %q of field %d must be image, video, audio, or an extension that starts with a dot, like .pdf", t, pos)
+		}
+		key := strings.ToLower(t)
+		if _, ok := seen[key]; ok {
+			return fmt.Errorf("the file type %q is used more than once in field %d", t, pos)
+		}
+		seen[key] = struct{}{}
 	}
 	return nil
 }

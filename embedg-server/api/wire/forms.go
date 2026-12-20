@@ -33,6 +33,7 @@ type FormFieldWire struct {
 	Default      bool                  `json:"default,omitempty"`
 	DefaultColor *int                  `json:"default_color,omitempty"`
 	Content      string                `json:"content,omitempty"`
+	FileTypes    []string              `json:"file_types,omitempty"`
 }
 
 type FormWire struct {

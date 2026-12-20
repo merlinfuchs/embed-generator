@@ -392,6 +392,7 @@ export interface FormFieldWire {
   default?: boolean;
   default_color?: number /* int */;
   content?: string;
+  file_types?: string[];
 }
 export interface FormWire {
   id: string;

@@ -56,6 +56,18 @@ type SubmissionField struct {
 	Value string `json:"value"`
 	// IDs is what {{.FormIDs.key}} has, as a list. It's empty for text fields.
 	IDs []string `json:"ids"`
+	// Files is what was uploaded to a file upload field. Other fields don't have it.
+	Files []SubmissionFile `json:"files,omitempty"`
+}
+
+// SubmissionFile is a file that was uploaded to a form.
+type SubmissionFile struct {
+	ID       string `json:"id"`
+	Filename string `json:"filename"`
+	// URL is where the file can be downloaded. Discord's links to attachments expire after a while.
+	URL         string `json:"url"`
+	ContentType string `json:"content_type,omitempty"`
+	Size        int    `json:"size"`
 }
 
 // Forwarder sends submissions in the background and records on the form why one couldn't be sent.

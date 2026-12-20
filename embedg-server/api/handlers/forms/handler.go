@@ -315,6 +315,7 @@ func fieldFromWire(f wire.FormFieldWire) actions.FormField {
 		Default:      f.Default,
 		DefaultColor: f.DefaultColor,
 		Content:      f.Content,
+		FileTypes:    f.FileTypes,
 	}
 }
 
@@ -339,5 +340,6 @@ func fieldToWire(f actions.FormField) wire.FormFieldWire {
 		Default:      f.Default,
 		DefaultColor: f.DefaultColor,
 		Content:      f.Content,
+		FileTypes:    f.FileTypes,
 	}
 }

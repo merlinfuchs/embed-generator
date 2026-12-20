@@ -7,6 +7,7 @@ import {
   fieldType,
   optionValueFromLabel,
   formVariableFields,
+  parseFileExtensions,
 } from "./FormFields";
 
 const field = (values: Partial<FormFieldWire> = {}): FormFieldWire => ({
@@ -55,6 +56,7 @@ describe("fieldType", () => {
     }
     expect(fieldType(field({ type: "checkbox" })).kind).toBe("checkbox");
     expect(fieldType(field({ type: "color" })).kind).toBe("color");
+    expect(fieldType(field({ type: "file" })).kind).toBe("file");
   });
 
   it("has a default label for every type that makes a valid variable name", () => {
@@ -110,8 +112,29 @@ describe("formVariableFields", () => {
       field({ key: "who", label: "Who", type: "user" }),
       field({ key: "", type: "text_display", content: "Read first" }),
       field({ key: "shade", label: "Shade", type: "color" }),
+      field({ key: "proof", label: "Proof", type: "file" }),
     ]);
-    expect(res.form.map((f) => f.name)).toEqual(["reason", "who", "shade"]);
-    expect(res.form_ids.map((f) => f.name)).toEqual(["who", "shade"]);
+    expect(res.form.map((f) => f.name)).toEqual([
+      "reason",
+      "who",
+      "shade",
+      "proof",
+    ]);
+    expect(res.form_ids.map((f) => f.name)).toEqual(["who", "shade", "proof"]);
+  });
+});
+
+describe("parseFileExtensions", () => {
+  it("adds the dot, lowercases and drops repeats", () => {
+    expect(parseFileExtensions("pdf, .TXT  ..zip,,pdf")).toEqual([
+      ".pdf",
+      ".txt",
+      ".zip",
+    ]);
+  });
+
+  it("ignores what's still being typed", () => {
+    expect(parseFileExtensions(".pdf, ")).toEqual([".pdf"]);
+    expect(parseFileExtensions(".")).toEqual([]);
   });
 });

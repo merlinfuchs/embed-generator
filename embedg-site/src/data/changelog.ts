@@ -18,6 +18,16 @@ export interface ChangeDay {
 
 export const changelog: ChangeDay[] = [
   {
+    date: "2026-12-20",
+    changes: [
+      {
+        title: "File uploads in forms",
+        text: "Forms can ask members to upload files, like screenshots for a report or a resume for an application. Take up to 10 files per field and limit them to images, videos, audio, or extensions like .pdf. The links go into the form's replies and to the URL the answers are sent to.",
+        href: "/docs/guides/forms#field-settings",
+      },
+    ],
+  },
+  {
     date: "2026-12-18",
     changes: [
       {

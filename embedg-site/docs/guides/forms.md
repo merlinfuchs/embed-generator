@@ -5,7 +5,7 @@ description: "How to make a form in Discord with Embed Generator: ask members fo
 
 # Forms
 
-Forms are pop-ups that ask members for an answer, like a report, a suggestion, or an application. Members can type text or pick from options, members, roles, or channels. You build the form once and open it from a button, a select menu, or a [custom command](./custom-commands). Then you choose what happens when someone submits it, like a reply that quotes what they wrote.
+Forms are pop-ups that ask members for an answer, like a report, a suggestion, or an application. Members can type text, pick from options, members, roles, or channels, or upload files. You build the form once and open it from a button, a select menu, or a [custom command](./custom-commands). Then you choose what happens when someone submits it, like a reply that quotes what they wrote.
 
 Every plan can use forms. A server can have 3 forms for free, 10 with [Embed Generator Premium](../premium), and 25 with Ultimate. The actions that run when a form is submitted have the same [limits](../premium) as the actions of buttons and select menus.
 
@@ -23,7 +23,7 @@ Every field has:
 
 - A **Label**, the question members see.
 - A **Variable Name** that puts the answer into a reply. It follows the label until you change it yourself.
-- A **Type**. Pick **Text** for a text box. Pick **Select Menu**, **Radio Buttons**, **Checkboxes**, or **Single Checkbox** for choices you write yourself. Pick **User Select**, **Role Select**, **User & Role Select**, or **Channel Select** to let members pick from your server. Pick **Color Picker** to ask for a color. Pick **Text Display** for text the form shows, like instructions.
+- A **Type**. Pick **Text** for a text box. Pick **Select Menu**, **Radio Buttons**, **Checkboxes**, or **Single Checkbox** for choices you write yourself. Pick **User Select**, **Role Select**, **User & Role Select**, or **Channel Select** to let members pick from your server. Pick **Color Picker** to ask for a color. Pick **File Upload** to let members upload files, like screenshots for a report. Pick **Text Display** for text the form shows, like instructions.
 - An optional **Placeholder**, the grey hint text. Text boxes and select menus have one.
 - **Required**, for questions members have to answer before they can submit. A single checkbox is never required.
 
@@ -47,6 +47,8 @@ A single checkbox is a yes or no question. Tick **Checked by Default** to have i
 
 A color picker can have a **Default Color** that's already picked when the form opens. Leave it empty to start with no color.
 
+A file upload takes 1 file unless you raise **Max Values**, up to 10. Under **File Types** you can limit it to **Images**, **Videos**, or **Audio**, and add **Other Extensions** like `.pdf, .txt`. Leave them all empty to take any file. Discord only checks the end of the file name, not what's in the file.
+
 ## Opening a Form
 
 A form opens from a button, a select menu option, or a custom command with a **Show Form** action:
@@ -68,8 +70,11 @@ For the other types:
 | Select menu, radio, checkboxes | The labels of the picked options, separated by commas                 | The values of the picked options, separated by commas |
 | Single checkbox                | `Yes` or `No`                                                         | `true` or `false`                                     |
 | Color picker                   | The hex code, like `#5865f2`                                          | The color as a number, like `5793266`                 |
+| File upload                    | Links to the uploaded files, separated by spaces                      | The IDs of the files, separated by spaces             |
 
 Picks from a user, role, or channel select show up as mentions in your reply.
+
+Links to uploaded images, videos, and audio show up as the file itself in your reply. Discord's links to files expire after a while, so save the files somewhere else if you need to keep them.
 
 A form with a field called `reason` can reply with:
 
@@ -115,6 +120,8 @@ Each submission is a `POST` request with a JSON body like this:
 ```
 
 `value` and `ids` hold what `{form.variable_name}` and `{form_ids.variable_name}` give you, with `ids` as a list. `guild_id` is your server's ID.
+
+A file upload field also has `files`, a list with the `id`, `filename`, `url`, `content_type`, and `size` in bytes of each uploaded file. Download them soon, because the links expire after a while.
 
 ### Checking That Answers Come From Embed Generator
 
