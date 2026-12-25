@@ -122,26 +122,68 @@ type CustomCommandCreateRequestWire struct {
 	DefaultMemberPermissions null.String `json:"default_member_permissions"`
 }
 
-var commandNameRegex = regexp.MustCompile(`^([-_\p{L}\p{N}]+ ?){3}$`)
+// commandNamePartRegex is Discord's rule for the name of a command, subcommand or option. Discord
+// also wants them lowercase, which Normalize takes care of.
+var commandNamePartRegex = regexp.MustCompile(`^[-_'\p{L}\p{N}\p{Devanagari}\p{Thai}]{1,32}$`)
 
-func (r CustomCommandCreateRequestWire) Validate() error {
-	err := validation.ValidateStruct(&r,
-		validation.Field(&r.Name, validation.Required, validation.Length(1, 32), validation.Match(commandNameRegex)),
-		validation.Field(&r.Description, validation.Required, validation.Length(1, 100)),
-	)
-	if err != nil {
-		return err
+// validCommandName checks a command name of up to three words: the command, the subcommand
+// group and the subcommand.
+var validCommandName = validation.By(func(value interface{}) error {
+	parts := strings.Split(value.(string), " ")
+	if len(parts) > 3 {
+		return validation.NewError("validation_command_name_words", "can have at most 3 words")
+	}
+	for _, part := range parts {
+		if !commandNamePartRegex.MatchString(part) {
+			return validation.NewError("validation_command_name", "can only have letters, numbers, - and _, with single spaces between words")
+		}
+	}
+	return nil
+})
+
+var validParameterName = validation.Match(commandNamePartRegex).Error("can only have letters, numbers, - and _")
+
+// validateCommandParameters checks the parameters against Discord's limits for command options.
+func validateCommandParameters(parameters []CustomCommandParameterWire) error {
+	if len(parameters) > 25 {
+		return validation.Errors{"parameters": validation.NewError("validation_parameters_count", "can have at most 25 parameters")}
 	}
 
-	for _, p := range r.Parameters {
+	seen := make(map[string]bool, len(parameters))
+	for _, p := range parameters {
 		err := validation.ValidateStruct(&p,
-			validation.Field(&p.Name, validation.Required, validation.Length(1, 32)),
+			validation.Field(&p.Name, validation.Required, validation.Length(1, 32), validParameterName),
 			validation.Field(&p.Description, validation.Required, validation.Length(1, 100)),
 			validation.Field(&p.Type, validation.Required, validation.In(3, 4, 5, 6, 7, 8, 10, 11)),
 		)
 		if err != nil {
 			return err
 		}
+		if seen[p.Name] {
+			return validation.Errors{"parameters": validation.NewError("validation_parameters_unique", "two parameters can't have the same name")}
+		}
+		seen[p.Name] = true
+	}
+	return nil
+}
+
+func normalizeCommandParameters(parameters []CustomCommandParameterWire) {
+	for i := range parameters {
+		parameters[i].Name = strings.ToLower(strings.TrimSpace(parameters[i].Name))
+	}
+}
+
+func (r CustomCommandCreateRequestWire) Validate() error {
+	err := validation.ValidateStruct(&r,
+		validation.Field(&r.Name, validation.Required, validation.Length(1, 32), validCommandName),
+		validation.Field(&r.Description, validation.Required, validation.Length(1, 100)),
+	)
+	if err != nil {
+		return err
+	}
+
+	if err := validateCommandParameters(r.Parameters); err != nil {
+		return err
 	}
 
 	if _, err := ParseCommandPermissions(r.DefaultMemberPermissions); err != nil {
@@ -152,7 +194,8 @@ func (r CustomCommandCreateRequestWire) Validate() error {
 }
 
 func (r *CustomCommandCreateRequestWire) Normalize() {
-	r.Name = strings.TrimSpace(r.Name)
+	r.Name = strings.ToLower(strings.TrimSpace(r.Name))
+	normalizeCommandParameters(r.Parameters)
 }
 
 type CustomCommandCreateResponseWire APIResponse[CustomCommandWire]
@@ -170,22 +213,15 @@ type CustomCommandUpdateRequestWire struct {
 
 func (r CustomCommandUpdateRequestWire) Validate() error {
 	err := validation.ValidateStruct(&r,
-		validation.Field(&r.Name, validation.Required, validation.Length(1, 32), validation.Match(commandNameRegex)),
+		validation.Field(&r.Name, validation.Required, validation.Length(1, 32), validCommandName),
 		validation.Field(&r.Description, validation.Required, validation.Length(1, 100)),
 	)
 	if err != nil {
 		return err
 	}
 
-	for _, p := range r.Parameters {
-		err := validation.ValidateStruct(&p,
-			validation.Field(&p.Name, validation.Required, validation.Length(1, 32)),
-			validation.Field(&p.Description, validation.Required, validation.Length(1, 100)),
-			validation.Field(&p.Type, validation.Required, validation.In(3, 4, 5, 6, 7, 8, 10, 11)),
-		)
-		if err != nil {
-			return err
-		}
+	if err := validateCommandParameters(r.Parameters); err != nil {
+		return err
 	}
 
 	if _, err := ParseCommandPermissions(r.DefaultMemberPermissions); err != nil {
@@ -196,7 +232,8 @@ func (r CustomCommandUpdateRequestWire) Validate() error {
 }
 
 func (r *CustomCommandUpdateRequestWire) Normalize() {
-	r.Name = strings.TrimSpace(r.Name)
+	r.Name = strings.ToLower(strings.TrimSpace(r.Name))
+	normalizeCommandParameters(r.Parameters)
 }
 
 type CustomCommandUpdateResponseWire APIResponse[CustomCommandWire]

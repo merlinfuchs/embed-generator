@@ -55,3 +55,31 @@ func TestCustomCommandRequestValidatesPermissions(t *testing.T) {
 		t.Fatal("want a command with no permissions picked to be rejected")
 	}
 }
+
+func TestCustomCommandRequestValidatesNames(t *testing.T) {
+	param := func(name string) CustomCommandParameterWire {
+		return CustomCommandParameterWire{Name: name, Description: "A parameter", Type: 3}
+	}
+
+	tests := []struct {
+		name   string
+		params []CustomCommandParameterWire
+		valid  bool
+	}{
+		{"ban", nil, true},
+		{"mod ban user", []CustomCommandParameterWire{param("user"), param("reason")}, true},
+		{"Mod Ban", []CustomCommandParameterWire{param("User")}, true},
+		{"a b c d", nil, false},
+		{"mod  ban", nil, false},
+		{"ban!", nil, false},
+		{"ban", []CustomCommandParameterWire{param("user id")}, false},
+		{"ban", []CustomCommandParameterWire{param("user"), param("User")}, false},
+	}
+	for _, tt := range tests {
+		req := CustomCommandCreateRequestWire{Name: tt.name, Description: "A command", Parameters: tt.params}
+		req.Normalize()
+		if err := req.Validate(); (err == nil) != tt.valid {
+			t.Errorf("%q %v: want valid %v, got %v", tt.name, tt.params, tt.valid, err)
+		}
+	}
+}
