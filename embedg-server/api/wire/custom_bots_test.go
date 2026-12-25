@@ -69,6 +69,7 @@ func TestCustomCommandRequestValidatesNames(t *testing.T) {
 		{"ban", nil, true},
 		{"mod ban user", []CustomCommandParameterWire{param("user"), param("reason")}, true},
 		{"Mod Ban", []CustomCommandParameterWire{param("user")}, true},
+		{"mod ban ", nil, true},
 		{"ban", []CustomCommandParameterWire{param("User")}, false},
 		{"a b c d", nil, false},
 		{"mod  ban", nil, false},
@@ -78,7 +79,7 @@ func TestCustomCommandRequestValidatesNames(t *testing.T) {
 	}
 	for _, tt := range tests {
 		req := CustomCommandCreateRequestWire{Name: tt.name, Description: "A command", Parameters: tt.params}
-		req.Normalize()
+		// The same order as WithRequestBodyValidated and the handlers.
 		if err := req.Validate(); (err == nil) != tt.valid {
 			t.Errorf("%q %v: want valid %v, got %v", tt.name, tt.params, tt.valid, err)
 		}

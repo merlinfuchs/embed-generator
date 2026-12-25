@@ -129,7 +129,8 @@ var commandNamePartRegex = regexp.MustCompile(`^[-_'\p{L}\p{N}\p{Devanagari}\p{T
 // validCommandName checks a command name of up to three words: the command, the subcommand
 // group and the subcommand.
 var validCommandName = validation.By(func(value interface{}) error {
-	parts := strings.Split(value.(string), " ")
+	// Validate runs before Normalize, so check the name as it will be saved.
+	parts := strings.Split(normalizeCommandName(value.(string)), " ")
 	if len(parts) > 3 {
 		return validation.NewError("validation_command_name_words", "can have at most 3 words")
 	}
