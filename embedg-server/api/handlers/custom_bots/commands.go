@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/disgoorg/disgo/discord"
+	disrest "github.com/disgoorg/disgo/rest"
 	"github.com/gofiber/fiber/v2"
 	"github.com/merlinfuchs/discordgo"
 	"github.com/merlinfuchs/embed-generator/embedg-server/actions"
@@ -16,6 +17,7 @@ import (
 	"github.com/merlinfuchs/embed-generator/embedg-server/api/wire"
 	"github.com/merlinfuchs/embed-generator/embedg-server/audit"
 	"github.com/merlinfuchs/embed-generator/embedg-server/common"
+	"github.com/merlinfuchs/embed-generator/embedg-server/embedg/rest"
 	"github.com/merlinfuchs/embed-generator/embedg-server/model"
 	"github.com/merlinfuchs/embed-generator/embedg-server/store"
 )
@@ -327,6 +329,11 @@ func (h *CustomBotsHandler) HandleDeployCustomCommands(c *fiber.Ctx) error {
 		return fmt.Errorf("Failed to retrieve custom bot: %w", err)
 	}
 
+	invalidToken := handlers.BadRequest("invalid_token", "Discord no longer accepts your custom bot's token. Set up the custom bot again in Server Settings, under Bot Profile.")
+	if !customBot.TokenUsable() {
+		return invalidToken
+	}
+
 	commands, err := h.customCommandStore.GetCustomCommands(c.UserContext(), guildID)
 	if err != nil {
 		return fmt.Errorf("Failed to retrieve custom commands: %w", err)
@@ -353,13 +360,16 @@ func (h *CustomBotsHandler) HandleDeployCustomCommands(c *fiber.Ctx) error {
 		return err
 	}
 
-	session, err := discordgo.New("Bot " + customBot.Token)
+	// Sent through disgo so Discord's reason for rejecting the commands reaches the user, rather
+	// than an internal server error.
+	err = rest.ClientForToken(customBot.Token).Do(disrest.SetGuildCommands.Compile(nil, customBot.ApplicationID, guildID), payload, nil)
 	if err != nil {
-		return fmt.Errorf("Failed to create custom bot session: %w", err)
-	}
-
-	_, err = session.ApplicationCommandBulkOverwrite(customBot.ApplicationID.String(), guildID.String(), payload)
-	if err != nil {
+		switch {
+		case common.IsDiscordRestStatusCode(err, 401):
+			return invalidToken
+		case common.IsDiscordRestErrorCode(err, disrest.JSONErrorCodeMissingAccess):
+			return handlers.BadRequest("missing_access", "Your custom bot can't add commands to this server. Invite it to the server again from Server Settings, under Bot Profile.")
+		}
 		return fmt.Errorf("Failed to deploy commands: %w", err)
 	}
 
@@ -404,7 +414,8 @@ func commandsToPayload(commands []model.CustomCommand) (error, []*discordgo.Appl
 		var rootCMD *discordgo.ApplicationCommand
 		for _, c := range res {
 			if c.Name == nameParts[0] {
-				if len(nameParts) == 1 {
+				// A top-level command can't have subcommands as well, whichever comes first.
+				if len(nameParts) == 1 || rootFirst[nameParts[0]].Name == nameParts[0] {
 					return &NameCollisionError{
 						FirstName:  cmd.Name,
 						SecondName: c.Name,

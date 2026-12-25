@@ -78,8 +78,10 @@ export default function CustomCommandParameter({
     updateParameter({ type: parseInt(newType, 10) });
   }
 
+  // Discord only takes lowercase option names without spaces. Changing them here, rather than on
+  // save, keeps the names templates and targets refer to the same as the saved ones.
   function setName(newName: string) {
-    updateParameter({ name: newName });
+    updateParameter({ name: newName.toLowerCase().replaceAll(" ", "-") });
   }
 
   function setDescription(newDescription: string) {

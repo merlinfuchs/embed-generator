@@ -191,7 +191,7 @@ export default function CustomCommand({ cmd }: { cmd: CustomCommandWire }) {
                 type="text"
                 maxLength={32}
                 value={name}
-                onChange={setName}
+                onChange={(v) => setName(v.toLowerCase())}
               />
               <EditorInput
                 label="Description"

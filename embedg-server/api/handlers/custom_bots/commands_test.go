@@ -69,3 +69,16 @@ func TestCommandUserInputs(t *testing.T) {
 		t.Fatalf("want the user and mentionable options, got %v", got.Options)
 	}
 }
+
+func TestCommandsToPayloadCommandWithSubcommands(t *testing.T) {
+	for _, names := range [][]string{{"mod", "mod ban"}, {"mod ban", "mod"}} {
+		err, _ := commandsToPayload([]model.CustomCommand{
+			testCommand(names[0], null.Int{}),
+			testCommand(names[1], null.Int{}),
+		})
+		var collision *NameCollisionError
+		if !errors.As(err, &collision) {
+			t.Errorf("want a name collision for %v, got %v", names, err)
+		}
+	}
+}
