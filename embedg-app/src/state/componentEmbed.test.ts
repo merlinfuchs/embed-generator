@@ -4,7 +4,10 @@ import {
   componentEmbedStore,
   replaceComponentEmbed,
 } from "./componentEmbed";
+import { addCollapsible } from "./collapsible";
+import type { CollapsibleItemNode, MenuItemNode } from "./document";
 import { childIds } from "./documentConvert";
+import { addOverflowMenu } from "./overflowMenu";
 
 function containerId() {
   const state = componentEmbedStore.getState();
@@ -79,6 +82,59 @@ test("a custom emoji keeps its id", () => {
           label: "",
           url: "https://message.style",
           emoji: { id: "123", name: "wave", animated: false },
+        },
+      ],
+    },
+  ]);
+});
+
+test("collapsibles and overflow menus leave only what Discord reads", () => {
+  const state = componentEmbedStore.getState();
+  const collapsibleId = addCollapsible(state, containerId());
+  const [itemId] = childIds(
+    componentEmbedStore.getState().nodes[collapsibleId],
+    "items",
+  );
+  state.update<CollapsibleItemNode>(itemId, { label: "Rules" });
+  const rowId = state.insert(containerId(), "components", "end", {
+    type: "actionRow",
+  });
+  const menuId = addOverflowMenu(state, rowId, "components", false);
+  const [groupId] = childIds(
+    componentEmbedStore.getState().nodes[menuId],
+    "groups",
+  );
+  const [menuItemId] = childIds(
+    componentEmbedStore.getState().nodes[groupId],
+    "components",
+  );
+  state.update<MenuItemNode>(menuItemId, {
+    label: "Docs",
+    url: "https://message.style",
+  });
+
+  expect(componentEmbedPayload()?.component.components).toEqual([
+    {
+      type: 24,
+      items: [{ label: "Rules", components: [{ type: 10, content: "" }] }],
+    },
+    {
+      type: 1,
+      components: [
+        {
+          type: 25,
+          groups: [
+            {
+              components: [
+                {
+                  type: 26,
+                  style: 3,
+                  label: "Docs",
+                  url: "https://message.style",
+                },
+              ],
+            },
+          ],
         },
       ],
     },

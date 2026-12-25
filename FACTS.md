@@ -54,7 +54,7 @@ Features (feature | what it means for the user | free or paid):
 - Import Discohook JSON, backups, and ?data= links | bring existing messages over without rebuilding them | free
 - Fluxer webhooks | send the same messages to Fluxer | free
 - Colored Text Generator | text in red, green, blue, and other colors that Discord shows inside a code block | free
-- Embed Links with a custom component | a link that unfurls in Discord into a layout with markdown, images, and link buttons | free, but the preview ends with a "Link preview from message.style" line unless the logged-in user bought a paid plan or the one-time removal
+- Embed Links with a custom component | a link that unfurls in Discord into a layout with markdown, images, collapsibles, link buttons, and overflow menus of links | free, but the preview ends with a "Link preview from message.style" line unless the logged-in user bought a paid plan or the one-time removal
 - Phishing protection for Embed Links | links can't lead to sites on the phish.sinking.yachts list or through link shorteners like tinyurl.com and bit.ly, and a link whose site is added to the list later shows "Link blocked" in Discord and leads to message.style/blocked-link | free
 - Timestamp Generator | pick a date, time, and timezone and copy a timestamp that shows in each reader's own timezone, including relative times like "in 3 hours" | free
 - Snowflake Decoder | paste any Discord ID to see when it was created, or turn a date into an ID | free
