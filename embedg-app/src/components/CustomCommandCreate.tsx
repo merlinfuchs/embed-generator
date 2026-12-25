@@ -118,7 +118,7 @@ export default function CustomCommandCreate({
           type="text"
           maxLength={32}
           value={name}
-          onChange={setName}
+          onChange={(v) => setName(v.toLowerCase())}
         />
         <EditorInput
           label="Description"
