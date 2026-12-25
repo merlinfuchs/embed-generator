@@ -3,8 +3,8 @@ import { createContext, useContext } from "react";
 /**
  * What the component editors below may produce. The message editor allows
  * everything, though a webhook can't send what only the bot handles, while a
- * component embed is a read-only subset: link buttons only, no select menus,
- * no files and no nested containers.
+ * component embed is a read-only subset: link buttons and link menu items
+ * only, no select menus, no files and no nested containers.
  * https://discord.com/developers/docs/link-previews/component-embeds
  */
 export interface EditorCapabilities {
@@ -38,7 +38,7 @@ export const FLUXER_MESSAGE_CAPABILITIES: EditorCapabilities = {
 };
 
 export const COMPONENT_EMBED_CAPABILITIES: EditorCapabilities = {
-  componentTypes: [1, 9, 10, 12, 14],
+  componentTypes: [1, 9, 10, 12, 14, 24, 25],
   linkButtonsOnly: true,
   interactive: false,
 };

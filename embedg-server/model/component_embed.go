@@ -14,7 +14,8 @@ import (
 // https://discord.com/developers/docs/link-previews/component-embeds
 //
 // It is a read-only subset of message components: no select menus, no files,
-// link buttons only, and no keys beyond the ones listed per type. Discord
+// link buttons and link menu items only, and no keys beyond the ones listed
+// per type. Discord
 // drops the whole payload when it sees anything else, so what goes into the
 // page is built from these structs rather than from the bytes a client sent.
 type ComponentEmbed struct {
@@ -27,7 +28,7 @@ type ComponentEmbedComponent struct {
 	// Action row, section and container.
 	Components []ComponentEmbedComponent `json:"components,omitempty"`
 
-	// Button.
+	// Button and menu item.
 	Style    int                  `json:"style,omitempty"`
 	Label    string               `json:"label,omitempty"`
 	URL      string               `json:"url,omitempty"`
@@ -40,14 +41,17 @@ type ComponentEmbedComponent struct {
 	// Text display.
 	Content string `json:"content,omitempty"`
 
-	// Thumbnail.
+	// Thumbnail, and the description of a menu item.
 	Media       *ComponentEmbedMedia `json:"media,omitempty"`
 	Description string               `json:"description,omitempty"`
 	Spoiler     bool                 `json:"spoiler,omitempty"`
 	Size        int                  `json:"size,omitempty"`
 
-	// Media gallery.
-	Items []ComponentEmbedGalleryItem `json:"items,omitempty"`
+	// Media gallery and collapsible.
+	Items []ComponentEmbedItem `json:"items,omitempty"`
+
+	// Overflow menu.
+	Groups []ComponentEmbedMenuGroup `json:"groups,omitempty"`
 
 	// Separator.
 	Divider *bool `json:"divider,omitempty"`
@@ -57,10 +61,26 @@ type ComponentEmbedComponent struct {
 	AccentColor *int `json:"accent_color,omitempty"`
 }
 
-type ComponentEmbedGalleryItem struct {
-	Media       ComponentEmbedMedia `json:"media"`
-	Description string              `json:"description,omitempty"`
-	Spoiler     bool                `json:"spoiler,omitempty"`
+// ComponentEmbedItem is an item of a media gallery or of a collapsible. Both
+// use the "items" key, so one struct holds the fields of either and each is
+// checked against the keys its parent allows.
+type ComponentEmbedItem struct {
+	// Media gallery item.
+	Media   *ComponentEmbedMedia `json:"media,omitempty"`
+	Spoiler bool                 `json:"spoiler,omitempty"`
+
+	// Both.
+	Description string `json:"description,omitempty"`
+
+	// Collapsible item.
+	Label      string                    `json:"label,omitempty"`
+	Expanded   bool                      `json:"expanded,omitempty"`
+	Components []ComponentEmbedComponent `json:"components,omitempty"`
+}
+
+type ComponentEmbedMenuGroup struct {
+	Label      string                    `json:"label,omitempty"`
+	Components []ComponentEmbedComponent `json:"components"`
 }
 
 type ComponentEmbedMedia struct {
@@ -76,6 +96,8 @@ type ComponentEmbedEmoji struct {
 const (
 	componentEmbedMaxComponents = 40
 	componentEmbedMaxURLLength  = 2048
+	// Discord allows 8 items in an overflow menu, across all its groups.
+	componentEmbedMaxMenuItems = 8
 	// Discord drops payloads over 3,000 bytes as they appear in the page,
 	// escape sequences like \u003c counted at full length.
 	componentEmbedMaxBytes = 3000
@@ -155,12 +177,16 @@ var componentEmbedChildren = map[int]struct {
 	types    []int
 	what     string
 }{
-	17: {1, 10, []int{1, 9, 10, 12, 14}, "container must have between 1 and 10 components"},
-	1:  {1, 5, []int{2}, "button row must have between 1 and 5 buttons"},
+	17: {1, 10, []int{1, 9, 10, 12, 14, 24}, "container must have between 1 and 10 components"},
+	1:  {1, 5, []int{2, 25}, "button row must have between 1 and 5 buttons and overflow menus"},
 	9:  {1, 3, []int{10}, "section must have between 1 and 3 text displays"},
 }
 
-var componentEmbedAccessoryTypes = []int{2, 11}
+var componentEmbedAccessoryTypes = []int{2, 11, 25}
+
+// What a collapsible item holds: what a container holds, except another
+// collapsible.
+var componentEmbedCollapsibleItemTypes = []int{1, 9, 10, 12, 14}
 
 // The keys each component type may carry. Discord drops a payload that holds
 // anything else, so a field belonging to another type is rejected rather than
@@ -174,6 +200,9 @@ var componentEmbedFields = map[int][]string{
 	12: {"items"},
 	14: {"divider", "spacing"},
 	17: {"components", "accent_color", "spoiler"},
+	24: {"items"},
+	25: {"groups"},
+	26: {"style", "label", "url", "emoji", "disabled", "description"},
 }
 
 func validateComponentEmbedComponent(c ComponentEmbedComponent, allowedTypes []int, count *int) error {
@@ -241,9 +270,77 @@ func validateComponentEmbedComponent(c ComponentEmbedComponent, allowedTypes []i
 			return fmt.Errorf("media gallery must have between 1 and 10 items")
 		}
 		for _, item := range c.Items {
+			if item.Media == nil {
+				return fmt.Errorf("media gallery item must have media")
+			}
 			if err := validateComponentEmbedURL(item.Media.URL); err != nil {
 				return fmt.Errorf("media gallery item: %w", err)
 			}
+			if item.Label != "" || item.Expanded || len(item.Components) != 0 {
+				return fmt.Errorf("media gallery item only allows media, description and spoiler")
+			}
+		}
+	case 24: // collapsible
+		if len(c.Items) == 0 || len(c.Items) > 10 {
+			return fmt.Errorf("collapsible must have between 1 and 10 items")
+		}
+		for _, item := range c.Items {
+			if item.Media != nil || item.Spoiler {
+				return fmt.Errorf("collapsible item only allows label, description, expanded and components")
+			}
+			if item.Label == "" || utf8.RuneCountInString(item.Label) > 100 {
+				return fmt.Errorf("collapsible item label must have between 1 and 100 characters")
+			}
+			if utf8.RuneCountInString(item.Description) > 100 {
+				return fmt.Errorf("collapsible item description is longer than 100 characters")
+			}
+			if len(item.Components) == 0 || len(item.Components) > 10 {
+				return fmt.Errorf("collapsible item must have between 1 and 10 components")
+			}
+			// The items themselves don't count toward the limit, only what's in them.
+			for _, child := range item.Components {
+				if err := validateComponentEmbedComponent(child, componentEmbedCollapsibleItemTypes, count); err != nil {
+					return err
+				}
+			}
+		}
+	case 25: // overflow menu
+		if len(c.Groups) == 0 {
+			return fmt.Errorf("overflow menu must have at least 1 group")
+		}
+		items := 0
+		for _, group := range c.Groups {
+			if utf8.RuneCountInString(group.Label) > 80 {
+				return fmt.Errorf("overflow menu group label is longer than 80 characters")
+			}
+			if len(group.Components) == 0 {
+				return fmt.Errorf("overflow menu group must have at least 1 item")
+			}
+			items += len(group.Components)
+			if items > componentEmbedMaxMenuItems {
+				return fmt.Errorf("overflow menu can have at most %d items", componentEmbedMaxMenuItems)
+			}
+			for _, child := range group.Components {
+				if err := validateComponentEmbedComponent(child, []int{26}, count); err != nil {
+					return err
+				}
+			}
+		}
+	case 26: // menu item
+		if c.Style != 3 {
+			return fmt.Errorf("component embeds only allow link menu items")
+		}
+		if err := validateComponentEmbedURL(c.URL); err != nil {
+			return fmt.Errorf("menu item url: %w", err)
+		}
+		if len(c.URL) > 512 {
+			return fmt.Errorf("menu item url is longer than 512 characters")
+		}
+		if c.Label == "" || utf8.RuneCountInString(c.Label) > 80 {
+			return fmt.Errorf("menu item label must have between 1 and 80 characters")
+		}
+		if utf8.RuneCountInString(c.Description) > 100 {
+			return fmt.Errorf("menu item description is longer than 100 characters")
 		}
 	case 14: // separator
 		if c.Spacing != 0 && c.Spacing != 1 && c.Spacing != 2 {
@@ -277,6 +374,7 @@ func componentEmbedUnusedFields(c ComponentEmbedComponent) error {
 		{"divider", c.Divider != nil},
 		{"spacing", c.Spacing != 0},
 		{"accent_color", c.AccentColor != nil},
+		{"groups", len(c.Groups) != 0},
 	} {
 		if field.set && !slices.Contains(allowed, field.name) {
 			return fmt.Errorf("component type %d does not allow %q", c.Type, field.name)

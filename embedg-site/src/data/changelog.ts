@@ -18,6 +18,16 @@ export interface ChangeDay {
 
 export const changelog: ChangeDay[] = [
   {
+    date: "2026-12-25",
+    changes: [
+      {
+        title: "Collapsibles and overflow menus in Embed Links",
+        text: "The custom component of an Embed Link can have collapsibles and overflow menus. Items in an overflow menu open links, like the buttons there.",
+        href: "/docs/tools#embed-links",
+      },
+    ],
+  },
+  {
     date: "2026-12-18",
     changes: [
       {
