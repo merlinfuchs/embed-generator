@@ -68,12 +68,13 @@ func TestCustomCommandRequestValidatesNames(t *testing.T) {
 	}{
 		{"ban", nil, true},
 		{"mod ban user", []CustomCommandParameterWire{param("user"), param("reason")}, true},
-		{"Mod Ban", []CustomCommandParameterWire{param("User")}, true},
+		{"Mod Ban", []CustomCommandParameterWire{param("user")}, true},
+		{"ban", []CustomCommandParameterWire{param("User")}, false},
 		{"a b c d", nil, false},
 		{"mod  ban", nil, false},
 		{"ban!", nil, false},
 		{"ban", []CustomCommandParameterWire{param("user id")}, false},
-		{"ban", []CustomCommandParameterWire{param("user"), param("User")}, false},
+		{"ban", []CustomCommandParameterWire{param("user"), param("user")}, false},
 	}
 	for _, tt := range tests {
 		req := CustomCommandCreateRequestWire{Name: tt.name, Description: "A command", Parameters: tt.params}

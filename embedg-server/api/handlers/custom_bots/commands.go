@@ -329,6 +329,11 @@ func (h *CustomBotsHandler) HandleDeployCustomCommands(c *fiber.Ctx) error {
 		return fmt.Errorf("Failed to retrieve custom bot: %w", err)
 	}
 
+	invalidToken := handlers.BadRequest("invalid_token", "Discord no longer accepts your custom bot's token. Set up the custom bot again in Server Settings, under Bot Profile.")
+	if !customBot.TokenUsable() {
+		return invalidToken
+	}
+
 	commands, err := h.customCommandStore.GetCustomCommands(c.UserContext(), guildID)
 	if err != nil {
 		return fmt.Errorf("Failed to retrieve custom commands: %w", err)
@@ -353,11 +358,6 @@ func (h *CustomBotsHandler) HandleDeployCustomCommands(c *fiber.Ctx) error {
 		}
 	case err != nil:
 		return err
-	}
-
-	invalidToken := handlers.BadRequest("invalid_token", "Discord no longer accepts your custom bot's token. Set up the custom bot again in Server Settings, under Bot Profile.")
-	if !customBot.TokenUsable() {
-		return invalidToken
 	}
 
 	// Sent through disgo so Discord's reason for rejecting the commands reaches the user, rather
@@ -415,7 +415,7 @@ func commandsToPayload(commands []model.CustomCommand) (error, []*discordgo.Appl
 		for _, c := range res {
 			if c.Name == nameParts[0] {
 				// A top-level command can't have subcommands as well, whichever comes first.
-				if len(nameParts) == 1 || !strings.Contains(rootFirst[nameParts[0]].Name, " ") {
+				if len(nameParts) == 1 || rootFirst[nameParts[0]].Name == nameParts[0] {
 					return &NameCollisionError{
 						FirstName:  cmd.Name,
 						SecondName: c.Name,
